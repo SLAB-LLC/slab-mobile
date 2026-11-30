@@ -313,6 +313,10 @@ export default function GameScreen() {
           return owner.notify(payload)
         case 'sentList':
           return owner.sentList()
+        case 'resetPassword':
+          return owner.resetPassword(payload)
+        case 'shareText':
+          return owner.shareText(payload)
         case 'saveTraining':
           if (!company?.id) throw new Error('Your account has no company')
           return owner.saveTraining(company.id, payload)

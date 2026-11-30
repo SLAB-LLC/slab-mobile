@@ -288,6 +288,56 @@ function owSentFromServer(rows){
 let owTrainTimer = 0;
 const owSaveTraining = () => { clearTimeout(owTrainTimer); owTrainTimer = setTimeout(() => appCall('saveTraining', OW_TRAIN).catch(owErr), 700); };
 
+// ---- Owner resets a rep's password (slabtech /api/company/users/[id]/password) ----
+// Pre-filled with an easy one to read out loud; the rep is signed out everywhere and the owner sends the login.
+const OW_PW_WORDS = ['door', 'knock', 'close', 'slab', 'pitch', 'grind', 'route', 'pest', 'deal', 'block', 'gold', 'win'];
+function owNewPassword(){
+  const n = (m) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % m; };
+  const w = OW_PW_WORDS[n(OW_PW_WORDS.length)];
+  return w[0].toUpperCase() + w.slice(1) + (1000 + n(9000));
+}
+document.head.insertAdjacentHTML('beforeend', '<style>.ow-pw{ margin-top:10px; display:grid; gap:8px; }'
+  + '.ow-pw .two{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }'
+  + '.ow-pw .ow-note{ margin:0; }'
+  + '.ow-pwtext{ margin:0; padding:10px 12px; background:rgba(255,255,255,0.06); border:1px solid #4a463d; border-radius:3px; font:700 13px/1.5 \'Courier Prime\', monospace; color:#EDEAE2; white-space:pre-wrap; user-select:all; -webkit-user-select:all; }</style>');
+function owResetRow(box, rep){
+  const wrap = document.createElement('div');
+  wrap.className = 'ow-pw';
+  const first = owEsc(owFirst(rep.name));
+  const q = (k) => wrap.querySelector(`[data-pw=${k}]`);
+  const idle = () => {
+    wrap.innerHTML = '<button class="ow-btn ghost wide" data-pw="open" type="button">Reset password</button>';
+    q('open').onclick = () => { haptic('tap'); form(); };
+  };
+  const form = () => {
+    wrap.innerHTML = `<label><span class="ow-lab">New password for ${first}</span><input class="ow-in" data-pw="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <div class="two"><button class="ow-btn ghost" data-pw="cancel" type="button">Cancel</button><button class="ow-btn" data-pw="save" type="button">Set password</button></div>
+      <p class="ow-note" data-pw="msg">Their old password stops working and they get signed out on every phone. Then you send them the new one.</p>`;
+    const inp = q('in'), save = q('save'), msg = q('msg');
+    inp.value = owNewPassword();
+    q('cancel').onclick = idle;
+    save.onclick = () => {
+      const pw = inp.value.trim();
+      if (pw.length < 6) { msg.textContent = '> at least 6 characters'; return; }
+      save.disabled = true; save.textContent = 'Saving...';
+      appCall('resetPassword', { id:rep.id, password:pw }).then(() => {
+        haptic('success');
+        showToast(`${owFirst(rep.name)}'s password is reset`, 'ph-check');
+        done(pw);
+      }).catch(e => { save.disabled = false; save.textContent = 'Set password'; msg.textContent = '> ' + ((e && e.message) || 'that didn\'t work'); });
+    };
+  };
+  const done = (pw) => {
+    const text = `Your SLAB login\nEmail: ${rep.email || ''}\nPassword: ${pw}`;
+    wrap.innerHTML = `<p class="ow-note">Done. Send ${first} this:</p><pre class="ow-pwtext">${owEsc(text)}</pre>
+      <button class="ow-btn wide" data-pw="share" type="button">Send it to ${first}</button>`;
+    q('share').onclick = () => appCall('shareText', { message:text })
+      .then(r => { if (r && r.shared) showToast(`Login sent to ${owFirst(rep.name)}`, 'ph-paper-plane-right'); }).catch(owErr);
+  };
+  idle();
+  box.appendChild(wrap);
+}
+
 function owBindReal(el){
   // roster: role, level, team and on/off
   el.querySelectorAll('[data-edit]').forEach(box => {
@@ -316,6 +366,8 @@ function owBindReal(el){
       else if (a === 'resend') b.onclick = () => appCall('invite', { email:rep.email, role:rep.role === 'manager' ? 'manager' : 'user', teamId:rep.team || null })
         .then(r => { if (r && r.shared) showToast(`New link sent to ${rep.email}`, 'ph-paper-plane-right'); }).catch(owErr);
     });
+    // password reset: owners, for reps and managers who have joined (the website checks the same)
+    if (APP.me.role === 'owner' && rep.id && rep.role !== 'owner' && rep.status !== 'invited') owResetRow(box, rep);
   });
   // invites: an email, then the share sheet sends the link
   const form = $('ow-invform');
