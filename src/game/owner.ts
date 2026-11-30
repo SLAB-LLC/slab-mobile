@@ -79,6 +79,20 @@ export const notify = (p: { title: string; body: string; to: 'all' | 'team' | 'r
 /** Typed boss fights and book pass-offs: the page's prompt goes to Claude through the website */
 export const askAI = (messages: unknown) => siteFetch('/api/app/ai', { method: 'POST', body: JSON.stringify({ messages }) })
 
+/** An owner sets a new password for a rep or manager who forgot theirs. The website checks the account
+ * is in the owner's company and isn't an owner, signs the rep out everywhere and logs the reset. */
+export const resetPassword = (p: { id: string; password: string }) =>
+  siteFetch(`/api/company/users/${encodeURIComponent(String(p?.id ?? ''))}/password`, {
+    method: 'POST',
+    body: JSON.stringify({ password: String(p?.password ?? '') }),
+  }).then(() => null)
+
+/** The share sheet, for the owner to text or email a new login */
+export async function shareText(p: { message: string }) {
+  const shared = await Share.share({ message: String(p?.message ?? '') }).catch(() => null)
+  return { shared: shared?.action === Share.sharedAction }
+}
+
 export const sentList = () => siteFetch('/api/company/notify').then((b) => b.sent ?? [])
 
 /** Training settings the owner picks (required units and books, pass scores), kept in company_app_config.features.training */
