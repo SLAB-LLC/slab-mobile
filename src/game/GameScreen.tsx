@@ -281,6 +281,14 @@ export default function GameScreen() {
         case 'saveLook':
           await saveLook(payload?.look as Partial<RepLook>)
           return null
+        case 'seasonStart': {
+          // The day the rookie heads out for the summer (tools/game/summer.js; slabtech sql/summer-pass-off-migration.sql)
+          const date = String(payload?.date ?? '')
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Pick a date')
+          const { error } = await supabase.rpc('set_season_start', { p_date: date })
+          if (error) throw new Error(error.message)
+          return null
+        }
         case 'password': {
           const { error } = await supabase.auth.updateUser({ password: String(payload?.password ?? '') })
           if (error) throw new Error(error.message)

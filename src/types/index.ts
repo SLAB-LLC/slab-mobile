@@ -78,6 +78,8 @@ export interface UserProfile {
   level?: 'rookie' | 'vet' | null
   /** Prospect logins: screenshots/recordings blocked and the email watermarked over the app (components/common/CaptureGuard) */
   capture_protected?: boolean
+  /** The day a rookie heads out for the summer, picked at signup (YYYY-MM-DD) */
+  season_start_date?: string | null
   company_id?: string
   full_name?: string
   display_name?: string

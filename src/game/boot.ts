@@ -75,9 +75,11 @@ export interface GameBoot {
     look: Partial<RepLook> | null
     /** Golden Doors won (rep_awards): badge, shiny row, golden doorway and exclusive gear */
     goldenDoors: number
+    /** The day the rep heads out for the summer (user_profiles.season_start_date, YYYY-MM-DD), or null */
+    seasonStart: string | null
   }
   /** library: false keeps the Library tab locked while the company's library is being filled */
-  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[] }
+  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean }
   brand: {
     cobrand: string
     accent: string
@@ -126,6 +128,8 @@ export interface GameBoot {
   lessons: GameUnit[]
   /** Lessons the rep has finished, by the source id their XP was granted under */
   doneLessons: string[]
+  /** Units whose boss the rep has beaten (boss_win XP source ids), so wins stay won after a reload */
+  bossWins: string[]
   leaders: GameLeader[]
   /** Every rep in SLAB ranked by total XP (global_leaderboard), the rep always included; null if it couldn't load */
   globalLeaders: GameLeader[] | null
@@ -334,9 +338,13 @@ async function loadMerchManager(): Promise<boolean> {
   return !error && data === true
 }
 
-async function loadDoneLessons(userId: string): Promise<string[]> {
-  const { data } = await supabase.from('xp_events').select('source_id').eq('user_id', userId).eq('reason', 'lesson_complete')
-  return ((data ?? []) as any[]).map((r) => r.source_id).filter(Boolean)
+async function loadDoneLessons(userId: string): Promise<{ lessons: string[]; bosses: string[] }> {
+  const { data } = await supabase.from('xp_events').select('reason, source_id').eq('user_id', userId).in('reason', ['lesson_complete', 'boss_win'])
+  const rows = ((data ?? []) as any[]).filter((r) => r.source_id)
+  return {
+    lessons: rows.filter((r) => r.reason === 'lesson_complete').map((r) => r.source_id),
+    bosses: [...new Set(rows.filter((r) => r.reason === 'boss_win').map((r) => r.source_id as string))],
+  }
 }
 
 /** Golden Doors won, by user id (slabtech sql/golden-door-migration.sql); empty if not migrated yet */
@@ -425,7 +433,7 @@ export async function buildGameBoot(args: {
     company
       ? loadLeaders(company.id, { id: userId, name, xp: args.totalXp, streak: args.streakDays }).catch(() => [meRow])
       : Promise.resolve([meRow]),
-    loadDoneLessons(userId).catch(() => [] as string[]),
+    loadDoneLessons(userId).catch(() => ({ lessons: [] as string[], bosses: [] as string[] })),
     loadNotif(userId),
     loadVault(ace).catch(() => null),
     loadGlobalLeaders().catch(() => null),
@@ -470,6 +478,7 @@ export async function buildGameBoot(args: {
             : null,
         look: args.look,
         goldenDoors,
+        seasonStart: typeof profile?.season_start_date === 'string' ? profile.season_start_date.slice(0, 10) : null,
       },
       features: {
         // Solo reps have no lessons to earn XP from, so their Vault is open from the start
@@ -483,6 +492,8 @@ export async function buildGameBoot(args: {
         aceLibrary: !!features.aceLibrary,
         extraRides: Array.isArray(features.extraRides) ? features.extraRides.filter((r) => typeof r === 'string') : [],
         extraGear: Array.isArray(features.extraGear) ? features.extraGear.filter((r) => typeof r === 'string') : [],
+        // Rookies pick the day they head out for the summer and must pass off the Lab before it (tools/game/summer.js)
+        summerPassOff: !solo && !!features.summerPassOff,
       },
       brand: {
         cobrand: theme.cobrand || theme.brandName,
@@ -515,7 +526,8 @@ export async function buildGameBoot(args: {
       vaultVideos: ace
         ? lessons.units.map((u) => ({ title: u.title, videos: u.subs.map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
         : soloVideos.groups,
-      doneLessons,
+      doneLessons: doneLessons.lessons,
+      bossWins: doneLessons.bosses,
       leaders,
       globalLeaders,
       training: features.training ?? null,

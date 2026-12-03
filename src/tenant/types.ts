@@ -119,6 +119,8 @@ export interface TenantFeatures {
   reelsGameplay?: boolean
   /** What the owner set in the Owner view's Training tab (required units and books, pass scores) */
   training?: Record<string, unknown> | null
+  /** Rookies pick their summer start date and must pass off the Lab's required units before it (tools/game/summer.js) */
+  summerPassOff?: boolean
   powerHour: { enabled: boolean; startHour: number; multiplier: number }
   streakTiers: StreakTier[]
   xp: {
