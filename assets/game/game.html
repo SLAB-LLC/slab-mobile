@@ -9382,7 +9382,7 @@ function owFromServer(d){
       flag: !r.active ? undefined : last == null ? 'Hasn\'t opened the app yet' : last >= 3 ? `Hasn't opened the app in ${last} days` : undefined };
   });
   const invites = (d.invites || []).map(i => ({ id:null, email:i.email, name:i.email, team:i.teamId || '', role:i.role === 'manager' ? 'manager' : 'rep',
-    level:'rookie', status:'invited', streak:0, wk:0, xp:0, lesson:0, last:null, listen:0, look:null, quiz:[], boss:[null, null, null, null, null] }));
+    level:i.level === 'vet' ? 'vet' : 'rookie', status:'invited', streak:0, wk:0, xp:0, lesson:0, last:null, listen:0, look:null, quiz:[], boss:[null, null, null, null, null] }));
   OW_REPS.splice(0, OW_REPS.length, ...reps, ...invites);
   OW_SEATS = d.seats || 0;
   if (!owTeam(owState.audTeam).id && OW_TEAMS[0]) owState.audTeam = OW_TEAMS[0].id;
@@ -9480,7 +9480,7 @@ function owBindReal(el){
         .then(() => { rep.status = 'off'; owState.open = null; showToast(`${rep.name} is turned off. Their seat is free.`, 'ph-lock-simple'); renderOwner(); }).catch(owErr));
       else if (a === 'on') b.onclick = () => appCall('manageRep', { id:rep.id, active:true })
         .then(() => { delete rep.status; showToast(`${rep.name} is back on`, 'ph-check'); renderOwner(); }).catch(owErr);
-      else if (a === 'resend') b.onclick = () => appCall('invite', { email:rep.email, role:rep.role === 'manager' ? 'manager' : 'user', teamId:rep.team || null })
+      else if (a === 'resend') b.onclick = () => appCall('invite', { email:rep.email, role:rep.role === 'manager' ? 'manager' : 'user', level:rep.level === 'vet' ? 'vet' : 'rookie', teamId:rep.team || null })
         .then(r => { if (r && r.shared) showToast(`New link sent to ${rep.email}`, 'ph-paper-plane-right'); }).catch(owErr);
     });
     // password reset: owners, for reps and managers who have joined (the website checks the same)
@@ -9494,11 +9494,24 @@ function owBindReal(el){
     to.placeholder = 'jordan@company.com'; to.type = 'email'; to.setAttribute('autocapitalize', 'off');
     $('inv-err').textContent = 'You send them the link by text or email. It works for 7 days.';
     $('inv-send').textContent = 'Make invite link';
+    // Vet or Rookie, set right here so the owner doesn't have to come back after they join
+    let invLevel = 'rookie';
+    const roleRow = $('inv-role') && $('inv-role').closest('.two');
+    if (roleRow && !$('inv-level')) {
+      roleRow.insertAdjacentHTML('afterend', `<div><span class="ow-lab">Level</span><div class="ow-seg" id="inv-level"><button class="on" data-lv="rookie" type="button">Rookie</button><button data-lv="vet" type="button">Vet</button></div>
+        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">Lessons unlock in order. The Vault opens at 500 XP.</p></div>`);
+      $('inv-level').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
+        invLevel = b.dataset.lv;
+        $('inv-level').querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b));
+        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : 'Lessons unlock in order. The Vault opens at 500 XP.';
+        haptic('tap');
+      });
+    }
     $('inv-send').onclick = () => {
       const email = to.value.trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('inv-err').textContent = '> add their email'; return; }
       $('inv-send').disabled = true;
-      appCall('invite', { email, role:$('inv-role').value === 'manager' ? 'manager' : 'user', teamId:$('inv-team').value || null }).then(r => {
+      appCall('invite', { email, role:$('inv-role').value === 'manager' ? 'manager' : 'user', level:invLevel, teamId:$('inv-team').value || null }).then(r => {
         owState.inviting = false; owState.filter = 'all';
         showToast(r && r.shared ? `Invite sent to ${email}` : 'Invite made. Resend it from their row any time.', 'ph-paper-plane-right');
         return owRefresh().then(renderOwner);
