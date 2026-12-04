@@ -33,13 +33,14 @@ export async function manageRep(p: { id: string; role?: string; level?: string; 
   return null
 }
 
-export async function saveTeam(p: { id?: string | null; name: string; managerId?: string | null; goal?: number }) {
-  const { data, error } = await supabase.rpc('save_team', {
-    p_id: p.id || null,
-    p_name: p.name,
-    p_manager: p.managerId || null,
-    p_goal: p.goal ?? null,
-  })
+/** managerIds: every manager of the team, first one first (slabtech sql/team-managers-migration.sql) */
+export async function saveTeam(p: { id?: string | null; name: string; managerId?: string | null; managerIds?: string[]; goal?: number }) {
+  const one = { p_id: p.id || null, p_name: p.name, p_manager: (p.managerIds ? p.managerIds[0] : p.managerId) || null, p_goal: p.goal ?? null }
+  let { data, error } = p.managerIds
+    ? await supabase.rpc('save_team', { ...one, p_managers: p.managerIds })
+    : await supabase.rpc('save_team', one)
+  // Before that SQL runs, save_team has no p_managers: save the first manager only
+  if (error?.code === 'PGRST202' && p.managerIds) ({ data, error } = await supabase.rpc('save_team', one))
   if (error) fail(error)
   return data
 }
