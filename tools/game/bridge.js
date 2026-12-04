@@ -251,8 +251,13 @@ function owUnitPct(n){
 }
 function owFromServer(d){
   const byId = new Map((d.reps || []).map(r => [r.id, r]));
-  OW_TEAMS.splice(0, OW_TEAMS.length, ...(d.teams || []).map(t => ({ id:t.id, name:t.name, goal:t.goal, managerId:t.managerId,
-    manager: t.managerId === APP.me.id ? 'you' : (byId.get(t.managerId) ? byId.get(t.managerId).name : null) })));
+  // a team can have several managers (managerIds, first one first); older servers send only managerId
+  const nameOf = id => id === APP.me.id ? 'you' : (byId.get(id) ? byId.get(id).name : null);
+  OW_TEAMS.splice(0, OW_TEAMS.length, ...(d.teams || []).map(t => {
+    const ids = Array.isArray(t.managerIds) ? t.managerIds : (t.managerId ? [t.managerId] : []);
+    return { id:t.id, name:t.name, goal:t.goal, managerId:t.managerId, managerIds:ids, multi:Array.isArray(t.managerIds),
+      manager: nameOf(t.managerId), managerNames: ids.map(id => id === APP.me.id ? (APP.me.name || 'You') + ' (you)' : nameOf(id)).filter(Boolean) };
+  }));
   owIds.clear();
   const reps = (d.reps || []).filter(r => r.id !== APP.me.id).map(r => {
     owIds.set(r.name, r.id);
@@ -401,15 +406,40 @@ function owBindReal(el){
       }).catch(e => { $('inv-send').disabled = false; $('inv-err').textContent = '> ' + ((e && e.message) || 'that didn\'t work'); });
     };
   }
-  // teams
+  // teams: every manager on the card, and pick as many managers as you like
+  el.querySelectorAll('.ow-team[data-team]').forEach(row => {
+    const t = owTeam(row.dataset.team), sm = row.querySelector('.who small');
+    if (!t.id || !sm || !t.managerNames) return;
+    const n = t.managerNames.length;
+    sm.innerHTML = sm.innerHTML.replace(/^[^<]*/, owEsc(n > 1 ? `Managers: ${t.managerNames.join(', ')}` : `Manager: ${n ? t.managerNames[0] : 'none yet'}`));
+  });
+  el.querySelectorAll('[data-tedit]').forEach(box => {
+    const t = owTeam(box.dataset.tedit);
+    const sel = box.querySelector('[data-f=manager]'), lab = sel && sel.closest('label');
+    if (!lab) return;
+    const picked = new Set(t.managerIds || []);
+    const people = [{ id:APP.me.id, name:(APP.me.name || 'You') + ' (you)' }];
+    // the team's own people, managers from other teams, and for a team with nobody on it yet, every rep
+    const empty = !OW_REPS.some(r => r.team === t.id && r.id && !r.status);
+    OW_REPS.forEach(r => { if (r.id && r.id !== APP.me.id && r.role !== 'owner' && (picked.has(r.id) || (!r.status && (r.team === t.id || r.role === 'manager' || empty)))) people.push({ id:r.id, name:r.name }); });
+    picked.forEach(id => { if (!people.some(p => p.id === id)) people.push({ id, name:'Former member' }); });
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<span class="ow-lab">Managers</span><div class="ow-chips" data-f="managers" style="flex-wrap:wrap;overflow:visible;margin:4px 0 0;padding:0">${people.map(p => `<button type="button" data-mid="${p.id}" class="${picked.has(p.id) ? 'on' : ''}">${owEsc(p.name)}</button>`).join('')}</div>
+      <p class="ow-note" style="margin-top:6px">Tap to add or remove. Reps you pick become managers.</p>`;
+    lab.replaceWith(wrap);
+    wrap.querySelectorAll('[data-mid]').forEach(b => b.onclick = () => {
+      if (picked.has(b.dataset.mid)) picked.delete(b.dataset.mid); else picked.add(b.dataset.mid);
+      b.classList.toggle('on', picked.has(b.dataset.mid)); haptic('tap');
+    });
+    box._managers = () => [...(t.managerIds || []).filter(id => picked.has(id)), ...[...picked].filter(id => !(t.managerIds || []).includes(id))];
+  });
   el.querySelectorAll('[data-tedit]').forEach(box => box.querySelector('[data-act=save]').onclick = () => {
     const t = owTeam(box.dataset.tedit);
-    const m = box.querySelector('[data-f=manager]').value;
-    const managerId = m === 'you' ? APP.me.id : owIds.get(m) || null;
+    const managerIds = box._managers ? box._managers() : [];
     const goal = Math.max(500, parseInt(box.querySelector('[data-f=goal]').value, 10) || t.goal || 3000);
     const name = box.querySelector('[data-f=name]').value.trim() || t.name;
     const real = /^[0-9a-f-]{36}$/i.test(t.id);
-    appCall('saveTeam', { id:real ? t.id : null, name, managerId, goal }).then(() => {
+    appCall('saveTeam', { id:real ? t.id : null, name, managerId:managerIds[0] || null, managerIds, goal }).then(() => {
       owState.teamOpen = null; showToast(`${name} saved`, 'ph-check');
       return owRefresh().then(renderOwner);
     }).catch(owErr);
@@ -478,7 +508,7 @@ if (ownerApp()) {
   openMyTeam = function(team, rep){
     // the button opens the team you manage (owners: the first team)
     if (!team || !owTeam(team).id && !rep) {
-      const mine = OW_TEAMS.find(t => t.managerId === APP.me.id) || (APP.me.role === 'owner' ? OW_TEAMS[0] : null);
+      const mine = OW_TEAMS.find(t => (t.managerIds || []).includes(APP.me.id)) || (APP.me.role === 'owner' ? OW_TEAMS[0] : null);
       if (!mine) { showToast(APP.me.role === 'owner' ? 'Make a team in Owner view first' : 'You aren\'t managing a team yet', 'ph-users-three'); return; }
       team = mine.id;
     }
