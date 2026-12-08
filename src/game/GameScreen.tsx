@@ -264,12 +264,13 @@ export default function GameScreen() {
           if (op === 'state') res = await supabase.rpc('slot_state', { p_tz: tz })
           else if (op === 'spin') res = await supabase.rpc('slot_spin', { p_tz: tz })
           else if (op === 'trade') res = await supabase.rpc('slot_trade', { p_tz: tz })
+          else if (op === 'sell') res = await supabase.rpc('slot_sell', { p_tz: tz })
           else if (op === 'claim') res = await supabase.rpc('slot_claim', { p_spin_id: String(payload?.spinId ?? ''), p_claim: payload?.claim ?? {} })
           else throw new Error('Unknown slots call')
           if (res.error) throw new Error(res.error.message)
-          if (op === 'spin' || op === 'trade') refreshXp().catch(() => {})
+          if (op === 'spin' || op === 'trade' || op === 'sell') refreshXp().catch(() => {})
           // A spin can pay XP, and XP can pass someone on the leaderboard
-          if (op === 'spin') sendRankAlertPushes()
+          if (op === 'spin' || op === 'sell') sendRankAlertPushes()
           return res.data
         }
         case 'leaders': {

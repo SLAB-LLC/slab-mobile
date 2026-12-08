@@ -14,12 +14,13 @@ const slEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&
 const SLOT_TIERS = {
   miss:   { tier:'MISS',      color:'#ff6b5c', sym:'coin' },
   xp:     { tier:'COMMON',    color:'#b8b3a7', sym:'coin',   label:'XP drop' },
+  spins:  { tier:'BONUS',     color:'#7fd4ff', sym:'token',  label:'Free spins' },
   boost:  { tier:'UNCOMMON',  color:'#4fd1a5', sym:'beaker', label:'Boost' },
   outfit: { tier:'RARE',      color:'#FF6C00', sym:'hoodie', label:'Slot-only outfit' },
   video:  { tier:'EPIC',      color:'#a77bff', sym:'tape',   label:'Zach Kornfeld full pitch' },
   merch:  { tier:'LEGENDARY', color:'#daae5d', sym:'door',   label:'Real SLAB merch' },
 };
-const SLOT_ODDS_DEFAULT = { miss:31, xp:33, boost:20, outfit:10, video:5, merch:1 };
+const SLOT_ODDS_DEFAULT = { miss:31, xp:25, spins:8, boost:20, outfit:10, video:5, merch:1 };
 // what each slot-only outfit puts on the rep (ids live in look.limited once won)
 const SLOT_OUTFITS = {
   hawaiian:{ name:'Jackpot Hawaiian Shirt', wear:{ top:'sl_hawaiian' } },
@@ -283,7 +284,7 @@ const SLOT_ART = {
   door:['..KKKKKKKK..','.KYYYYYYYYK.','.KYGGGGGGYK.','.KYGggggGYK.','.KYGgGGgGYK.','.KYGgGGgGYK.','.KYGgGGgWYK.','.KYGgGGgGYK.','.KYGgGGgGYK.','.KYGggggGYK.','.KYGGGGGGYK.','KKKKKKKKKKKK'],
 };
 const SLOT_PAL = { o:'#b84d00', K:'#0b0b0d', G:'#daae5d', g:'#9c7a35', W:'#f2efe6', B:'#4fd1a5', O:'#FF6C00', P:'#a77bff', Y:'#ffe08a' };
-const SLOT_SYMS = ['coin', 'beaker', 'hoodie', 'tape', 'door'];
+const SLOT_SYMS = ['coin', 'token', 'beaker', 'hoodie', 'tape', 'door'];
 function slotIcon(key){
   const c = document.createElement('canvas'); c.width = 12; c.height = 12; const x = c.getContext('2d');
   SLOT_ART[key].forEach((r, y) => [...r].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = SLOT_PAL[ch]; x.fillRect(i, y, 1, 1); } }));
@@ -311,6 +312,21 @@ function slotIcon(key){
   .phone.sl-open .sl{ transform:none; visibility:visible; transition:transform 0.42s cubic-bezier(.2,.8,.2,1), visibility 0s; }
   .sl-top{ display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top, 0px) + 16px) 16px 12px; border-bottom:2px solid #EDEAE2; }
   .sl-top .t{ flex:1; font:13px/1 'Press Start 2P', monospace; color:#FF6C00; }
+  /* the SLOTS logo: SLAB's orange box with the coin as the O, on the dark page */
+  .sl-top{ position:relative; justify-content:center; border-bottom-color:rgba(255,108,0,0.35); padding-top:calc(env(safe-area-inset-top, 0px) + 8px); padding-bottom:8px; }
+  .sl-top .sl-x{ position:absolute; right:16px; top:calc(env(safe-area-inset-top, 0px) + 16px); }
+  .sl-top .sl-chips{ position:absolute; left:12px; top:calc(env(safe-area-inset-top, 0px) + 12px); flex-direction:column; align-items:flex-start; }
+  .sl-logo{ flex:none; position:relative; width:200px; aspect-ratio:1850 / 1015; display:block; }
+  .sl-logo svg{ position:absolute; inset:0; width:100%; height:100%; filter:drop-shadow(0 0 6px rgba(255,108,0,0.35)); }
+  .sl-word{ position:absolute; left:0; right:0; top:50.5%; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; gap:1px; }
+  .sl-word b{ font:700 58px/1 'Barlow', sans-serif; color:#f4f1ea; letter-spacing:-0.01em;
+    -webkit-text-stroke:5px #08080a; paint-order:stroke fill; text-shadow:0 2px 0 #08080a; }
+  .sl-coin{ position:relative; width:50px; height:50px; margin:0 1px; perspective:120px; }
+  .sl-coin canvas{ width:100%; height:100%; image-rendering:pixelated; display:block; filter:drop-shadow(0 0 6px rgba(255,200,60,0.55)); animation:slCoin 3.2s cubic-bezier(.4,0,.2,1) infinite; }
+  @keyframes slCoin{ 0%,55%{ transform:rotateY(0) translateY(0); } 70%{ transform:rotateY(180deg) translateY(-5px); } 85%,100%{ transform:rotateY(360deg) translateY(0); } }
+  .sl-coin .glint{ position:absolute; right:-4px; top:-6px; width:12px; height:12px; pointer-events:none; animation:slGlint 3.2s steps(1) infinite;
+    background:linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat; filter:drop-shadow(0 0 3px #ffe08a); }
+  @keyframes slGlint{ 0%,86%{ opacity:0; transform:scale(.4); } 88%{ opacity:1; transform:scale(1); } 94%{ opacity:.6; transform:scale(.7); } 100%{ opacity:0; } }
   .sl-x{ width:38px; height:38px; display:grid; place-items:center; font-size:18px; color:#0b0b0d; background:#EDEAE2; border:0; border-radius:3px; cursor:pointer; flex:none; }
   .sl-chips{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
   .sl-chip{ font:9px/1 'Press Start 2P', monospace; padding:6px 7px; border-radius:999px; background:#1a1a1f; border:1px solid #2a2a30; color:#EDEAE2; white-space:nowrap; }
@@ -380,11 +396,13 @@ function slotIcon(key){
   .sl-lever.off .knob{ filter:saturate(0.3) brightness(0.75); }
   .sl-lever.spring .knob, .sl-lever.spring .shaft{ transition:transform .42s cubic-bezier(.25,1.9,.45,1), top .42s cubic-bezier(.25,1.9,.45,1), height .42s cubic-bezier(.25,1.9,.45,1); }
   .sl-foot{ display:flex; gap:8px; align-items:flex-end; }
-  .sl-plist-btn{ flex:1; display:flex; align-items:center; justify-content:space-between; height:44px; padding:0 12px; border-radius:8px; cursor:pointer; color:#fff; font:12px/1 'Press Start 2P', monospace;
+  .sl-cash.out{ background:linear-gradient(#ffffff,#f4f1ea 55%,#cfcbc2); box-shadow:inset 0 2px 0 #fff, 0 4px 0 #6a6862; }
+  .sl-cash.sure{ background:linear-gradient(#9be2ff,#7fd4ff 55%,#4fb6e6); box-shadow:inset 0 2px 0 #d6f3ff, 0 4px 0 #1f6f94; font-size:10px; }
+  .sl-plist-btn{ width:100%; display:flex; align-items:center; justify-content:space-between; height:44px; padding:0 12px; border-radius:8px; cursor:pointer; color:#fff; font:12px/1 'Press Start 2P', monospace;
     background:linear-gradient(#2a2a30,#17171b); border:2px solid #0b0b0d; box-shadow:inset 0 2px 0 #4a4a52, 0 4px 0 #050507; }
   .sl-plist-btn i{ width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:9px solid #FF6C00; filter:drop-shadow(0 0 3px rgba(255,108,0,0.7)); }
   .sl-plist-btn:active, .sl-cash:not(:disabled):active{ transform:translateY(3px); box-shadow:inset 0 2px 0 #4a4a52, 0 1px 0 #050507; }
-  .sl-cashwrap{ flex:none; width:112px; display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .sl-cashwrap{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:5px; }
   .sl-rate{ display:flex; align-items:center; gap:4px; font:8px/1 'Press Start 2P', monospace; color:#c9c5bb; white-space:nowrap; }
   .sl-rate canvas{ width:12px; height:12px; image-rendering:pixelated; }
   .sl-cash{ width:100%; height:44px; border-radius:8px; cursor:pointer; font:12px/1 'Press Start 2P', monospace; color:#0b0b0d; background:linear-gradient(#ff8a33,#FF6C00 55%,#d95b00); border:2px solid #0b0b0d;
@@ -452,7 +470,7 @@ function slotIcon(key){
   .sl-sizes button.on{ background:var(--rc); color:#0b0b0d; border-color:transparent; }
   .phone.sl-shake{ animation:slShake .5s; }
   @keyframes slShake{ 10%,50%,90%{ transform:translate(-4px,1px) rotate(-.4deg); } 30%,70%{ transform:translate(4px,-1px) rotate(.4deg); } }
-  @media (prefers-reduced-motion: reduce){ .sl-fab.hot, .sl-rays, .sl-card .pic canvas, .sl-card .pic img, .sl-lever.go .arr i, .sl-plate b, .sl-reel .sl-cell.hit, .sl-count.bump{ animation:none; } .sl-rev.on .sl-card{ animation:none; transform:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .sl-fab.hot, .sl-rays, .sl-card .pic canvas, .sl-card .pic img, .sl-coin canvas, .sl-coin .glint, .sl-lever.go .arr i, .sl-plate b, .sl-reel .sl-cell.hit, .sl-count.bump{ animation:none; } .sl-rev.on .sl-card{ animation:none; transform:none; opacity:1; } }
   `;
   document.head.appendChild(st);
 })();
@@ -500,7 +518,13 @@ const SLOT = { state:null, busy:false, ready:false, rollTimer:0, demo:!APP };
   const sheet = document.createElement('div');
   sheet.className = 'sl'; sheet.id = 'sl'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'SLAB Slots'); sheet.inert = true;
   sheet.innerHTML = `
-    <div class="sl-top"><span class="t">SLAB SLOTS</span><span class="sl-chips" id="sl-chips"></span><button class="sl-x" id="sl-x" type="button" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sl-top"><span class="t sl-logo" role="img" aria-label="SLAB Slots">
+      <svg viewBox="40 435 1850 1015" aria-hidden="true"><g fill="none" stroke="#FF6C00" stroke-linejoin="round" stroke-linecap="round">
+        <path stroke-width="30" d="M965 452 L55 745 L55 1150 L965 1438 L1875 1150 L1875 745 Z"/>
+        <path stroke-width="14" d="M120 752 L965 485 L1812 752 M180 774 L965 522 L1750 774 M80 792 L965 1078 L1850 792 M965 1078 L965 1398 M80 816 L80 1088 M1850 816 L1850 1088 M80 1124 L948 1398 M982 1398 L1850 1124"/>
+      </g></svg>
+      <span class="sl-word"><b>SL</b><span class="sl-coin"><canvas width="24" height="24"></canvas><i class="glint"></i></span><b>TS</b></span>
+    </span><span class="sl-chips" id="sl-chips"></span><button class="sl-x" id="sl-x" type="button" aria-label="Close"><i class="ph ph-x"></i></button></div>
     <div class="sl-scroll" id="sl-scroll">
       <canvas class="sl-fx" id="sl-fx"></canvas>
       <div class="sl-machine">
@@ -519,9 +543,10 @@ const SLOT = { state:null, busy:false, ready:false, rollTimer:0, demo:!APP };
             <span class="slot"></span><span class="base"></span><span class="shaft"></span><span class="knob"></span>
           </button>
         </div>
+        <button class="sl-plist-btn" id="sl-plist-btn" type="button"><i></i>PRIZE LIST<i></i></button>
         <div class="sl-foot">
-          <button class="sl-plist-btn" id="sl-plist-btn" type="button"><i></i>PRIZE LIST<i></i></button>
           <div class="sl-cashwrap"><span class="sl-rate" id="sl-rate"></span><button class="sl-cash" id="sl-trade" type="button">CASH IN</button></div>
+          <div class="sl-cashwrap"><span class="sl-rate" id="sl-rate2"></span><button class="sl-cash out" id="sl-sell" type="button">CASH OUT</button></div>
         </div>
       </div>
       <div class="sl-result" id="sl-result"><div class="sl-pz">&nbsp;</div><div class="note" id="sl-trade-note">&nbsp;</div></div>
@@ -539,15 +564,39 @@ const SLOT = { state:null, busy:false, ready:false, rollTimer:0, demo:!APP };
   $('sl-plist-btn').addEventListener('click', () => { haptic('tap'); slotPrizeList(true); });
   $('sl-pl-back').addEventListener('click', () => { haptic('tap'); slotPrizeList(false); });
   $('sl-pl').inert = true;
+  slotDrawCoin(sheet.querySelector('.sl-coin canvas'));
   $('sl-count-ic').appendChild(slotIcon('token'));
-  $('sl-rate').innerHTML = '<span id="sl-rate-n">100 XP</span> = 1';
+  $('sl-rate').innerHTML = '<span id="sl-rate-n">100 XP</span> =';
   $('sl-rate').appendChild(slotIcon('token'));
+  $('sl-rate2').append(slotIcon('token')); $('sl-rate2').insertAdjacentHTML('beforeend', ' = <span id="sl-rate2-n">50 XP</span>');
+  $('sl-sell').addEventListener('click', slotSell);
   SLOT.reels = [...document.querySelectorAll('#sl-reels .sl-strip')].map((s, i) => {
-    const show = [SLOT_SYMS[(i + 2) % 5], SLOT_SYMS[(i + 1) % 5], SLOT_SYMS[(i + 3) % 5]];
+    const show = [SLOT_SYMS[(i + 2) % 6], SLOT_SYMS[(i + 1) % 6], SLOT_SYMS[(i + 3) % 6]];
     slotFill(s, show); return { strip:s, show };
   });
   slotLever($('sl-lever'));
 })();
+
+// the gold pixel coin in the logo: rim, ring, a star in the middle, light from the top left
+function slotDrawCoin(cv){
+  const g = cv.getContext('2d'), c = 11.5, R = 11.6;
+  const star = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 2.7 : 6.2; star.push([c + r * Math.cos(a), c + 0.4 + r * Math.sin(a)]); }
+  const inStar = (x, y) => { let inside = false; for (let i = 0, j = star.length - 1; i < star.length; j = i++) { const [xi, yi] = star[i], [xj, yj] = star[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } return inside; };
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+    const px = x + 0.5, py = y + 0.5, d = Math.hypot(px - c - 0.5, py - c - 0.5); if (d > R) continue;
+    const lit = (c - px + c - py) / 24;   // + toward the top left
+    let col;
+    if (d > R - 1.4) col = '#8a4b12';
+    else if (d > R - 3) col = lit > 0.15 ? '#ffe9a0' : lit > -0.2 ? '#f3b528' : '#c97a1a';
+    else if (d > R - 4.2) col = '#b8650f';
+    else if (inStar(px, py)) col = lit > 0.05 ? '#fff6cf' : '#ffe27a';
+    else if (inStar(px - 0.9, py - 0.9) || inStar(px + 0.9, py + 0.9)) col = '#c97a1a';
+    else col = lit > 0.25 ? '#ffd84a' : lit > -0.25 ? '#f6b21f' : '#e39a17';
+    g.fillStyle = col; g.fillRect(x, y, 1, 1);
+  }
+  g.fillStyle = '#ffffff'; g.fillRect(6, 5, 2, 1); g.fillRect(5, 6, 1, 2);
+}
 
 function slotFill(strip, list){
   strip.innerHTML = '';
@@ -622,13 +671,14 @@ function slotPrizeListRender(){
   const s = SLOT.state || {}, odds = Object.assign({}, SLOT_ODDS_DEFAULT, s.odds || {});
   const items = {
     xp:['+50 XP', '+100 XP', '+150 XP'],
+    spins:['+1 spin', '+2 spins', '+3 spins'],
     boost:['Double XP, 30 min', 'Streak shield', 'Lucky charm', 'Bonus spin'],
     outfit:Object.values(SLOT_OUTFITS).map(o => o.name),
     video:['A full pitch, saved to your Vault'],
     merch:[['snapback', 'SLAB Snapback'], ['stickers', 'Specimen Sticker Pack + Hat'], ['sloodie', 'The Sloodie']],
   };
   const body = $('sl-pl-body'); body.innerHTML = '';
-  ['merch', 'video', 'outfit', 'boost', 'xp'].forEach(k => {
+  ['merch', 'video', 'outfit', 'boost', 'spins', 'xp'].forEach(k => {
     const t = SLOT_TIERS[k], c = document.createElement('div'); c.className = 'sl-tierc'; c.style.setProperty('--tc', t.color);
     c.innerHTML = `<div class="row"><span class="ic"></span><span class="nm">${t.label}</span><span class="sl-tag" style="background:${t.color}">${t.tier}</span><span class="pct">${odds[k]}%</span></div>`
       + `<div class="its">${items[k].map(it => Array.isArray(it) ? `<span><img alt="" src="${SLOT_MERCH_ART[it[0]] || ''}">${slEsc(it[1])}</span>` : `<span>${slEsc(it)}</span>`).join('')}</div>`;
@@ -641,6 +691,10 @@ function slotPrizeListRender(){
         <li><span>Streak milestones</span><em>5, 15 and 30 days</em></li>
         <li><span>Beat a boss</span><em>first win on each boss</em></li>
         <li><span>Cash in XP</span><em>${s.tradeCost || 100} XP, ${s.tradesPerWeek || 2} a week</em></li>
+        <li><span>Win them on the machine</span><em>+1, +2 or +3 spins</em></li>
+      </ul>
+      <h3>Don’t want a spin?</h3><ul class="sl-list">
+        <li><span>Cash out a spin</span><em>${s.sellXp || 50} XP each, any time</em></li>
       </ul>
       <div class="fine">Spins are earned, never bought. Every spin is rolled by SLAB’s server, and the odds above are the real odds. Real merch is limited, so after this month’s merch is won, a merch hit pays a slot-only outfit instead.</div>`);
 }
@@ -670,7 +724,7 @@ const SLOT_DEMO = { spins:2, total:null, trades:0, owned:[], boostEndsAt:null, c
 function slotDemo(op, extra){
   if (SLOT_DEMO.total == null) SLOT_DEMO.total = currentXP;
   const pick = (w) => { let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0); for (const [k, v] of Object.entries(w)) { r -= v; if (r < 0) return k; } return Object.keys(w)[0]; };
-  const state = () => ({ enabled:true, spins:SLOT_DEMO.spins, total:SLOT_DEMO.total, tradeCost:100, tradesLeft:2 - SLOT_DEMO.trades, tradesPerWeek:2, odds:SLOT_ODDS_DEFAULT,
+  const state = () => ({ enabled:true, spins:SLOT_DEMO.spins, total:SLOT_DEMO.total, sellXp:50, tradeCost:100, tradesLeft:2 - SLOT_DEMO.trades, tradesPerWeek:2, odds:SLOT_ODDS_DEFAULT,
     boostEndsAt:SLOT_DEMO.boostEndsAt, charm:SLOT_DEMO.charm, shield:SLOT_DEMO.shield, owned:SLOT_DEMO.owned, saturday:new Date().getDay() === 6, granted:[],
     feed:[{ name:'Rylan', outcome:'outfit', prize:'Jackpot Hawaiian Shirt' }, { name:'Ronin', outcome:'video', prize:'Zach Kornfeld full pitch' }], orders:SLOT_DEMO.orders });
   if (op === 'state') return Promise.resolve(state());
@@ -678,6 +732,10 @@ function slotDemo(op, extra){
     if (SLOT_DEMO.trades >= 2) return Promise.reject(new Error('You’ve used your 2 XP trades this week'));
     if (SLOT_DEMO.total < 100) return Promise.reject(new Error('You need 100 XP to trade for a spin'));
     SLOT_DEMO.trades++; SLOT_DEMO.spins++; SLOT_DEMO.total -= 100; return Promise.resolve(state());
+  }
+  if (op === 'sell') {
+    if (SLOT_DEMO.spins < 1) return Promise.reject(new Error('No spins to cash out'));
+    SLOT_DEMO.spins--; SLOT_DEMO.total += 50; return Promise.resolve({ spins:SLOT_DEMO.spins, total:SLOT_DEMO.total, xp:50 });
   }
   if (op === 'claim') { const o = SLOT_DEMO.orders.find(x => x.id === extra.spinId); if (o) o.claimed = true; return Promise.resolve({ ok:true }); }
   if (op === 'spin') {
@@ -687,6 +745,7 @@ function slotDemo(op, extra){
     const outcome = extra.force || pick(odds), id = 'demo-' + Date.now();
     let key = null, name = null, xp = 0, dupe = false;
     if (outcome === 'xp') { xp = +pick({ 50:40, 100:40, 150:20 }); key = String(xp); name = '+' + xp + ' XP'; }
+    if (outcome === 'spins') { key = pick({ 1:60, 2:30, 3:10 }); name = '+' + key + (key === '1' ? ' spin' : ' spins'); SLOT_DEMO.spins += +key; }
     if (outcome === 'boost') { key = pick({ xp2x:40, shield:25, charm:20, bonus:15 }); name = { xp2x:'Double XP, 30 minutes', shield:'Streak shield', charm:'Lucky charm', bonus:'Bonus spin' }[key];
       if (key === 'xp2x') SLOT_DEMO.boostEndsAt = new Date(Math.max(Date.now(), +new Date(SLOT_DEMO.boostEndsAt || 0)) + 30 * 60000).toISOString();
       if (key === 'charm') SLOT_DEMO.charm = true; if (key === 'shield') SLOT_DEMO.shield = true; if (key === 'bonus') SLOT_DEMO.spins++; }
@@ -743,6 +802,8 @@ function slotRender(){
   if (!SLOT.busy && !SLOT.showing) slotIdlePlate();
   const tr = $('sl-trade'); tr.disabled = SLOT.busy || !(s.tradesLeft > 0) || currentXP < s.tradeCost;
   $('sl-rate-n').textContent = `${s.tradeCost} XP`;
+  $('sl-rate2-n').textContent = `${s.sellXp || 50} XP`;
+  const sell = $('sl-sell'); sell.disabled = SLOT.busy || !(n > 0); if (sell.disabled) slotSellReset();
   $('sl-trade-note').textContent = !(s.tradesLeft > 0) ? `XP cash-ins are used up this week. Back Monday.` : `${s.tradesLeft} of ${s.tradesPerWeek} XP cash-ins left this week`;
   if ($('sl-pl').classList.contains('on')) slotPrizeListRender();
   const feed = s.feed || []; $('sl-feed-sec').hidden = !feed.length;
@@ -762,10 +823,10 @@ function slotClose(){
 
 // ---- spin ----
 function slotMissKeys(){
-  const a = SLOT_SYMS[Math.floor(Math.random() * 5)]; let b; do { b = SLOT_SYMS[Math.floor(Math.random() * 5)]; } while (b === a);
+  const a = SLOT_SYMS[Math.floor(Math.random() * SLOT_SYMS.length)]; let b; do { b = SLOT_SYMS[Math.floor(Math.random() * SLOT_SYMS.length)]; } while (b === a);
   const r = Math.random(); return r < 0.6 ? [a, a, b] : r < 0.8 ? [a, b, a] : [b, a, a];
 }
-const slotRand = (not) => { let k; do { k = SLOT_SYMS[Math.floor(Math.random() * 5)]; } while (k === not); return k; };
+const slotRand = (not) => { let k; do { k = SLOT_SYMS[Math.floor(Math.random() * SLOT_SYMS.length)]; } while (k === not); return k; };
 const slotBack = (x) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 // One reel's ride. The symbols run DOWN the window: a little kick up when the lever drops, a fast blurred run,
 // then it lands on its symbol with a bounce. The strip is [top, LAND, bottom, ...run..., the three showing now],
@@ -775,7 +836,7 @@ function slotRunReel(reel, el, land, runMs, onStop){
   const runFor = Math.max(300, runMs - KICK - SETTLE);
   const runCells = Math.max(4, Math.round(SPEED * runFor * (1 - ACC / 2)));
   const list = [slotRand(land), land, slotRand(land)];
-  for (let j = 0; j < runCells; j++) list.push(SLOT_SYMS[Math.floor(Math.random() * 5)]);
+  for (let j = 0; j < runCells; j++) list.push(SLOT_SYMS[Math.floor(Math.random() * SLOT_SYMS.length)]);
   list.push(...reel.show);
   slotFill(reel.strip, list);
   const startY = -(list.length - 3) * CELL, kickY = startY - 0.28 * CELL, runEndY = -1 * CELL;
@@ -850,6 +911,7 @@ function slotReveal(res, claimOnly){
   rev.style.setProperty('--rc', t.color);
   let note = '', btn = 'NICE', after = null;
   if (res.outcome === 'xp') { note = 'Added to your XP.'; btn = 'COLLECT'; }
+  if (res.outcome === 'spins') { note = 'Back on your counter. Pull again!'; btn = 'SPIN AGAIN'; after = () => setTimeout(slotSpin, 350); }
   if (res.outcome === 'boost') { note = SLOT_BOOST_NOTES[res.prizeKey] || ''; btn = res.prizeKey === 'bonus' ? 'SPIN AGAIN' : 'LET’S GO'; if (res.prizeKey === 'bonus') after = () => setTimeout(slotSpin, 350); }
   if (res.outcome === 'outfit') {
     const o = SLOT_OUTFITS[res.prizeKey];
@@ -873,7 +935,7 @@ function slotReveal(res, claimOnly){
   if (claimOnly) return;
   slotRumble(res.outcome);
   if ((res.outcome === 'merch' || res.outcome === 'video') && !SLOT_REDUCE) { const p = $('phone'); p.classList.remove('sl-shake'); void p.offsetWidth; p.classList.add('sl-shake'); setTimeout(() => p.classList.remove('sl-shake'), 600); }
-  slotConfetti(t.color, { xp:40, boost:60, outfit:90, video:140, merch:240 }[res.outcome] || 40);
+  slotConfetti(t.color, { xp:40, spins:60, boost:60, outfit:90, video:140, merch:240 }[res.outcome] || 40);
 }
 function slotClaimForm(act, res, done){
   const hat = /snapback|hat/i.test(res.prizeName || '') && !/sloodie/i.test(res.prizeName || '');
@@ -920,6 +982,22 @@ async function slotTrade(){
   SLOT.busy = true; slotRender();
   try { const r = await slotCall('trade'); s.spins = r.spins; s.tradesLeft = r.tradesLeft; slotSetXP(r.total); haptic('success'); showToast(`Spin added. ${r.tradesLeft} trade${r.tradesLeft === 1 ? '' : 's'} left this week.`, 'ph-star'); }
   catch (e) { showToast(e.message || 'Trade didn’t go through', 'ph-warning'); haptic('wrong'); }
+  SLOT.busy = false; slotRender();
+}
+
+// ---- cash a spin out for XP: tap once, then tap SURE? to confirm ----
+function slotSellReset(){ const b = $('sl-sell'); clearTimeout(SLOT.sellTimer); SLOT.sellArmed = false; if (b) { b.classList.remove('sure'); b.textContent = 'CASH OUT'; } }
+async function slotSell(){
+  const s = SLOT.state, b = $('sl-sell'); if (SLOT.busy || !s || !(s.spins > 0)) return;
+  if (!SLOT.sellArmed) {
+    SLOT.sellArmed = true; haptic('tap'); b.classList.add('sure'); b.textContent = 'SURE?';
+    SLOT.sellTimer = setTimeout(slotSellReset, 3000); return;
+  }
+  slotSellReset(); SLOT.busy = true; slotRender();
+  try {
+    const r = await slotCall('sell'); s.spins = r.spins; slotSetXP(r.total); haptic('success');
+    showToast(`+${r.xp} XP. Spin cashed out.`, 'ph-star');
+  } catch (e) { showToast(e.message || 'Cash out didn’t go through', 'ph-warning'); haptic('wrong'); }
   SLOT.busy = false; slotRender();
 }
 
