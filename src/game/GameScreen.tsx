@@ -20,6 +20,7 @@ import { loadVaultDay, loadVaultLines } from './vault'
 import { startListening, stopListening } from './voice'
 import { buildGameBoot, isAceCompany, loadLeaders, VideoIndex, youtubeEmbedUrl } from './boot'
 import { sendRankAlertPushes, takeUnseenRankAlerts } from '../services/rankAlerts.service'
+import { giveProps } from '../services/props.service'
 import { prepareGameFiles } from './files'
 import * as owner from './owner'
 import * as notifs from '../services/notifications.service'
@@ -178,7 +179,8 @@ export default function GameScreen() {
       const id = r.notification.request.identifier
       const data = r.notification.request.content.data as Record<string, unknown> | undefined
       // (the launch tap can be remembered across launches; only a fresh one opens the board)
-      if (data?.type !== 'rank_alerts' || openedRankPushes.has(id) || Date.now() - r.notification.date > 10 * 60000) return
+      // a rank drop or props from a teammate: both open the leaderboard
+      if ((data?.type !== 'rank_alerts' && data?.type !== 'props_alerts') || openedRankPushes.has(id) || Date.now() - r.notification.date > 10 * 60000) return
       openedRankPushes.add(id)
       sendEvent('tab', 'leaderboard')
     }
@@ -277,6 +279,12 @@ export default function GameScreen() {
           if (!company?.id || !user?.id) return []
           const name = profile?.display_name || (user.email ? user.email.split('@')[0] : 'Rep')
           return loadLeaders(company.id, { id: user.id, name, xp: totalXp, streak: streakDays })
+        }
+        case 'props': {
+          // Give or take back props on a teammate's flex card (tools/game/props.js)
+          const to = String(payload?.to ?? '')
+          if (!UUID.test(to)) throw new Error('Props go to reps on your own team')
+          return giveProps(to, payload?.on !== false)
         }
         case 'saveLook':
           await saveLook(payload?.look as Partial<RepLook>)
