@@ -13973,9 +13973,13 @@ function slotIcon(key){
   .sl-top{ position:relative; justify-content:center; border-bottom-color:rgba(255,108,0,0.35); padding-top:calc(env(safe-area-inset-top, 0px) + 8px); padding-bottom:8px; }
   .sl-top .sl-x{ position:absolute; right:16px; top:calc(env(safe-area-inset-top, 0px) + 16px); }
   .sl-top .sl-chips{ position:absolute; left:12px; top:calc(env(safe-area-inset-top, 0px) + 12px); flex-direction:column; align-items:flex-start; }
-  .sl-logo{ flex:none; position:relative; width:200px; aspect-ratio:1850 / 1015; display:block; }
-  .sl-logo svg{ position:absolute; inset:0; width:100%; height:100%; filter:drop-shadow(0 0 6px rgba(255,108,0,0.35)); }
-  .sl-word{ position:absolute; left:0; right:0; top:50.5%; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; gap:1px; }
+  .sl-top .sl-logo{ flex:none; position:relative; width:210px; height:84px; display:block; }
+  /* the box is a small neon tube behind the word: orange tube, pale hot core, a faint glow, and a flicker now and then */
+  .sl-logo svg.sl-neon{ position:absolute; left:50%; top:50%; width:64%; height:auto; transform:translate(-50%,-50%); overflow:visible;
+    filter:drop-shadow(0 0 2px rgba(255,108,0,0.9)) drop-shadow(0 0 9px rgba(255,108,0,0.35)); animation:slNeon 7s steps(1) infinite; }
+  .sl-neon .core{ opacity:0.85; }
+  @keyframes slNeon{ 0%,90%,93%,95%,100%{ opacity:1; } 91%{ opacity:.45; } 94%{ opacity:.7; } }
+  .sl-word{ position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; gap:1px; }
   .sl-word b{ font:700 58px/1 'Barlow', sans-serif; color:#f4f1ea; letter-spacing:-0.01em;
     -webkit-text-stroke:5px #08080a; paint-order:stroke fill; text-shadow:0 2px 0 #08080a; }
   .sl-coin{ position:relative; width:50px; height:50px; margin:0 1px; perspective:120px; }
@@ -14127,7 +14131,7 @@ function slotIcon(key){
   .sl-sizes button.on{ background:var(--rc); color:#0b0b0d; border-color:transparent; }
   .phone.sl-shake{ animation:slShake .5s; }
   @keyframes slShake{ 10%,50%,90%{ transform:translate(-4px,1px) rotate(-.4deg); } 30%,70%{ transform:translate(4px,-1px) rotate(.4deg); } }
-  @media (prefers-reduced-motion: reduce){ .sl-fab.hot, .sl-rays, .sl-card .pic canvas, .sl-card .pic img, .sl-coin canvas, .sl-coin .glint, .sl-lever.go .arr i, .sl-plate b, .sl-reel .sl-cell.hit, .sl-count.bump{ animation:none; } .sl-rev.on .sl-card{ animation:none; transform:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .sl-fab.hot, .sl-rays, .sl-card .pic canvas, .sl-card .pic img, .sl-coin canvas, .sl-coin .glint, .sl-logo svg.sl-neon, .sl-lever.go .arr i, .sl-plate b, .sl-reel .sl-cell.hit, .sl-count.bump{ animation:none; } .sl-rev.on .sl-card{ animation:none; transform:none; opacity:1; } }
   `;
   document.head.appendChild(st);
 })();
@@ -14176,9 +14180,9 @@ const SLOT = { state:null, busy:false, ready:false, rollTimer:0, demo:!APP };
   sheet.className = 'sl'; sheet.id = 'sl'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'SLAB Slots'); sheet.inert = true;
   sheet.innerHTML = `
     <div class="sl-top"><span class="t sl-logo" role="img" aria-label="SLAB Slots">
-      <svg viewBox="40 435 1850 1015" aria-hidden="true"><g fill="none" stroke="#FF6C00" stroke-linejoin="round" stroke-linecap="round">
-        <path stroke-width="30" d="M965 452 L55 745 L55 1150 L965 1438 L1875 1150 L1875 745 Z"/>
-        <path stroke-width="14" d="M120 752 L965 485 L1812 752 M180 774 L965 522 L1750 774 M80 792 L965 1078 L1850 792 M965 1078 L965 1398 M80 816 L80 1088 M1850 816 L1850 1088 M80 1124 L948 1398 M982 1398 L1850 1124"/>
+      <svg class="sl-neon" viewBox="0 400 1930 1080" aria-hidden="true"><g fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <path class="tube" stroke="#FF6C00" stroke-width="64" d="M965 452 L55 745 L55 1150 L965 1438 L1875 1150 L1875 745 Z M55 745 L965 1060 L1875 745 M965 1060 L965 1438"/>
+        <path class="core" stroke="#ffe3c9" stroke-width="20" d="M965 452 L55 745 L55 1150 L965 1438 L1875 1150 L1875 745 Z M55 745 L965 1060 L1875 745 M965 1060 L965 1438"/>
       </g></svg>
       <span class="sl-word"><b>SL</b><span class="sl-coin"><canvas width="24" height="24"></canvas><i class="glint"></i></span><b>TS</b></span>
     </span><span class="sl-chips" id="sl-chips"></span><button class="sl-x" id="sl-x" type="button" aria-label="Close"><i class="ph ph-x"></i></button></div>
