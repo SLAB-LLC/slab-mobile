@@ -279,9 +279,10 @@ const SLOT_ART = {
   tape:['KKKKKKKKKKKK','KWKWKWKWKWKK','KKKKKKKKKKKK','KPPPPPPPPPPK','KPPPWPPPPPPK','KPPPWWPPPPPK','KPPPWWWPPPPK','KPPPWWPPPPPK','KPPPWPPPPPPK','KPPPPPPPPPPK','KKKKKKKKKKKK','............'],
   cap:['............','............','....KKKK....','..KKOOOOKK..','.KOOOWWOOOK.','.KOOWOOWOOK.','KOOOOWWOOOOK','KOOOOOOOOOOK','KKKKKKKKKKKK','KOOOOOOOOKKK','.KKKKKKKKK..','............'],
   stickers:['............','KKKKKKK.....','KWWWWWK.....','KWBBBWKKKKK.','KWBBBWKYYYK.','KWWWWWKYOYK.','KKKKKKKYYYK.','...KPPKKKKK.','..KPPPPK....','..KPWPPK....','...KPPK.....','....KK......'],
+  token:['...KKKKKK...','..KOOOOOOK..','.KOOWWWWOOK.','KOOWWooooOOK','KOOWWoOOOOoK','KOOoWWWWOOoK','KOOooooWWOoK','KOOOOOOWWOoK','KOOWWWWWooOK','.KOooooooOK.','..KKooooKK..','...KKKKKK...'],
   door:['..KKKKKKKK..','.KYYYYYYYYK.','.KYGGGGGGYK.','.KYGggggGYK.','.KYGgGGgGYK.','.KYGgGGgGYK.','.KYGgGGgWYK.','.KYGgGGgGYK.','.KYGgGGgGYK.','.KYGggggGYK.','.KYGGGGGGYK.','KKKKKKKKKKKK'],
 };
-const SLOT_PAL = { K:'#0b0b0d', G:'#daae5d', g:'#9c7a35', W:'#f2efe6', B:'#4fd1a5', O:'#FF6C00', P:'#a77bff', Y:'#ffe08a' };
+const SLOT_PAL = { o:'#b84d00', K:'#0b0b0d', G:'#daae5d', g:'#9c7a35', W:'#f2efe6', B:'#4fd1a5', O:'#FF6C00', P:'#a77bff', Y:'#ffe08a' };
 const SLOT_SYMS = ['coin', 'beaker', 'hoodie', 'tape', 'door'];
 function slotIcon(key){
   const c = document.createElement('canvas'); c.width = 12; c.height = 12; const x = c.getContext('2d');
@@ -309,54 +310,109 @@ function slotIcon(key){
   .sl{ position:absolute; inset:0; z-index:86; display:flex; flex-direction:column; background:#08080a; color:#EDEAE2; transform:translateY(100%); visibility:hidden; transition:transform 0.42s cubic-bezier(.2,.8,.2,1), visibility 0s linear 0.42s; }
   .phone.sl-open .sl{ transform:none; visibility:visible; transition:transform 0.42s cubic-bezier(.2,.8,.2,1), visibility 0s; }
   .sl-top{ display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top, 0px) + 16px) 16px 12px; border-bottom:2px solid #EDEAE2; }
-  .sl-top .t{ flex:1; font:13px/1 'Press Start 2P', monospace; color:#daae5d; }
+  .sl-top .t{ flex:1; font:13px/1 'Press Start 2P', monospace; color:#FF6C00; }
   .sl-x{ width:38px; height:38px; display:grid; place-items:center; font-size:18px; color:#0b0b0d; background:#EDEAE2; border:0; border-radius:3px; cursor:pointer; flex:none; }
   .sl-chips{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
   .sl-chip{ font:9px/1 'Press Start 2P', monospace; padding:6px 7px; border-radius:999px; background:#1a1a1f; border:1px solid #2a2a30; color:#EDEAE2; white-space:nowrap; }
   .sl-chip.gold{ background:#daae5d; color:#0b0b0d; border-color:transparent; }
   .sl-chip.green{ background:#4fd1a5; color:#0b0b0d; border-color:transparent; }
   .sl-scroll{ flex:1; overflow-y:auto; position:relative; padding:14px 16px calc(env(safe-area-inset-bottom, 0px) + 28px); }
-  .sl-machine{ display:flex; flex-direction:column; gap:12px; padding:14px 0 6px; background:radial-gradient(120% 60% at 50% 0%, rgba(218,174,93,0.14), transparent 70%); }
-  .sl-marq{ text-align:center; }
-  .sl-marq b{ display:block; font:16px/1.4 'Press Start 2P', monospace; color:#daae5d; text-shadow:0 0 12px rgba(218,174,93,0.5); }
-  .sl-marq span{ font:700 11px/1 'Barlow', sans-serif; letter-spacing:0.16em; text-transform:uppercase; color:#9b968a; }
-  .sl-bulbs{ display:flex; justify-content:space-between; padding:0 6px; }
-  .sl-bulbs i{ width:6px; height:6px; border-radius:50%; background:#3a3122; }
-  .sl-bulbs.on i:nth-child(odd){ background:#ffe08a; box-shadow:0 0 6px #ffe08a; }
-  .sl-bulbs.on.alt i:nth-child(odd){ background:#3a3122; box-shadow:none; }
-  .sl-bulbs.on.alt i:nth-child(even){ background:#ffe08a; box-shadow:0 0 6px #ffe08a; }
-  .sl-cab{ display:flex; gap:10px; align-items:stretch; }
-  .sl-cabinet{ flex:1; background:linear-gradient(#1c1812,#110f0b); border:3px solid #daae5d; border-radius:14px; padding:12px; box-shadow:inset 0 0 0 3px #0b0b0d, 0 0 24px rgba(218,174,93,0.18); }
-  .sl-reels{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; position:relative; }
-  .sl-reel{ height:92px; overflow:hidden; background:#f2efe6; border-radius:6px; position:relative; box-shadow:inset 0 10px 14px rgba(0,0,0,0.35), inset 0 -10px 14px rgba(0,0,0,0.35); }
+  /* the machine: an arcade cabinet in SLAB orange, black and white. Pull the lever, three reels, PRIZE LIST and CASH IN */
+  .sl-machine{ position:relative; display:flex; flex-direction:column; gap:10px; padding:12px 12px 14px; margin-top:4px; border-radius:16px;
+    background:linear-gradient(180deg,#1d1d22 0%,#121215 55%,#0c0c0e 100%); border:3px solid #FF6C00;
+    box-shadow:inset 0 0 0 3px #0b0b0d, inset 0 2px 0 5px rgba(255,255,255,0.05), 0 10px 0 #7a3300, 0 18px 30px rgba(0,0,0,0.6), 0 0 34px rgba(255,108,0,0.16); }
+  .sl-machine::before, .sl-machine::after{ content:''; position:absolute; top:9px; width:7px; height:7px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#d8d4cc,#55555c); box-shadow:0 0 0 1px #0b0b0d; }
+  .sl-machine::before{ left:9px; } .sl-machine::after{ right:9px; }
+  .sl-bulbs{ display:flex; justify-content:space-between; padding:0 14px; }
+  .sl-bulbs i{ width:7px; height:7px; border-radius:50%; background:#3a2414; box-shadow:inset 0 -1px 0 rgba(0,0,0,0.5); }
+  .sl-bulbs.on i:nth-child(odd){ background:#ffb27a; box-shadow:0 0 7px #FF6C00, 0 0 2px #fff inset; }
+  .sl-bulbs.on.alt i:nth-child(odd){ background:#3a2414; box-shadow:none; }
+  .sl-bulbs.on.alt i:nth-child(even){ background:#ffb27a; box-shadow:0 0 7px #FF6C00, 0 0 2px #fff inset; }
+  .sl-head{ display:flex; gap:8px; align-items:stretch; }
+  .sl-plate{ flex:1; min-width:0; display:flex; align-items:center; justify-content:center; height:52px; padding:0 8px; border-radius:8px; background:linear-gradient(#26262c,#141417); border:2px solid #4a4a52;
+    box-shadow:inset 0 0 0 2px #0b0b0d, inset 0 -6px 10px rgba(0,0,0,0.45); overflow:hidden; }
+  .sl-plate b{ font:15px/1.15 'Press Start 2P', monospace; color:#fff; text-align:center; letter-spacing:0.02em; white-space:nowrap;
+    text-shadow:-2px 0 #0b0b0d, 2px 0 #0b0b0d, 0 -2px #0b0b0d, 0 2px #0b0b0d, 0 4px 0 #FF6C00, 0 5px 0 #0b0b0d; }
+  .sl-plate.small b{ font-size:12px; }
+  .sl-plate.win b{ color:#ffe1c7; animation:slPlate .32s steps(2) infinite; }
+  .sl-plate.miss b{ color:#ff8a7a; animation:slNope .4s; }
+  .sl-plate.tease b{ color:#ffb27a; animation:slBlink .3s steps(2) infinite; }
+  @keyframes slPlate{ 50%{ color:#FF6C00; text-shadow:-2px 0 #0b0b0d, 2px 0 #0b0b0d, 0 -2px #0b0b0d, 0 2px #0b0b0d, 0 4px 0 #fff, 0 5px 0 #0b0b0d; } }
+  .sl-count{ flex:none; width:82px; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:8px; background:#0b0b0d; border:2px solid #4a4a52; box-shadow:inset 0 0 0 2px #000, inset 0 0 14px rgba(255,108,0,0.18); }
+  .sl-count canvas{ width:24px; height:24px; image-rendering:pixelated; }
+  .sl-count b{ font:16px/1 'Press Start 2P', monospace; color:#fff; text-shadow:0 0 8px rgba(255,108,0,0.7); }
+  .sl-count.zero b{ color:#6b6b72; text-shadow:none; }
+  .sl-count.bump{ animation:slBump .45s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes slBump{ 30%{ transform:scale(1.18); } }
+  .sl-cab{ display:flex; gap:8px; align-items:stretch; }
+  .sl-reels{ flex:1; min-width:0; display:grid; grid-template-columns:repeat(3,1fr); gap:7px; position:relative; padding:7px; border-radius:10px; background:#2a2a30; border:2px solid #0b0b0d;
+    box-shadow:inset 0 2px 0 #4a4a52, inset 0 -2px 0 #18181c; }
+  .sl-reel{ --cell:70px; height:calc(var(--cell) * 3); overflow:hidden; border-radius:6px; position:relative; background:#f4f1ea; border:2px solid #0b0b0d; }
+  .sl-reel::after{ content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
+    background:linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.12) 22%, transparent 38%, transparent 62%, rgba(0,0,0,0.12) 78%, rgba(0,0,0,0.55) 100%); }
   .sl-strip{ position:absolute; left:0; right:0; top:0; will-change:transform; }
-  .sl-cell{ height:92px; display:flex; align-items:center; justify-content:center; }
-  .sl-cell canvas{ width:60px; height:60px; image-rendering:pixelated; }
-  .sl-pay{ position:absolute; left:-6px; right:-6px; top:50%; height:2px; background:rgba(255,107,92,0.7); pointer-events:none; }
-  .sl-reel.thunk{ animation:slThunk .28s cubic-bezier(.3,1.6,.5,1); }
-  @keyframes slThunk{ 30%{ transform:translateY(5px); } 100%{ transform:none; } }
-  .sl-reel.lit{ box-shadow:inset 0 10px 14px rgba(0,0,0,0.35), 0 0 0 3px #ffe08a, 0 0 18px #ffe08a; }
-  .sl-reel.tease{ animation:slTease .35s ease-in-out infinite alternate; }
-  @keyframes slTease{ to{ box-shadow:0 0 0 3px #ff6b5c, 0 0 22px #ff6b5c; } }
-  .sl-lever{ width:20px; position:relative; flex:none; }
-  .sl-lever i{ position:absolute; left:8px; top:14px; bottom:30px; width:4px; background:#c9c5bb; border:1px solid #0b0b0d; border-radius:2px; transform-origin:50% 100%; transition:transform .18s; }
-  .sl-lever b{ position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:50%; background:#ff3b3b; border:2px solid #0b0b0d; transition:transform .18s; }
-  .sl-lever.pull i{ transform:scaleY(0.35); } .sl-lever.pull b{ transform:translateY(54px); }
-  .sl-tension{ font:9px 'Press Start 2P', monospace; color:#ff6b5c; text-align:center; height:10px; opacity:0; }
-  .sl-tension.on{ opacity:1; animation:slBlink .3s steps(2) infinite; }
-  @keyframes slBlink{ 50%{ opacity:.3; } }
-  .sl-result{ min-height:62px; text-align:center; display:flex; flex-direction:column; justify-content:center; gap:4px; }
-  .sl-result .tier{ font:9px/1 'Press Start 2P', monospace; letter-spacing:.06em; }
-  .sl-result .prize{ font:700 19px/1.2 'Barlow', sans-serif; }
+  .sl-cell{ height:var(--cell); display:flex; align-items:center; justify-content:center; }
+  .sl-cell canvas{ width:50px; height:50px; image-rendering:pixelated; transition:filter .1s; }
+  .sl-reel.blur .sl-cell canvas{ filter:blur(0.7px); transform:scaleY(1.45); opacity:0.85; }
+  .sl-reel.thunk{ animation:slThunk .3s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes slThunk{ 30%{ transform:translateY(4px); } 100%{ transform:none; } }
+  .sl-reel.tease{ animation:slTease .3s ease-in-out infinite alternate; }
+  @keyframes slTease{ to{ box-shadow:0 0 0 3px #FF6C00, 0 0 18px #FF6C00; } }
+  .sl-reel .sl-cell.hit{ background:radial-gradient(circle, rgba(255,108,0,0.35), transparent 70%); animation:slHit .36s steps(2) infinite; }
+  @keyframes slHit{ 50%{ background:radial-gradient(circle, rgba(255,224,138,0.7), transparent 72%); } }
+  .sl-pay{ position:absolute; top:50%; width:0; height:0; border-top:8px solid transparent; border-bottom:8px solid transparent; margin-top:-8px; z-index:3; filter:drop-shadow(0 0 3px rgba(255,108,0,0.8)); }
+  .sl-pay.l{ left:-2px; border-left:10px solid #FF6C00; } .sl-pay.r{ right:-2px; border-right:10px solid #FF6C00; }
+  .sl-lever{ flex:none; width:58px; position:relative; padding:0; border:2px solid #0b0b0d; border-radius:10px; background:linear-gradient(90deg,#1c1c21,#2a2a30 50%,#1c1c21); cursor:grab; touch-action:none;
+    box-shadow:inset 0 2px 0 #4a4a52; -webkit-user-select:none; user-select:none; }
+  .sl-lever:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+  .sl-lever .arr{ position:absolute; top:14px; bottom:58px; width:12px; display:flex; flex-direction:column; justify-content:space-between; }
+  .sl-lever .arr.l{ left:3px; } .sl-lever .arr.r{ right:3px; }
+  .sl-lever .arr i{ width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent; border-top:7px solid #3a2414; }
+  .sl-lever.go .arr i{ animation:slArr 1s steps(1) infinite; }
+  .sl-lever.go .arr i:nth-child(1){ animation-delay:0s; } .sl-lever.go .arr i:nth-child(2){ animation-delay:.2s; } .sl-lever.go .arr i:nth-child(3){ animation-delay:.4s; } .sl-lever.go .arr i:nth-child(4){ animation-delay:.6s; } .sl-lever.go .arr i:nth-child(5){ animation-delay:.8s; }
+  @keyframes slArr{ 0%{ border-top-color:#FF6C00; filter:drop-shadow(0 0 3px #FF6C00); } 20%,100%{ border-top-color:#3a2414; filter:none; } }
+  .sl-lever .slot{ position:absolute; left:50%; top:22px; bottom:50px; width:8px; margin-left:-4px; border-radius:4px; background:#050507; box-shadow:inset 0 1px 2px #000, 0 1px 0 #4a4a52; }
+  .sl-lever .base{ position:absolute; left:50%; bottom:10px; width:40px; height:36px; margin-left:-20px; border-radius:7px; background:linear-gradient(#cfcbc2,#8a8780 60%,#6a6862); border:2px solid #0b0b0d; box-shadow:inset 0 2px 0 #fff8; }
+  .sl-lever .base::after{ content:''; position:absolute; left:50%; top:-4px; width:12px; height:10px; margin-left:-6px; border-radius:3px; background:#2a2a30; border:2px solid #0b0b0d; }
+  .sl-lever .shaft{ position:absolute; left:50%; width:8px; margin-left:-4px; border-radius:4px; background:linear-gradient(90deg,#8a8780,#f4f1ea 45%,#9a978f); border:2px solid #0b0b0d; }
+  .sl-lever .knob{ position:absolute; left:50%; top:0; width:38px; height:38px; margin-left:-19px; border-radius:50%; border:2px solid #0b0b0d;
+    background:radial-gradient(circle at 34% 30%, #fff 0 9%, #ff9a52 10% 22%, #FF6C00 40%, #b84d00 75%, #6a2c00 100%); box-shadow:0 3px 0 rgba(0,0,0,0.5); }
+  .sl-lever.off .knob{ filter:saturate(0.3) brightness(0.75); }
+  .sl-lever.spring .knob, .sl-lever.spring .shaft{ transition:transform .42s cubic-bezier(.25,1.9,.45,1), top .42s cubic-bezier(.25,1.9,.45,1), height .42s cubic-bezier(.25,1.9,.45,1); }
+  .sl-foot{ display:flex; gap:8px; align-items:flex-end; }
+  .sl-plist-btn{ flex:1; display:flex; align-items:center; justify-content:space-between; height:44px; padding:0 12px; border-radius:8px; cursor:pointer; color:#fff; font:12px/1 'Press Start 2P', monospace;
+    background:linear-gradient(#2a2a30,#17171b); border:2px solid #0b0b0d; box-shadow:inset 0 2px 0 #4a4a52, 0 4px 0 #050507; }
+  .sl-plist-btn i{ width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:9px solid #FF6C00; filter:drop-shadow(0 0 3px rgba(255,108,0,0.7)); }
+  .sl-plist-btn:active, .sl-cash:not(:disabled):active{ transform:translateY(3px); box-shadow:inset 0 2px 0 #4a4a52, 0 1px 0 #050507; }
+  .sl-cashwrap{ flex:none; width:112px; display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .sl-rate{ display:flex; align-items:center; gap:4px; font:8px/1 'Press Start 2P', monospace; color:#c9c5bb; white-space:nowrap; }
+  .sl-rate canvas{ width:12px; height:12px; image-rendering:pixelated; }
+  .sl-cash{ width:100%; height:44px; border-radius:8px; cursor:pointer; font:12px/1 'Press Start 2P', monospace; color:#0b0b0d; background:linear-gradient(#ff8a33,#FF6C00 55%,#d95b00); border:2px solid #0b0b0d;
+    box-shadow:inset 0 2px 0 #ffc79a, 0 4px 0 #7a3300; }
+  .sl-cash:disabled{ background:#2a2a30; color:#6b6b72; box-shadow:inset 0 2px 0 #3a3a42, 0 4px 0 #050507; cursor:not-allowed; }
+  .sl-result{ min-height:40px; text-align:center; display:flex; flex-direction:column; justify-content:center; gap:4px; margin-top:12px; }
+  .sl-result .sl-pz{ font:700 17px/1.2 'Barlow', sans-serif; }
   .sl-result .note{ font-size:12.5px; color:#9b968a; }
-  .sl-result.miss .prize{ color:#ff6b5c; animation:slNope .4s; }
   @keyframes slNope{ 20%,60%{ transform:translateX(-5px); } 40%,80%{ transform:translateX(5px); } }
+  @keyframes slBlink{ 50%{ opacity:.35; } }
+  /* the prize list: a panel that slides up over the machine */
+  .sl-pl{ position:absolute; inset:0; z-index:7; display:flex; flex-direction:column; background:#0b0b0d; transform:translateY(100%); visibility:hidden; transition:transform .34s cubic-bezier(.2,.9,.2,1), visibility 0s linear .34s; }
+  .sl-pl.on{ transform:none; visibility:visible; transition:transform .34s cubic-bezier(.2,.9,.2,1), visibility 0s; }
+  .sl-pl-top{ display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:3px solid #FF6C00; background:linear-gradient(#1d1d22,#121215); }
+  .sl-pl-top b{ flex:1; font:14px/1 'Press Start 2P', monospace; color:#fff; text-shadow:0 3px 0 #FF6C00; }
+  .sl-pl-back{ font:9px/1 'Press Start 2P', monospace; padding:10px 12px; border-radius:6px; border:2px solid #0b0b0d; background:#f4f1ea; color:#0b0b0d; cursor:pointer; }
+  .sl-pl-body{ flex:1; overflow-y:auto; padding:12px 16px calc(env(safe-area-inset-bottom, 0px) + 24px); display:flex; flex-direction:column; gap:10px; }
+  .sl-tierc{ border-radius:10px; background:#141417; border:2px solid #24242a; border-left:6px solid var(--tc); padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .sl-tierc .row{ display:flex; align-items:center; gap:10px; }
+  .sl-tierc .row canvas{ width:30px; height:30px; image-rendering:pixelated; flex:none; }
+  .sl-tierc .row .nm{ flex:1; min-width:0; font:700 15px/1.2 'Barlow', sans-serif; }
+  .sl-tierc .row .pct{ font:12px/1 'Press Start 2P', monospace; color:#fff; }
+  .sl-tierc .its{ display:flex; flex-wrap:wrap; gap:5px; }
+  .sl-tierc .its span{ font:600 12px/1 'Barlow', sans-serif; padding:6px 8px; border-radius:999px; background:#0b0b0d; border:1px solid #2c2c33; color:#d8d4cc; display:inline-flex; align-items:center; gap:5px; }
+  .sl-tierc .its img{ width:22px; height:22px; object-fit:contain; margin:-4px 0; }
+  .sl-pl-body h3{ margin:8px 0 0; font:700 12px/1 'Barlow', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#9b968a; }
+  .sl-pl-body .fine{ font-size:12px; color:#7d796f; line-height:1.4; }
   .sl-btn{ appearance:none; border:2px solid #0b0b0d; border-radius:12px; font:12px/1 'Press Start 2P', monospace; padding:16px 12px; cursor:pointer; width:100%; }
-  .sl-btn.spin{ background:#daae5d; color:#0b0b0d; box-shadow:0 5px 0 #8a6a2c; }
-  .sl-btn.spin:not(:disabled){ animation:slBreathe 1.6s ease-in-out infinite; }
-  @keyframes slBreathe{ 50%{ box-shadow:0 5px 0 #8a6a2c, 0 0 22px rgba(255,224,138,.55); } }
-  .sl-btn.spin:active{ transform:translateY(3px); box-shadow:0 2px 0 #8a6a2c; }
-  .sl-btn.ghost{ background:#1a1a1f; color:#EDEAE2; border:1px solid #2c2c33; font-size:9.5px; padding:12px; }
   .sl-btn:disabled{ opacity:.45; cursor:not-allowed; animation:none; }
   .sl-sec{ margin-top:20px; }
   .sl-sec h3{ margin:0 0 8px; font:700 12px/1 'Barlow', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#9b968a; }
@@ -396,7 +452,7 @@ function slotIcon(key){
   .sl-sizes button.on{ background:var(--rc); color:#0b0b0d; border-color:transparent; }
   .phone.sl-shake{ animation:slShake .5s; }
   @keyframes slShake{ 10%,50%,90%{ transform:translate(-4px,1px) rotate(-.4deg); } 30%,70%{ transform:translate(4px,-1px) rotate(.4deg); } }
-  @media (prefers-reduced-motion: reduce){ .sl-fab.hot, .sl-rays, .sl-card .pic canvas, .sl-card .pic img, .sl-btn.spin:not(:disabled), .sl-tension.on{ animation:none; } .sl-rev.on .sl-card{ animation:none; transform:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .sl-fab.hot, .sl-rays, .sl-card .pic canvas, .sl-card .pic img, .sl-lever.go .arr i, .sl-plate b, .sl-reel .sl-cell.hit, .sl-count.bump{ animation:none; } .sl-rev.on .sl-card{ animation:none; transform:none; opacity:1; } }
   `;
   document.head.appendChild(st);
 })();
@@ -440,6 +496,7 @@ const SLOT = { state:null, busy:false, ready:false, rollTimer:0, demo:!APP };
   SLOT.miniRoll = slotMiniMachine(fab.querySelector('canvas'));
   fab.addEventListener('click', () => { SLOT.miniRoll(); slotOpen(); });
 
+  const arrows = '<i></i>'.repeat(5);
   const sheet = document.createElement('div');
   sheet.className = 'sl'; sheet.id = 'sl'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'SLAB Slots'); sheet.inert = true;
   sheet.innerHTML = `
@@ -447,35 +504,49 @@ const SLOT = { state:null, busy:false, ready:false, rollTimer:0, demo:!APP };
     <div class="sl-scroll" id="sl-scroll">
       <canvas class="sl-fx" id="sl-fx"></canvas>
       <div class="sl-machine">
-        <div class="sl-marq"><b>SLAB SLOTS</b><span>Earned, never bought</span></div>
         <div class="sl-bulbs" id="sl-bulbs">${'<i></i>'.repeat(14)}</div>
-        <div class="sl-cab">
-          <div class="sl-cabinet"><div class="sl-reels" id="sl-reels">
-            <div class="sl-reel"><div class="sl-strip"></div></div><div class="sl-reel"><div class="sl-strip"></div></div><div class="sl-reel"><div class="sl-strip"></div></div>
-            <div class="sl-pay"></div></div></div>
-          <div class="sl-lever" id="sl-lever" aria-hidden="true"><i></i><b></b></div>
+        <div class="sl-head">
+          <div class="sl-plate" id="sl-plate" aria-live="polite"><b>PULL THE LEVER!</b></div>
+          <div class="sl-count" id="sl-count" aria-label="Spins"><span id="sl-count-ic"></span><b id="sl-count-n">00</b></div>
         </div>
-        <div class="sl-tension" id="sl-tension">ONE MORE...</div>
-        <div class="sl-result" id="sl-result" aria-live="polite"><div class="tier" style="color:#9b968a">READY</div><div class="prize">Pull for a prize</div><div class="note">&nbsp;</div></div>
-        <button class="sl-btn spin" id="sl-spin" type="button">SPIN</button>
-        <button class="sl-btn ghost" id="sl-trade" type="button">TRADE 100 XP FOR A SPIN</button>
+        <div class="sl-cab">
+          <div class="sl-reels" id="sl-reels">
+            <div class="sl-reel"><div class="sl-strip"></div></div><div class="sl-reel"><div class="sl-strip"></div></div><div class="sl-reel"><div class="sl-strip"></div></div>
+            <span class="sl-pay l"></span><span class="sl-pay r"></span>
+          </div>
+          <button class="sl-lever" id="sl-lever" type="button" aria-label="Pull the lever to spin">
+            <span class="arr l">${arrows}</span><span class="arr r">${arrows}</span>
+            <span class="slot"></span><span class="base"></span><span class="shaft"></span><span class="knob"></span>
+          </button>
+        </div>
+        <div class="sl-foot">
+          <button class="sl-plist-btn" id="sl-plist-btn" type="button"><i></i>PRIZE LIST<i></i></button>
+          <div class="sl-cashwrap"><span class="sl-rate" id="sl-rate"></span><button class="sl-cash" id="sl-trade" type="button">CASH IN</button></div>
+        </div>
       </div>
+      <div class="sl-result" id="sl-result"><div class="sl-pz">&nbsp;</div><div class="note" id="sl-trade-note">&nbsp;</div></div>
       <div class="sl-sec" id="sl-orders-sec" hidden><h3>Your prizes on the way</h3><ul class="sl-list" id="sl-orders"></ul></div>
-      <div class="sl-sec"><h3>How to earn spins</h3><ul class="sl-list">
-        <li><span>Free Spin Saturday</span><em>1 every Saturday</em></li>
-        <li><span>Streak milestones</span><em>5, 15 and 30 days</em></li>
-        <li><span>Beat a boss</span><em>first win on each boss</em></li>
-        <li><span>Trade XP</span><em id="sl-trade-note">100 XP, 2 a week</em></li>
-      </ul></div>
-      <div class="sl-sec"><h3>What you can win</h3><ul class="sl-list" id="sl-odds"></ul></div>
       <div class="sl-sec" id="sl-feed-sec" hidden><h3>Big wins on your team</h3><ul class="sl-list" id="sl-feed"></ul></div>
       <div class="sl-rev" id="sl-rev"><div class="sl-rays"></div><div class="sl-card" id="sl-card"></div></div>
+    </div>
+    <div class="sl-pl" id="sl-pl" aria-label="Prize list">
+      <div class="sl-pl-top"><b>PRIZE LIST</b><button class="sl-pl-back" id="sl-pl-back" type="button">BACK</button></div>
+      <div class="sl-pl-body" id="sl-pl-body"></div>
     </div>`;
   phone.appendChild(sheet);
   $('sl-x').addEventListener('click', slotClose);
-  $('sl-spin').addEventListener('click', slotSpin);
   $('sl-trade').addEventListener('click', slotTrade);
-  document.querySelectorAll('#sl-reels .sl-strip').forEach((s, i) => slotFill(s, [SLOT_SYMS[(i + 1) % 5]]));
+  $('sl-plist-btn').addEventListener('click', () => { haptic('tap'); slotPrizeList(true); });
+  $('sl-pl-back').addEventListener('click', () => { haptic('tap'); slotPrizeList(false); });
+  $('sl-pl').inert = true;
+  $('sl-count-ic').appendChild(slotIcon('token'));
+  $('sl-rate').innerHTML = '<span id="sl-rate-n">100 XP</span> = 1';
+  $('sl-rate').appendChild(slotIcon('token'));
+  SLOT.reels = [...document.querySelectorAll('#sl-reels .sl-strip')].map((s, i) => {
+    const show = [SLOT_SYMS[(i + 2) % 5], SLOT_SYMS[(i + 1) % 5], SLOT_SYMS[(i + 3) % 5]];
+    slotFill(s, show); return { strip:s, show };
+  });
+  slotLever($('sl-lever'));
 })();
 
 function slotFill(strip, list){
@@ -486,6 +557,92 @@ let slotBulbTimer = 0;
 function slotBulbs(on){
   const b = $('sl-bulbs'); clearInterval(slotBulbTimer); b.classList.toggle('on', on);
   if (on && !SLOT_REDUCE) slotBulbTimer = setInterval(() => b.classList.toggle('alt'), 180);
+}
+// the headline plate over the reels: PULL THE LEVER!, GOOD LUCK!, ONE MORE..., WINNER!
+function slotPlate(text, mode){
+  const p = $('sl-plate'); if (!p) return;
+  p.className = 'sl-plate' + (mode ? ' ' + mode : '') + (text.length > 14 ? ' small' : '');
+  p.innerHTML = `<b>${slEsc(text)}</b>`;
+}
+function slotIdlePlate(){
+  const s = SLOT.state;
+  if (!s || s.spins > 0) slotPlate('PULL THE LEVER!');
+  else if (s.tradesLeft > 0 && currentXP >= s.tradeCost) slotPlate('CASH IN XP!', 'small');
+  else slotPlate('NO SPINS LEFT', 'small');
+}
+
+// ---- the lever: drag it down (or tap it) to spin ----
+function slotLever(lv){
+  const knob = lv.querySelector('.knob'), shaft = lv.querySelector('.shaft');
+  let drag = null, y = 0;
+  const travel = () => Math.max(60, lv.clientHeight - 104);
+  // the shaft runs from the knob down to the base, so it shortens as the knob comes down
+  const place = (v) => { y = v; const base = lv.clientHeight - 48, top = 4 + v + 19; knob.style.transform = `translateY(${4 + v}px)`;
+    shaft.style.top = top + 'px'; shaft.style.height = Math.max(6, base - top) + 'px'; };
+  const spring = () => { lv.classList.add('spring'); place(0); setTimeout(() => lv.classList.remove('spring'), 450); };
+  const pull = () => {
+    const s = SLOT.state;
+    if (SLOT.busy || !s) { spring(); return; }
+    if (!(s.spins > 0)) {
+      spring(); haptic('wrong'); slotIdlePlate(); const p = $('sl-plate'); p.classList.remove('miss'); void p.offsetWidth; p.classList.add('miss');
+      showToast(s.tradesLeft > 0 && currentXP >= s.tradeCost ? `No spins. Cash in ${s.tradeCost} XP for one.` : 'No spins left. Earn more out there.', 'ph-warning');
+      return;
+    }
+    spring(); slotSpin();
+  };
+  requestAnimationFrame(() => place(0)); window.addEventListener('resize', () => { if (!drag) place(0); });
+  lv.addEventListener('pointerdown', (e) => {
+    if (SLOT.busy) return;
+    drag = { y0:e.clientY, moved:false }; lv.setPointerCapture(e.pointerId); lv.classList.remove('spring');
+  });
+  lv.addEventListener('pointermove', (e) => {
+    if (!drag) return; const d = Math.max(0, Math.min(travel(), e.clientY - drag.y0));
+    if (d > 6) drag.moved = true;
+    const before = y; place(d);
+    if (Math.floor(before / 18) !== Math.floor(d / 18)) haptic('tick');
+  });
+  const up = () => {
+    if (!drag) return; const moved = drag.moved; drag = null;
+    if (!moved || y > travel() * 0.55) {
+      if (!moved && !SLOT_REDUCE) { place(travel()); haptic('thunk'); setTimeout(pull, 140); }
+      else { haptic('thunk'); pull(); }
+    } else spring();
+  };
+  lv.addEventListener('pointerup', up); lv.addEventListener('pointercancel', () => { drag = null; spring(); });
+  // keyboard and screen readers press it like a button
+  lv.addEventListener('click', (e) => { if (e.detail === 0) pull(); });
+}
+
+// ---- the prize list ----
+function slotPrizeList(on){
+  if (on) slotPrizeListRender();
+  $('sl-pl').classList.toggle('on', on); $('sl-pl').inert = !on;
+}
+function slotPrizeListRender(){
+  const s = SLOT.state || {}, odds = Object.assign({}, SLOT_ODDS_DEFAULT, s.odds || {});
+  const items = {
+    xp:['+50 XP', '+100 XP', '+150 XP'],
+    boost:['Double XP, 30 min', 'Streak shield', 'Lucky charm', 'Bonus spin'],
+    outfit:Object.values(SLOT_OUTFITS).map(o => o.name),
+    video:['A full pitch, saved to your Vault'],
+    merch:[['snapback', 'SLAB Snapback'], ['stickers', 'Specimen Sticker Pack + Hat'], ['sloodie', 'The Sloodie']],
+  };
+  const body = $('sl-pl-body'); body.innerHTML = '';
+  ['merch', 'video', 'outfit', 'boost', 'xp'].forEach(k => {
+    const t = SLOT_TIERS[k], c = document.createElement('div'); c.className = 'sl-tierc'; c.style.setProperty('--tc', t.color);
+    c.innerHTML = `<div class="row"><span class="ic"></span><span class="nm">${t.label}</span><span class="sl-tag" style="background:${t.color}">${t.tier}</span><span class="pct">${odds[k]}%</span></div>`
+      + `<div class="its">${items[k].map(it => Array.isArray(it) ? `<span><img alt="" src="${SLOT_MERCH_ART[it[0]] || ''}">${slEsc(it[1])}</span>` : `<span>${slEsc(it)}</span>`).join('')}</div>`;
+    c.querySelector('.ic').replaceWith(slotIcon(t.sym));
+    body.appendChild(c);
+  });
+  body.insertAdjacentHTML('beforeend', `<div class="sl-tierc" style="--tc:#ff6b5c"><div class="row"><span class="nm">Nothing this time</span><span class="sl-tag" style="background:#ff6b5c">MISS</span><span class="pct">${odds.miss}%</span></div></div>`
+    + `<h3>How to earn spins</h3><ul class="sl-list">
+        <li><span>Free Spin Saturday</span><em>1 every Saturday</em></li>
+        <li><span>Streak milestones</span><em>5, 15 and 30 days</em></li>
+        <li><span>Beat a boss</span><em>first win on each boss</em></li>
+        <li><span>Cash in XP</span><em>${s.tradeCost || 100} XP, ${s.tradesPerWeek || 2} a week</em></li>
+      </ul>
+      <div class="fine">Spins are earned, never bought. Every spin is rolled by SLAB’s server, and the odds above are the real odds. Real merch is limited, so after this month’s merch is won, a merch hit pays a slot-only outfit instead.</div>`);
 }
 
 // ---- haptics: ticks while it spins, a thunk per reel, a rumble that grows with the prize ----
@@ -575,19 +732,19 @@ function slotRender(){
   fab.setAttribute('aria-label', `SLAB Slots, ${s.spins || 0} spin${s.spins === 1 ? '' : 's'}`);
   // the sheet
   const mins = boosting ? Math.max(1, Math.round((new Date(s.boostEndsAt) - Date.now()) / 60000)) : 0;
-  $('sl-chips').innerHTML = `<span class="sl-chip gold">SPINS ${s.spins || 0}</span>` + (boosting ? `<span class="sl-chip green">2X ${mins}M</span>` : '')
+  $('sl-chips').innerHTML = (boosting ? `<span class="sl-chip green">2X ${mins}M</span>` : '')
     + (s.charm ? '<span class="sl-chip">CHARM</span>' : '') + (s.shield ? '<span class="sl-chip">SHIELD</span>' : '');
-  const spin = $('sl-spin'); spin.disabled = SLOT.busy || !(s.spins > 0); spin.textContent = s.spins > 0 ? 'SPIN' : 'NO SPINS LEFT';
-  const tr = $('sl-trade'); tr.textContent = `TRADE ${s.tradeCost} XP FOR A SPIN`; tr.disabled = SLOT.busy || !(s.tradesLeft > 0) || currentXP < s.tradeCost;
-  $('sl-trade-note').textContent = `${s.tradeCost} XP, ${s.tradesLeft} of ${s.tradesPerWeek} left this week`;
-  const odds = Object.assign({}, SLOT_ODDS_DEFAULT, s.odds || {});
-  $('sl-odds').innerHTML = '';
-  ['xp', 'boost', 'outfit', 'video', 'merch'].forEach(k => {
-    const t = SLOT_TIERS[k], li = document.createElement('li'); li.appendChild(slotIcon(t.sym));
-    li.insertAdjacentHTML('beforeend', `<span class="grow">${t.label}</span><span class="sl-tag" style="background:${t.color}">${t.tier}</span><em>${odds[k]}%</em>`);
-    $('sl-odds').appendChild(li);
-  });
-  $('sl-odds').insertAdjacentHTML('beforeend', `<li><span class="grow">Nothing</span><span class="sl-tag" style="background:#ff6b5c">MISS</span><em>${odds.miss}%</em></li>`);
+  const n = Math.max(0, s.spins || 0), cnt = $('sl-count');
+  $('sl-count-n').textContent = n > 99 ? '99' : String(n).padStart(2, '0'); cnt.classList.toggle('zero', !n);
+  cnt.setAttribute('aria-label', `${n} spin${n === 1 ? '' : 's'}`);
+  if (SLOT.lastCount != null && n > SLOT.lastCount) { cnt.classList.remove('bump'); void cnt.offsetWidth; cnt.classList.add('bump'); }
+  SLOT.lastCount = n;
+  const lv = $('sl-lever'); lv.classList.toggle('go', !SLOT.busy && n > 0); lv.classList.toggle('off', !(n > 0));
+  if (!SLOT.busy && !SLOT.showing) slotIdlePlate();
+  const tr = $('sl-trade'); tr.disabled = SLOT.busy || !(s.tradesLeft > 0) || currentXP < s.tradeCost;
+  $('sl-rate-n').textContent = `${s.tradeCost} XP`;
+  $('sl-trade-note').textContent = !(s.tradesLeft > 0) ? `XP cash-ins are used up this week. Back Monday.` : `${s.tradesLeft} of ${s.tradesPerWeek} XP cash-ins left this week`;
+  if ($('sl-pl').classList.contains('on')) slotPrizeListRender();
   const feed = s.feed || []; $('sl-feed-sec').hidden = !feed.length;
   $('sl-feed').innerHTML = feed.map(f => `<li><span class="grow"><b style="color:#daae5d">${slEsc(f.name)}</b> won ${slEsc(f.prize)}</span><span class="sl-tag" style="background:${(SLOT_TIERS[f.outcome] || SLOT_TIERS.xp).color}">${(SLOT_TIERS[f.outcome] || SLOT_TIERS.xp).tier}</span></li>`).join('');
   const orders = (s.orders || []).filter(o => o.status === 'requested'); $('sl-orders-sec').hidden = !orders.length;
@@ -600,7 +757,7 @@ function slotOpen(){
 }
 function slotClose(){
   if (SLOT.busy) return;
-  $('phone').classList.remove('sl-open'); $('sl').inert = true; $('sl-rev').classList.remove('on'); slotBulbs(false);
+  $('phone').classList.remove('sl-open'); $('sl').inert = true; $('sl-rev').classList.remove('on'); slotBulbs(false); slotPrizeList(false);
 }
 
 // ---- spin ----
@@ -608,50 +765,83 @@ function slotMissKeys(){
   const a = SLOT_SYMS[Math.floor(Math.random() * 5)]; let b; do { b = SLOT_SYMS[Math.floor(Math.random() * 5)]; } while (b === a);
   const r = Math.random(); return r < 0.6 ? [a, a, b] : r < 0.8 ? [a, b, a] : [b, a, a];
 }
+const slotRand = (not) => { let k; do { k = SLOT_SYMS[Math.floor(Math.random() * 5)]; } while (k === not); return k; };
+const slotBack = (x) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+// One reel's ride. The symbols run DOWN the window: a little kick up when the lever drops, a fast blurred run,
+// then it lands on its symbol with a bounce. The strip is [top, LAND, bottom, ...run..., the three showing now],
+// so it starts scrolled to the end and finishes at 0.
+function slotRunReel(reel, el, land, runMs, onStop){
+  const CELL = el.offsetHeight / 3 || 70, SPEED = 15.5 / 1000, KICK = 110, SETTLE = 300, ACC = 0.1;
+  const runFor = Math.max(300, runMs - KICK - SETTLE);
+  const runCells = Math.max(4, Math.round(SPEED * runFor * (1 - ACC / 2)));
+  const list = [slotRand(land), land, slotRand(land)];
+  for (let j = 0; j < runCells; j++) list.push(SLOT_SYMS[Math.floor(Math.random() * 5)]);
+  list.push(...reel.show);
+  slotFill(reel.strip, list);
+  const startY = -(list.length - 3) * CELL, kickY = startY - 0.28 * CELL, runEndY = -1 * CELL;
+  const set = (v) => { reel.strip.style.transform = `translateY(${v.toFixed(1)}px)`; };
+  set(startY);
+  if (SLOT_REDUCE) { set(0); reel.show = list.slice(0, 3); onStop(); return; }
+  const t0 = performance.now(); let lastCell = null, lastTick = 0, blurred = false;
+  (function frame(now){
+    const t = now - t0; let v;
+    if (t < KICK) v = startY + (kickY - startY) * Math.sin((t / KICK) * Math.PI / 2);
+    else if (t < KICK + runFor) {
+      const u = (t - KICK) / runFor, g = u < ACC ? (u * u) / (2 * ACC * (1 - ACC / 2)) : (u - ACC / 2) / (1 - ACC / 2);
+      v = kickY + (runEndY - kickY) * g;
+      if (!blurred && u > ACC * 0.6) { el.classList.add('blur'); blurred = true; }
+    } else {
+      if (blurred) { el.classList.remove('blur'); blurred = false; }
+      const u = Math.min(1, (t - KICK - runFor) / SETTLE); v = runEndY * (1 - slotBack(u));
+    }
+    set(v);
+    const cell = Math.floor(v / CELL);
+    if (cell !== lastCell && now - lastTick > 45) { haptic('tick'); lastTick = now; } lastCell = cell;
+    if (t < KICK + runFor + SETTLE) requestAnimationFrame(frame);
+    else { set(0); reel.show = list.slice(0, 3); onStop(); }
+  })(t0);
+}
 async function slotSpin(force){
   if (SLOT.busy || !SLOT.state || !(SLOT.state.spins > 0)) return;
-  SLOT.busy = true; slotRender();
-  haptic('hit'); $('sl-lever').classList.add('pull'); setTimeout(() => $('sl-lever').classList.remove('pull'), 260);
+  SLOT.busy = true; clearTimeout(SLOT.plateTimer); slotRender();
+  haptic('hit');
+  slotPlate('GOOD LUCK!');
   let res;
   try { res = await slotCall('spin', typeof force === 'string' ? { force } : null); }
   catch (e) { SLOT.busy = false; slotRender(); showToast(e.message || 'Spin didn’t go through', 'ph-warning'); haptic('wrong'); return; }
   SLOT.state.spins = res.spins; SLOT.state.boostEndsAt = res.boostEndsAt; SLOT.state.charm = res.charm; SLOT.state.shield = res.shield;
-  slotRender(); $('sl-spin').disabled = true; $('sl-trade').disabled = true;
+  slotRender(); $('sl-trade').disabled = true;
   slotBulbs(true);
   const t = SLOT_TIERS[res.outcome] || SLOT_TIERS.miss;
   const land = res.outcome === 'miss' ? slotMissKeys() : [t.sym, t.sym, t.sym];
   const tease = land[0] === land[1];
-  const reels = [...document.querySelectorAll('#sl-reels .sl-reel')], strips = [...document.querySelectorAll('#sl-reels .sl-strip')];
-  reels.forEach(r => r.classList.remove('lit', 'tease', 'thunk'));
-  $('sl-result').className = 'sl-result';
-  $('sl-result').innerHTML = '<div class="tier" style="color:#9b968a">SPINNING</div><div class="prize">...</div><div class="note">&nbsp;</div>';
-  const CELL = reels[0].offsetHeight || 92, durs = [1.1, 1.55, tease ? 3.2 : 2.0];
-  strips.forEach((s, i) => {
-    const n = Math.round(durs[i] * 16), list = []; for (let j = 0; j < n; j++) list.push(SLOT_SYMS[Math.floor(Math.random() * 5)]); list.push(land[i]);
-    slotFill(s, list); s.style.transition = 'none'; s.style.transform = 'translateY(0)'; void s.offsetHeight;
-    s.style.transition = SLOT_REDUCE ? 'none' : `transform ${durs[i]}s cubic-bezier(.15,.9,.25,1.04)`;
-    s.style.transform = `translateY(${-n * CELL}px)`;
-  });
-  const T = SLOT_REDUCE ? [0, 0, 0] : durs.map(d => d * 1000);
-  if (!SLOT_REDUCE) { let tt = 0, gap = 70; const end = T[2] - 140; (function tk(){ if (tt > end) return; haptic('tick'); tt += gap; gap *= 1.04; setTimeout(tk, gap); })(); }
-  T.forEach((ms, i) => setTimeout(() => {
-    const r = reels[i]; r.classList.remove('tease', 'thunk'); void r.offsetWidth; r.classList.add('thunk'); haptic('thunk');
-    if (i === 1 && tease && !SLOT_REDUCE) { reels[2].classList.add('tease'); $('sl-tension').classList.add('on'); }
-  }, ms));
-  setTimeout(() => {
-    $('sl-tension').classList.remove('on');
+  const reels = [...document.querySelectorAll('#sl-reels .sl-reel')];
+  reels.forEach(r => { r.classList.remove('tease', 'thunk', 'blur'); r.querySelectorAll('.hit').forEach(c => c.classList.remove('hit')); });
+  $('sl-result').querySelector('.sl-pz').innerHTML = '&nbsp;';
+  const runs = [1150, 1600, tease ? 3100 : 2050];
+  let stopped = 0;
+  const finish = () => {
     SLOT.busy = false;
     if (typeof res.total === 'number') slotSetXP(res.total);
     if (res.outcome === 'miss') {
-      slotBulbs(false); slotRumble('miss'); $('sl-result').className = 'sl-result miss';
-      $('sl-result').innerHTML = `<div class="tier" style="color:${t.color}">MISS</div><div class="prize">${['So close', 'Not this time', 'Almost had it'][Math.floor(Math.random() * 3)]}</div><div class="note">Earn another spin out there.</div>`;
-      slotRender(); return;
+      slotBulbs(false); slotRumble('miss');
+      slotPlate(['SO CLOSE!', 'NOT THIS TIME', 'ALMOST!'][Math.floor(Math.random() * 3)], 'miss');
+      $('sl-result').querySelector('.sl-pz').innerHTML = `<span style="color:#ff8a7a">Miss.</span> Earn another spin out there.`;
+      SLOT.showing = true; slotRender();
+      SLOT.plateTimer = setTimeout(() => { SLOT.showing = false; slotRender(); }, 2600);
+      return;
     }
-    reels.forEach(r => r.classList.add('lit'));
-    $('sl-result').innerHTML = `<div class="tier" style="color:${t.color}">${t.tier}</div><div class="prize">${slEsc(res.prizeName)}</div><div class="note">&nbsp;</div>`;
-    slotRender();
-    setTimeout(() => slotReveal(res), SLOT_REDUCE ? 0 : 450);
-  }, SLOT_REDUCE ? 50 : T[2] + 180);
+    reels.forEach(r => r.querySelectorAll('.sl-cell')[1].classList.add('hit'));
+    slotPlate(res.outcome === 'merch' ? 'JACKPOT!' : 'WINNER!', 'win');
+    $('sl-result').querySelector('.sl-pz').innerHTML = `<span style="color:${t.color}">${t.tier}</span> · ${slEsc(res.prizeName)}`;
+    SLOT.showing = true; slotRender();
+    setTimeout(() => slotReveal(res), SLOT_REDUCE ? 0 : 650);
+  };
+  SLOT.reels.forEach((reel, i) => slotRunReel(reel, reels[i], land[i], runs[i], () => {
+    const r = reels[i]; r.classList.remove('tease', 'thunk'); void r.offsetWidth; r.classList.add('thunk'); haptic('thunk');
+    if (i === 1 && tease && !SLOT_REDUCE) { reels[2].classList.add('tease'); slotPlate('ONE MORE...', 'tease'); }
+    if (++stopped === 3) setTimeout(finish, SLOT_REDUCE ? 50 : 160);
+  }));
 }
 
 // ---- the prize reveal ----
@@ -676,7 +866,7 @@ function slotReveal(res, claimOnly){
     const im = new Image(); im.alt = ''; im.src = SLOT_MERCH_ART[res.prizeKey]; pic.classList.add('merch'); pic.appendChild(im);
   } else pic.appendChild(slotIcon(res.outcome === 'merch' ? ({ snapback:'cap', stickers:'stickers', sloodie:'hoodie' }[res.prizeKey] || t.sym) : t.sym));
   const act = $('sl-card-act');
-  const done = () => { rev.classList.remove('on'); slotBulbs(false); if (after) after(); slotRefresh(true); };
+  const done = () => { rev.classList.remove('on'); slotBulbs(false); SLOT.showing = false; document.querySelectorAll('#sl-reels .hit').forEach(c => c.classList.remove('hit')); if (after) after(); slotRefresh(true); };
   if (res.outcome === 'merch' && res.needsClaim) slotClaimForm(act, res, done);
   else { act.innerHTML = `<button class="sl-btn" type="button">${btn}</button>`; act.querySelector('button').onclick = () => { haptic('tap'); done(); }; }
   rev.classList.remove('on'); void rev.offsetWidth; rev.classList.add('on');
