@@ -51,6 +51,12 @@ export interface GameLeader {
   company?: string | null
   /** Golden Doors won (rep_awards, set by SLAB admins on the website); 0 or missing for most reps */
   goldenDoors?: number
+  /** Company board only: the rep's user id, so the flex card can give them props (tools/game/props.js) */
+  id?: string
+  /** Props from teammates this month (company_props, slabtech sql/rep-props-migration.sql) */
+  props?: number
+  /** The signed-in rep already gave this rep props this month */
+  propped?: boolean
 }
 
 export interface GameBoot {
@@ -355,7 +361,14 @@ async function loadGoldenDoors(ids: string[]): Promise<Map<string, number>> {
   return new Map(((data ?? []) as any[]).filter((r) => r.golden_doors > 0).map((r) => [r.user_id, r.golden_doors as number]))
 }
 
-/** Company reps ranked by total XP, with their saved looks */
+/** This month's props in the rep's company, by user id; empty until slabtech sql/rep-props-migration.sql runs */
+async function loadProps(): Promise<Map<string, { props: number; propped: boolean }>> {
+  const { data, error } = await supabase.rpc('company_props')
+  if (error || !Array.isArray(data)) return new Map()
+  return new Map((data as any[]).map((r) => [r.user_id as string, { props: Number(r.props) || 0, propped: !!r.propped }]))
+}
+
+/** Company reps ranked by total XP, with their saved looks and this month's props */
 export async function loadLeaders(companyId: string, me: { id: string; name: string; xp: number; streak: number }): Promise<GameLeader[]> {
   const [board, xpRes] = await Promise.all([
     getCompanyLeaderboard(companyId),
@@ -363,9 +376,10 @@ export async function loadLeaders(companyId: string, me: { id: string; name: str
   ])
   const xpBy = new Map(((xpRes.data ?? []) as any[]).map((r) => [r.user_id, r.total_xp as number]))
   const ids = Array.from(new Set([...board.map((b) => b.user_id), ...xpBy.keys()]))
-  const [looks, doors] = await Promise.all([
+  const [looks, doors, props] = await Promise.all([
     avatarService.getLooks(ids).catch(() => ({} as Record<string, Partial<RepLook>>)),
     loadGoldenDoors(ids).catch(() => new Map<string, number>()),
+    loadProps().catch(() => new Map<string, { props: number; propped: boolean }>()),
   ])
 
   const leaders: GameLeader[] = []
@@ -374,6 +388,9 @@ export async function loadLeaders(companyId: string, me: { id: string; name: str
     if (b.user_id === me.id || seen.has(b.user_id)) continue
     seen.add(b.user_id)
     leaders.push({
+      id: b.user_id,
+      props: props.get(b.user_id)?.props ?? 0,
+      propped: props.get(b.user_id)?.propped ?? false,
       name: b.display_name || (b.email ? b.email.split('@')[0] : 'Rep'),
       streak: b.current_streak ?? 0,
       xp: xpBy.get(b.user_id) ?? 0,
@@ -383,7 +400,7 @@ export async function loadLeaders(companyId: string, me: { id: string; name: str
   }
   // The top reps, and always the rep themselves (the page needs their row even when they're far down)
   const top = leaders.sort((a, b) => b.xp - a.xp).slice(0, 29)
-  return [...top, { name: me.name, streak: me.streak, xp: me.xp, you: true }]
+  return [...top, { name: me.name, streak: me.streak, xp: me.xp, you: true, props: props.get(me.id)?.props ?? 0 }]
 }
 
 async function loadNotif(userId: string): Promise<GameBoot['notif']> {
