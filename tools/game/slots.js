@@ -323,9 +323,9 @@ function slotIcon(key){
   .sl-neon .core{ opacity:0.85; }
   @keyframes slNeon{ 0%,90%,93%,95%,100%{ opacity:1; } 91%{ opacity:.45; } 94%{ opacity:.7; } }
   .sl-word{ position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; gap:1px; }
-  .sl-word b{ font:700 58px/1 'Barlow', sans-serif; color:#f4f1ea; letter-spacing:-0.01em;
-    -webkit-text-stroke:5px #08080a; paint-order:stroke fill; text-shadow:0 2px 0 #08080a; }
-  .sl-coin{ position:relative; width:50px; height:50px; margin:0 1px; perspective:120px; }
+  .sl-word b{ font:34px/1 'Press Start 2P', monospace; color:#f4f1ea; text-transform:uppercase; letter-spacing:0;
+    text-shadow:-3px 0 #08080a, 3px 0 #08080a, 0 -3px #08080a, 0 3px #08080a, -3px -3px #08080a, 3px 3px #08080a, -3px 3px #08080a, 3px -3px #08080a, 0 5px 0 #08080a; }
+  .sl-coin{ position:relative; width:44px; height:44px; margin:0 3px; perspective:120px; }
   .sl-coin canvas{ width:100%; height:100%; image-rendering:pixelated; display:block; filter:drop-shadow(0 0 6px rgba(255,200,60,0.55)); animation:slCoin 3.2s cubic-bezier(.4,0,.2,1) infinite; }
   @keyframes slCoin{ 0%,55%{ transform:rotateY(0) translateY(0); } 70%{ transform:rotateY(180deg) translateY(-5px); } 85%,100%{ transform:rotateY(360deg) translateY(0); } }
   .sl-coin .glint{ position:absolute; right:-4px; top:-6px; width:12px; height:12px; pointer-events:none; animation:slGlint 3.2s steps(1) infinite;
