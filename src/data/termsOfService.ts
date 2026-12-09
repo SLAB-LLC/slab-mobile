@@ -1,5 +1,7 @@
+// Set this to the launch date when the Free and Pro plans open (src/game/boot.ts PLANS_LIVE), so everyone
+// re-accepts the terms with section 14 (paid plans, cancelling, refunds). Until then nobody is asked again.
 export const TOS_VERSION = '2026-04-22'
-export const TOS_LAST_UPDATED = 'April 22, 2026'
+export const TOS_LAST_UPDATED = 'December 8, 2026'
 
 export interface TosSection {
   title: string
@@ -73,7 +75,12 @@ export const TOS_SECTIONS: TosSection[] = [
       'These Terms are governed by the laws of the State of Idaho, United States, without regard to its conflict-of-law provisions. Any disputes arising under these Terms shall be resolved exclusively in the state or federal courts located in Idaho.',
   },
   {
-    title: '14. Contact',
+    title: '14. Paid Plans, Cancellation & Refunds',
+    body:
+      'SLAB Pro: Individuals can use the App on a free plan or subscribe to SLAB Pro for a monthly fee, shown at checkout. Payment is handled by our payment processor, Stripe, on our website. Any sales tax that applies is added at checkout.\n\nFree trial: The first time you subscribe, SLAB Pro may start with a free trial. If you do not cancel before the trial ends, your payment method is charged the monthly fee when it ends.\n\nRenewal: SLAB Pro renews every month and your payment method is charged each month until you cancel. If we change the price, we will tell you by email at least 30 days before the new price applies to you.\n\nCancelling: You can cancel at any time from your profile ("Manage or cancel") or by emailing us. When you cancel, you keep SLAB Pro until the end of the period you already paid for, and you are not charged again. Deleting your account also cancels SLAB Pro.\n\nRefunds: Payments are not refunded for partial months or for time you did not use, except where the law requires it. If you were charged by mistake, or charged after you cancelled, email us within 30 days of the charge and we will refund it.\n\nCompany plans: If you use the App through your company, your company\'s agreement with SLAB Training covers payment, and this section does not apply to you.',
+  },
+  {
+    title: '15. Contact',
     body:
       'If you have questions about these Terms, please contact us at:\n\nSLAB Training\nduncan@slabtraining.com\n(208) 212-6891',
   },

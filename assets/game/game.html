@@ -9261,7 +9261,7 @@ function appCoachReply(text){
   return appCall('coach', { messages: appCoachHistory.slice(-40) }).then(r => {
     const reply = (r && r.reply) || `${coachName()} could not answer right now. Try again in a minute.`;
     appCoachHistory.push({ role:'assistant', content:reply });
-    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [] };
+    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
   }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[] }));
 }
 
@@ -10886,10 +10886,11 @@ Object.entries(SEASON_DEFS).forEach(([key, s]) => {
   GEAR.hat.push({ id:s.hat[0], name:s.hat[1], xp:0, limited:key }); LIMITED[s.hat[0]] = { season:key, slot:'hat' };
   GEAR.top.push({ id:s.top[0], name:s.top[1], xp:0, limited:key }); LIMITED[s.top[0]] = { season:key, slot:'top' };
 });
-const limitedOwned = (id) => !!(ME.look && Array.isArray(ME.look.limited) && ME.look.limited.includes(id));
+// Pro pieces (tools/game/pro.js) belong to whoever is Pro right now; everything else is won for good
+const limitedOwned = (id) => LIMITED[id] && LIMITED[id].season === 'pro' ? (typeof planIsPro === 'function' && planIsPro()) : !!(ME.look && Array.isArray(ME.look.limited) && ME.look.limited.includes(id));
 const limitedLocked = (id) => !!LIMITED[id] && !limitedOwned(id) && !(APP && APP.me && (APP.me.superAdmin || APP.me.allGear));
 // in the locker: pieces you own, and the ones you can earn right now (super admins see them all)
-const gearVisible = (g) => !g.limited || !limitedLocked(g.id) || activeSeasons().some(s => s.key === g.limited);
+const gearVisible = (g) => !g.limited || g.limited === 'pro' || !limitedLocked(g.id) || activeSeasons().some(s => s.key === g.limited);
 function limitedHint(id){
   const L = LIMITED[id], s = SEASON_DEFS[L.season], hat = L.slot === 'hat';
   if (s.oneDay) return `${s.name} only: earn ${hat ? SEASON_GOALS.dayHatXp : SEASON_GOALS.dayOutfitXp} XP that day`;
@@ -14956,6 +14957,914 @@ if (SM_ON && typeof ownerApp === 'function' && ownerApp()) {
     const cut = html.indexOf('</div>') + '</div>'.length;   // just under the Roster heading
     return html.slice(0, cut) + card + html.slice(cut);
   };
+}
+
+
+// ============ PLANS: FREE AND PRO ============
+// Reps on a company are Pro (their company pays). A rep with no company is Free until they start SLAB Pro
+// ($20/mo, 7 days free the first time). The plan is my_plan() in slabtech sql/solo-plans-migration.sql and
+// arrives as APP.plan; when it's missing (older database) nothing here shows.
+// Paying happens on the website, never in the app: 'goPro' asks the server for a Stripe checkout link and the
+// app opens it in the browser. 'managePlan' opens the rep's Stripe billing page the same way.
+// The profile also gets "Delete my account" (the App Store requires it wherever people can sign up themselves).
+
+// SLAB admins are always Pro, so to see what a Free rep or a paying Pro rep sees they pick one on their plan
+// card ("Test as"). It only changes what this phone shows; the server still knows them as an admin.
+const planTestMode = () => { if (!(APP && APP.me.superAdmin)) return null; try { const m = localStorage.getItem('slab.planTest'); return m === 'free' || m === 'pro' ? m : null; } catch (e) { return null; } };
+const planWithTest = (p) => { const m = p && planTestMode(); return m === 'free' ? { plan:'free', source:'free', status:null, trial_available:true, test:true } : m === 'pro' ? { plan:'pro', source:'subscription', status:'active', current_period_end:new Date(Date.now() + 30 * 864e5).toISOString(), test:true } : p; };
+let PLAN = planWithTest((APP && APP.plan) || null);
+const planIsPro = () => !PLAN || PLAN.plan === 'pro';
+const planNice = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }); };
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .pl-card{ position:relative; overflow:hidden; }
+  .pl-top{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .pl-badge{ flex:none; padding:4px 9px 3px; border-radius:6px; font:700 12px/1 'Barlow', sans-serif; letter-spacing:.14em; background:var(--surface-2, #1f1f22); color:var(--text-dim); }
+  .pl-badge.pro{ background:#F4711E; color:#0b0b0d; }
+  .pl-name{ font:700 16px/1.2 'Barlow', sans-serif; color:var(--text); }
+  .pl-sub{ font-size:13px; line-height:1.4; color:var(--text-dim); margin:0 0 10px; }
+  .pl-go{ width:100%; border:0; border-radius:12px; padding:14px 12px; background:#F4711E; color:#0b0b0d; font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
+  .pl-go:disabled{ opacity:.6; }
+  .pl-quiet{ width:100%; }
+  .pl-list{ display:grid; gap:10px; margin:6px 0 16px; }
+  .pl-list div{ display:flex; gap:10px; align-items:flex-start; font-size:14.5px; line-height:1.35; color:var(--text); }
+  .pl-list i{ flex:none; color:#F4711E; font-size:19px; margin-top:1px; }
+  .pl-fine{ margin:10px 0 0; font-size:12px; line-height:1.45; color:var(--text-dim); text-align:center; }
+  .pl-err{ min-height:18px; margin:8px 0 0; font-size:13px; color:#e0664f; text-align:center; }
+  .pl-del{ display:block; width:100%; margin-top:14px; padding:8px; border:0; background:none; color:var(--text-dim); font:400 12.5px/1 'Barlow', sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .pl-input{ width:100%; margin-top:6px; padding:13px 12px; border-radius:12px; border:1px solid rgba(255,100,80,.45); background:var(--surface-2, #1f1f22); color:var(--text); font:700 16px/1 'Courier Prime', monospace; letter-spacing:.2em; text-align:center; }
+  .pl-kill{ width:100%; margin-top:12px; border:0; border-radius:12px; padding:14px 12px; background:#c8402c; color:#fff; font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
+  .pl-kill:disabled{ opacity:.4; }
+  .pl-test{ display:flex; align-items:center; gap:6px; margin-top:12px; padding-top:12px; border-top:1px dashed rgba(255,255,255,.16); }
+  .pl-test span{ flex:none; margin-right:4px; font:700 10.5px/1 'Barlow', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--text-dim); }
+  .pl-test button{ flex:1; border:1px solid rgba(255,255,255,.18); border-radius:9px; padding:9px 4px; background:none; color:var(--text); font:600 12.5px/1 'Barlow', sans-serif; cursor:pointer; }
+  .pl-test button.on{ background:#F4711E; border-color:#F4711E; color:#0b0b0d; font-weight:700; }
+</style>`);
+
+function planTestHTML(){
+  if (!(APP && APP.me.superAdmin)) return '';
+  const m = planTestMode() || 'admin';
+  return `<div class="pl-test" role="group" aria-label="Test the app as"><span>Test as</span>${[['admin', 'Admin'], ['free', 'Free rep'], ['pro', 'Pro rep']].map(([k, n]) => `<button type="button" data-plan-test="${k}" aria-pressed="${m === k}"${m === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>`;
+}
+function planCardHTML(){
+  if (!APP || !PLAN) return '';
+  return planCardInner().replace(/<\/div>$/, planTestHTML() + '</div>');
+}
+function planCardInner(){
+  if (PLAN.source === 'company' || PLAN.source === 'admin') {
+    return `<div class="me-card pl-card"><div class="pl-top"><span class="pl-badge pro">PRO</span><span class="pl-name">${PLAN.source === 'admin' ? 'SLAB admin' : 'Through ' + esc(APP.me.companyName || 'your company')}</span></div>
+      <p class="pl-sub" style="margin:0">Your company's plan gives you everything in Pro.</p></div>`;
+  }
+  if (PLAN.plan === 'pro') {
+    const trial = PLAN.status === 'trialing' && PLAN.trial_end;
+    const line = PLAN.cancel_at_period_end ? `Pro ends ${planNice(PLAN.current_period_end || PLAN.trial_end)}. You won't be charged again.`
+      : trial ? `Free trial until ${planNice(PLAN.trial_end)}, then $20 a month.`
+      : PLAN.status === 'past_due' ? 'Your last payment didn’t go through. Update your card to keep Pro.'
+      : `$20 a month. Renews ${planNice(PLAN.current_period_end)}.`;
+    return `<div class="me-card pl-card"><div class="pl-top"><span class="pl-badge pro">PRO</span><span class="pl-name">SLAB Pro</span></div>
+      <p class="pl-sub">${line}</p>
+      <button class="btn btn-quiet pl-quiet" id="pl-manage" type="button">Manage or cancel</button></div>`;
+  }
+  return `<div class="me-card pl-card"><div class="pl-top"><span class="pl-badge">FREE</span><span class="pl-name">Free plan</span></div>
+    <p class="pl-sub">Pro opens the whole Vault and takes the limit off your coach.</p>
+    <button class="pl-go" id="pl-go" type="button">${PLAN.trial_available === false ? 'Go Pro' : 'Try Pro free for 7 days'}</button></div>`;
+}
+
+function planRefresh(){
+  if (!APP || !PLAN) return Promise.resolve();
+  return appCall('plan').then(p => {
+    if (!p) return;
+    const was = PLAN.plan;
+    APP.plan = p; PLAN = planWithTest(p);
+    if (was !== 'pro' && p.plan === 'pro') { haptic('success'); showToast('You have Pro', 'ph-crown-simple'); }
+    if ($('phone').classList.contains('me-open')) renderProfile(true);
+  }).catch(() => {});
+}
+
+// After the rep leaves for checkout or billing, keep checking for a couple of minutes so Pro shows up on its own
+let planPoll = null;
+function planWatch(){
+  clearInterval(planPoll);
+  let n = 0;
+  planPoll = setInterval(() => { if (++n > 30) { clearInterval(planPoll); return; } planRefresh(); }, 4000);
+}
+
+function planSheet(inner, id){
+  const old = $(id); if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'ss-wrap'; wrap.id = id;
+  wrap.innerHTML = `<div class="ss-backdrop" data-close></div><div class="streak-sheet" role="dialog" aria-modal="true"><div class="ss-grab" aria-hidden="true"></div>${inner}</div>`;
+  $('phone').appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add('show'));
+  const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 320); };
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+  return { wrap, close };
+}
+
+// reason: an optional line on top saying what the rep just ran into (e.g. the Vault lock)
+function openGoPro(reason){
+  if (!APP || !PLAN || planIsPro()) return;
+  const trial = PLAN.trial_available !== false;
+  const { wrap, close } = planSheet(`
+    <h2>${trial ? 'Try SLAB Pro free' : 'Go Pro'}</h2>
+    <p class="ss-sub">${reason ? esc(reason) + ' ' : ''}${trial ? '7 days free, then $20 a month.' : '$20 a month.'}</p>
+    <div class="pl-list">
+      <div><i class="ph-fill ph-lock-open" aria-hidden="true"></i><span>The whole Vault: every day, every pitch</span></div>
+      <div><i class="ph-fill ph-chats-circle" aria-hidden="true"></i><span>Ask your coach as much as you want</span></div>
+      <div><i class="ph-fill ph-headphones" aria-hidden="true"></i><span>Car Mode: audio keeps playing when you leave the app</span></div>
+      <div><i class="ph-fill ph-crown-simple" aria-hidden="true"></i><span>Pro badge on the leaderboard</span></div>
+    </div>
+    <button class="pl-go" id="pl-start" type="button">${trial ? 'Start my free trial' : 'Continue'}</button>
+    <p class="pl-err" id="pl-err" role="alert"></p>
+    <p class="pl-fine">Opens slabtraining.com to finish. Cancel any time from your profile.</p>`, 'pl-wrap');
+  wrap.querySelector('#pl-start').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    haptic('tap'); b.disabled = true; b.textContent = 'Opening...';
+    appCall('goPro').then(() => { planWatch(); close(); })
+      .catch(err => { b.disabled = false; b.textContent = trial ? 'Start my free trial' : 'Continue'; wrap.querySelector('#pl-err').textContent = (err && err.message) || 'Couldn’t open checkout. Try again.'; });
+  });
+}
+
+function openDeleteAccount(){
+  const pro = PLAN && PLAN.source === 'subscription';
+  const { wrap } = planSheet(`
+    <h2>Delete your account?</h2>
+    <p class="ss-sub">This erases your login, XP, streak, gear and progress for good. It can’t be undone.${pro ? ' Your Pro plan is cancelled first.' : ''}</p>
+    <label style="display:block;font-size:13px;color:var(--text-dim)">Type DELETE to confirm
+      <input class="pl-input" id="pl-del-in" type="text" autocapitalize="characters" autocorrect="off" autocomplete="off" maxlength="6"></label>
+    <button class="pl-kill" id="pl-del-go" type="button" disabled>Delete my account</button>
+    <p class="pl-err" id="pl-del-err" role="alert"></p>
+    <button class="btn btn-quiet pl-quiet" type="button" data-close>Keep my account</button>`, 'pl-del-wrap');
+  const input = wrap.querySelector('#pl-del-in'), go = wrap.querySelector('#pl-del-go');
+  input.addEventListener('input', () => { go.disabled = input.value.trim().toUpperCase() !== 'DELETE'; });
+  go.addEventListener('click', () => {
+    haptic('tap'); go.disabled = true; go.textContent = 'Deleting...';
+    appCall('deleteAccount').catch(err => { go.disabled = false; go.textContent = 'Delete my account'; wrap.querySelector('#pl-del-err').textContent = (err && err.message) || 'Couldn’t delete the account. Try again.'; });
+  });
+}
+
+// ---- Car Mode: Vault audio keeps playing after you leave the app. Pro only. ----
+// The app tells the page when it goes to the background and comes back (src/game/GameScreen.tsx).
+// A Free rep's audio stops, the phone gets a "Car Mode is a Pro feature" notification (the app sends it,
+// once a day at most), and the Go Pro sheet is waiting when they come back.
+let planCarStopped = false;
+window.__planBackground = () => {
+  if (!APP || !PLAN || planIsPro()) return;
+  if (typeof vxAu === 'undefined' || vxAu.paused) return;
+  vxAu.pause();
+  planCarStopped = true;
+  appSend('carModeBlocked');
+};
+window.__planForeground = () => {
+  if (!planCarStopped) return;
+  planCarStopped = false;
+  if (!planIsPro() && !$('pl-wrap')) openGoPro('Your audio stopped when you left the app. Pro has Car Mode: it keeps playing with your phone locked.');
+};
+
+if (APP) {
+  const planBaseRoleCard = roleCardHTML;
+  roleCardHTML = function(){ return planCardHTML() + planBaseRoleCard(); };
+  const planBaseRenderProfile = renderProfile;
+  renderProfile = function(keep){
+    planBaseRenderProfile(keep);
+    const go = $('pl-go'); if (go) go.onclick = () => { haptic('tap'); openGoPro(); };
+    document.querySelectorAll('[data-plan-test]').forEach(b => b.onclick = () => {
+      haptic('tap');
+      try { if (b.dataset.planTest === 'admin') localStorage.removeItem('slab.planTest'); else localStorage.setItem('slab.planTest', b.dataset.planTest); } catch (e) {}
+      PLAN = planWithTest(APP.plan);
+      renderProfile(true);
+      if ($('leaderboard') && $('leaderboard').children.length) renderLeaderboard();
+      if (typeof vxRenderDays === 'function' && $('vx-days')) vxRenderDays();
+      showToast(b.dataset.planTest === 'admin' ? 'Back to your admin view' : `Showing the app as a ${b.dataset.planTest === 'free' ? 'Free' : 'Pro'} rep`, 'ph-crown-simple');
+    });
+    const manage = $('pl-manage'); if (manage) manage.onclick = () => {
+      haptic('tap'); manage.disabled = true;
+      appCall('managePlan').then(() => { planWatch(); }).catch(e => showToast((e && e.message) || 'Couldn’t open billing', 'ph-warning')).then(() => { manage.disabled = false; });
+    };
+    // Owners and SLAB admins hold other people's access, so their accounts are removed by SLAB
+    const out = $('me-signout');
+    if (out && !$('pl-del') && APP.me.role !== 'owner' && !APP.me.superAdmin) {
+      out.insertAdjacentHTML('afterend', '<button class="pl-del" id="pl-del" type="button">Delete my account</button>');
+      $('pl-del').onclick = () => { haptic('tap'); openDeleteAccount(); };
+    }
+  };
+}
+
+
+// ============ WHAT PRO UNLOCKS ============
+// The plan itself (Free or Pro, the plan card, Go Pro) is tools/game/plan.js. This is what the plan changes:
+//   - The Vault: a Free rep hears a sampler, the first full day from each top rep. Every other day, and the
+//     reels cut from those days, are Pro.
+//   - The leaderboard: reps paying for Pro on their own carry a PRO chip (look.pro, set by the server).
+//   - The locker: two pieces only Pro reps can wear, the Pro headband and the Pro chain.
+// Company reps are Pro through their company, so none of this locks anything for them.
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .vx-day.pro-locked{ position:relative; opacity:.62; }
+  .vx-day.pro-locked .vx-chunks{ filter:grayscale(1); opacity:.5; }
+  .vx-day .pro-tag{ position:absolute; top:10px; right:10px; display:inline-flex; align-items:center; gap:4px; padding:4px 8px 3px; border-radius:6px; background:#F4711E; color:#0b0b0d; font:700 11px/1 'Barlow', sans-serif; letter-spacing:.12em; }
+  .vx-day .free-tag{ display:inline-block; margin-left:8px; padding:2px 6px 1px; border-radius:5px; border:1px solid rgba(244,113,30,.6); color:#ff8a4a; font:700 10px/1.2 'Barlow', sans-serif; letter-spacing:.12em; vertical-align:middle; }
+  .pro-up{ display:flex; align-items:center; gap:12px; width:100%; margin:12px 0 4px; padding:12px 14px; border-radius:14px; border:1px solid rgba(244,113,30,.5); background:linear-gradient(100deg, rgba(244,113,30,.16), transparent 70%), var(--surface); color:var(--text); text-align:left; cursor:pointer; }
+  .pro-up span{ flex:1; min-width:0; } .pro-up b{ display:block; font:700 15px/1.25 'Barlow', sans-serif; } .pro-up small{ display:block; margin-top:2px; font-size:12.5px; color:var(--text-dim); }
+  .pro-up em{ flex:none; padding:8px 12px; border-radius:10px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; font-style:normal; }
+  .pro-chip{ background:#F4711E !important; color:#0b0b0d !important; font-weight:700; letter-spacing:.1em; }
+  .cr-tile[data-v^="pro_"].locked em{ font-size:0; }
+  .cr-tile[data-v^="pro_"].locked em i{ font-size:11px; }
+  .cr-tile[data-v^="pro_"].locked em::after{ content:'PRO'; font-size:11px; }
+</style>`);
+
+// ---- the Vault sampler ----
+// a day is free when it is the first one listed for its rep
+const proFreeDay = (dayId) => { const d = VX.reps.find(r => r.id === dayId); if (!d) return true; const first = vxDaysOf(d.who)[0]; return !first || first.id === dayId; };
+const proDayOpen = (dayId) => planIsPro() || proFreeDay(dayId);
+const proVaultPitch = () => { haptic('wrong'); openGoPro('That day is in the full Vault. Pro opens every day from every rep.'); };
+
+const proBaseOpenDay = vxOpenDay;
+vxOpenDay = function(rid, n, t){
+  if (!proDayOpen(rid)) return proVaultPitch();
+  return proBaseOpenDay(rid, n, t);
+};
+const proBasePass = vxPass;
+vxPass = function(c){ return proDayOpen(c.rep) && proBasePass(c); };
+const proBaseTrending = vxTrending;
+vxTrending = function(){ return planIsPro() ? proBaseTrending() : VX.clips.filter(c => proDayOpen(c.rep)).sort((a, b) => vxLikes(b) - vxLikes(a)).slice(0, 5); };
+
+const proBaseRep = vxRenderRep;
+vxRenderRep = function(el, rid){
+  proBaseRep(el, rid);
+  if (planIsPro()) return;
+  let locked = 0;
+  el.querySelectorAll('.vx-day[data-day]').forEach(d => {
+    if (proDayOpen(d.dataset.day)) { const b = d.querySelector('b'); if (b) b.insertAdjacentHTML('beforeend', '<span class="free-tag">FREE</span>'); return; }
+    locked++;
+    d.classList.add('pro-locked');
+    d.insertAdjacentHTML('beforeend', '<span class="pro-tag"><i class="ph-fill ph-lock-simple" aria-hidden="true"></i>PRO</span>');
+    // the base handler would start the day: take the tap first
+    d.onclick = (e) => { e.stopPropagation(); proVaultPitch(); };
+  });
+  if (!locked) return;
+  const box = el.querySelector('.vx-day[data-day]').closest('.vx-box');
+  box.insertAdjacentHTML('afterend', `<button class="pro-up" id="pro-up" type="button"><span><b>${locked} more ${locked === 1 ? 'day' : 'days'} in the full Vault</b><small>Pro opens every day from every rep, and keeps it playing in Car Mode.</small></span><em>Go Pro</em></button>`);
+  $('pro-up').onclick = () => { haptic('tap'); openGoPro('Pro opens the full Vault.'); };
+};
+// a day a Free rep was halfway through before the Vault was gated: start them on a free one instead
+if (APP && !planIsPro() && vxS.prog && !proDayOpen(vxS.prog.rid)) { vxS.prog = null; vxSave(); }
+
+// ---- the PRO chip on the leaderboard ----
+const proBaseChips = lbChips;
+lbChips = function(rep){
+  const paid = rep.you ? (PLAN && PLAN.plan === 'pro' && PLAN.source === 'subscription') : !!(rep.look && rep.look.pro);
+  return (paid ? '<span class="fx-chip pro-chip">PRO</span>' : '') + proBaseChips(rep);
+};
+
+// ---- Pro gear: the headband and the chain ----
+const PRO_GEAR = [['hat', 'pro_band', 'Pro headband'], ['extra', 'pro_chain', 'Pro chain']];
+// (no plan from the server means plans aren't switched on for this rep yet: no Pro pieces in the locker)
+if (!APP || PLAN) PRO_GEAR.forEach(([slot, id, name]) => { if (GEAR[slot]) { GEAR[slot].push({ id, name, xp:0, limited:'pro' }); LIMITED[id] = { season:'pro', slot }; } });
+const PRO_IDS = new Set(PRO_GEAR.map(g => g[1]));
+const proBaseHint = limitedHint;
+limitedHint = function(id){ return LIMITED[id] && LIMITED[id].season === 'pro' ? 'Pro only' : proBaseHint(id); };
+// a locked Pro piece opens the Go Pro sheet instead of a toast
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('.cr-tile.locked[data-v^="pro_"]');
+  if (!t || planIsPro()) return;
+  e.stopPropagation(); haptic('tap'); openGoPro('The Pro headband and chain are for Pro reps.');
+}, true);
+
+const proWearCache = new Map();
+const proBaseSprite = spriteCanvas;
+spriteCanvas = function(look, pose, mood, flash){
+  const band = look && look.hat === 'pro_band', chain = look && look.extra === 'pro_chain';
+  if (!band && !chain) return proBaseSprite(look, pose, mood, flash);
+  const plain = { ...look }; if (band) plain.hat = 'none'; if (chain) plain.extra = 'none';
+  const key = JSON.stringify([plain, pose, mood, !!flash, band, chain]);
+  let c = proWearCache.get(key); if (c) return c;
+  const a = proBaseSprite(plain, pose, mood, flash);
+  c = document.createElement('canvas'); c.width = SPR_W; c.height = SPR_H;
+  const g = c.getContext('2d'); g.drawImage(a, 0, 0);
+  const A = a.getContext('2d').getImageData(0, 0, SPR_W, SPR_H).data;
+  const solid = (x, y) => x >= 0 && x < SPR_W && y >= 0 && y < SPR_H && A[(y * SPR_W + x) * 4 + 3] > 0;
+  let top = 2;
+  for (let y = 0; y < SPR_H; y++) { let hit = false; for (let x = 0; x < SPR_W; x++) if (solid(x, y)) { hit = true; break; } if (hit) { top = y; break; } }
+  const dy = top - 2;
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y + dy, 1, 1); };
+  const view = /^(up|knock-)/.test(pose || '') ? 'back' : /^(side|knockside)/.test(pose || '') ? 'side' : 'front';
+  const O = '#F4711E', OL = '#ff9a4d', OD = '#b84f0e', K = '#141416', G = '#ffcf4a', GD = '#c8932a';
+  if (band) {
+    // wraps the head exactly: only where the head already has pixels on those rows
+    // (a raised arm on the same rows is not the head: stay with the run of pixels around the middle)
+    const on = (x) => solid(x, 7 + dy) || solid(x, 8 + dy);
+    let mid = 17; while (mid < SPR_W && !on(mid)) mid++;
+    let x0 = mid, x1 = mid; while (on(x0 - 1)) x0--; while (on(x1 + 1)) x1++;
+    for (let x = x0; x <= Math.min(x1, x0 + 19); x++) { px(x, 6, OL); px(x, 7, O); px(x, 8, OD); }
+    if (view === 'front') { px(17, 6, K); px(18, 6, K); px(17, 7, K); px(18, 7, K); }
+    if (view === 'back') { [[16, 9], [15, 10], [15, 11], [19, 9], [20, 10], [20, 11]].forEach(([x, y]) => px(x, y, O)); px(17, 8, K); px(18, 8, K); }
+    if (view === 'side') { let x0 = 0; while (x0 < SPR_W && !solid(x0, 7 + dy)) x0++; [[x0 - 1, 8], [x0 - 2, 9], [x0 - 2, 10], [x0 - 1, 10]].forEach(([x, y]) => px(x, y, O)); }
+  }
+  if (chain && view !== 'back') {
+    if (view === 'side') {
+      [[16, 22], [17, 23], [18, 23], [19, 24], [20, 24], [21, 25]].forEach(([x, y]) => px(x, y, G));
+      for (let y = 26; y <= 28; y++) for (let x = 21; x <= 23; x++) px(x, y, y === 28 ? OD : O);
+      px(22, 27, K);
+    } else {
+      [[13, 22], [14, 23], [15, 24], [16, 25], [22, 22], [21, 23], [20, 24], [19, 25]].forEach(([x, y]) => px(x, y, G));
+      px(17, 26, GD); px(18, 26, GD);
+      // the plate: an orange tag with a black stud
+      for (let y = 27; y <= 31; y++) for (let x = 15; x <= 20; x++) px(x, y, y === 27 || y === 31 || x === 15 || x === 20 ? K : y === 28 ? OL : O);
+      px(17, 29, K); px(18, 29, K);
+    }
+  }
+  if (proWearCache.size > 300) proWearCache.clear();
+  proWearCache.set(key, c);
+  return c;
+};
+// Pro lapsed: the Pro pieces come off
+if (APP && !planIsPro() && ME.look && (PRO_IDS.has(ME.look.hat) || PRO_IDS.has(ME.look.extra))) {
+  if (PRO_IDS.has(ME.look.hat)) ME.look.hat = 'none';
+  if (PRO_IDS.has(ME.look.extra)) ME.look.extra = 'none';
+  setTimeout(() => { saveMe(); applyMe(); }, 1500);
+}
+
+
+// ============ ADS FOR FREE REPS, AND WHAT PRO HANDS OUT ============
+// Free reps see ads; Pro reps and company reps never do. The ads are SLAB's own and sponsor spots, managed on
+// the website at /ads (slabtech sql/pro-perks-and-ads-migration.sql) and loaded at start-up as APP.ads.
+//   - a card on the leaderboard and in the Vault
+//   - an ad break before a Vault day starts (at most one every 8 minutes; skippable after 5 seconds)
+//   - a 15-second ad a rep chooses to watch for +1 coach question or +1 Slots spin (the server caps both)
+// Pro reps get their perks when the app opens: 2 streak freezes a month, and a daily spin for solo Pro.
+
+const ADS = (APP && Array.isArray(APP.ads)) ? APP.ads : [];
+// with nothing running on the website, Free reps still get SLAB's own Pro ad
+const AD_FALLBACK = { id:null, sponsor:null, title:'Go Pro', body:'No ads, the full Vault, Car Mode and as many coach questions as you want.', cta:'Try Pro free', url:'pro', image:null, weight:1 };
+const adsOn = () => !!APP && !!PLAN && !planIsPro();
+const AD_BREAK_GAP = 8 * 60 * 1000, AD_SKIP_AFTER = 5, AD_REWARD_SECONDS = 15;
+let adLastId = null, adLastBreak = 0;
+const adCounted = {};
+
+function adPick(){
+  const pool = ADS.length > 1 ? ADS.filter(a => a.id !== adLastId) : ADS.length ? ADS : [AD_FALLBACK];
+  let r = Math.random() * pool.reduce((s, a) => s + (a.weight || 1), 0), pick = pool[0];
+  for (const a of pool) { r -= (a.weight || 1); if (r <= 0) { pick = a; break; } }
+  adLastId = pick.id;
+  return pick;
+}
+// a view counts once a minute per ad, however often the screen redraws
+function adView(ad){
+  if (!ad.id) return;
+  const now = Date.now(); if (adCounted[ad.id] && now - adCounted[ad.id] < 60000) return;
+  adCounted[ad.id] = now; appSend('adSeen', { id: ad.id });
+}
+function adTap(ad){
+  haptic('tap');
+  if (ad.id) appSend('adSeen', { id: ad.id, click:true });
+  if (ad.url === 'pro') openGoPro('Pro has no ads.');
+  else if (ad.url) appSend('adOpen', { url: ad.url });
+}
+const adWho = (ad) => ad.sponsor ? 'Sponsored · ' + esc(ad.sponsor) : 'Ad';
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .ad-card{ position:relative; display:block; width:100%; margin:14px 0; padding:12px 14px 12px; border-radius:14px; border:1px dashed rgba(255,255,255,.22); background:var(--surface); color:var(--text); text-align:left; }
+  .ad-card .k{ display:flex; justify-content:space-between; align-items:center; font:700 10px/1.2 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--text-dim); }
+  .ad-card .k button{ border:0; background:none; padding:6px 0 6px 12px; color:#ff8a4a; font:700 10px/1.2 'Barlow', sans-serif; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+  .ad-card img{ display:block; width:100%; max-height:150px; object-fit:cover; border-radius:10px; margin:8px 0 2px; }
+  .ad-card b{ display:block; margin-top:6px; font:700 16px/1.25 'Barlow', sans-serif; }
+  .ad-card p{ margin:3px 0 0; font-size:13px; line-height:1.4; color:var(--text-dim); }
+  .ad-card .go{ display:inline-block; margin-top:10px; border:0; border-radius:10px; padding:9px 14px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; cursor:pointer; }
+  .ad-full{ position:absolute; inset:0; z-index:90; display:flex; flex-direction:column; background:#0b0b0d; color:#fff; opacity:0; transition:opacity .2s ease; }
+  .ad-full.show{ opacity:1; }
+  .ad-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 16px 10px; font:700 11px/1.2 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.6); }
+  .ad-skip{ min-width:96px; border:1px solid rgba(255,255,255,.3); border-radius:999px; padding:9px 14px; background:none; color:#fff; font:700 12px/1 'Barlow', sans-serif; letter-spacing:.08em; font-variant-numeric:tabular-nums; cursor:pointer; }
+  .ad-skip:disabled{ opacity:.55; }
+  .ad-bar{ height:3px; background:rgba(255,255,255,.12); } .ad-bar i{ display:block; height:100%; width:0; background:#F4711E; transition:width 1s linear; }
+  .ad-mid{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; padding:20px 24px; text-align:center; }
+  .ad-mid img{ display:block; width:100%; max-height:42vh; object-fit:contain; border-radius:14px; }
+  .ad-mid h2{ margin:0; font:700 34px/1.05 'Barlow Condensed', sans-serif; letter-spacing:.01em; text-transform:uppercase; }
+  .ad-mid p{ margin:0; font-size:15.5px; line-height:1.45; color:rgba(255,255,255,.78); }
+  .ad-foot{ padding:0 20px calc(22px + env(safe-area-inset-bottom)); display:grid; gap:10px; }
+  .ad-foot .go{ border:0; border-radius:12px; padding:15px 12px; background:#F4711E; color:#0b0b0d; font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
+  .ad-foot .no{ border:0; background:none; padding:8px; color:rgba(255,255,255,.6); font:600 13px/1.2 'Barlow', sans-serif; cursor:pointer; }
+  .ad-foot .go:disabled{ opacity:.5; }
+  .ad-foot .err{ min-height:16px; margin:0; font-size:13px; color:#e0664f; text-align:center; }
+  .ad-spin{ display:block; width:100%; margin:10px 0 0; border:2px solid #0b0b0d; border-radius:10px; padding:11px 10px; background:#fff; color:#0b0b0d; font:700 13px/1 'Courier Prime', monospace; letter-spacing:.06em; box-shadow:3px 3px 0 #0b0b0d; cursor:pointer; }
+  .ad-spin:disabled{ opacity:.5; }
+  .ad-row{ display:grid; gap:10px; margin-top:6px; }
+  .ad-row .go{ border:0; border-radius:12px; padding:14px 10px; background:#F4711E; color:#0b0b0d; font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
+  .ad-row .alt{ border:0; border-radius:12px; padding:14px 10px; background:var(--surface-2, #1f1f22); color:var(--text); font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
+  @media (prefers-reduced-motion: reduce){ .ad-full{ transition:none; } .ad-bar i{ transition:none; } }
+</style>`);
+
+// ---- the card ----
+function adCardHTML(ad, where){
+  return `<div class="ad-card" data-ad-where="${where}"><span class="k"><span>${adWho(ad)}</span><button type="button" data-ad-off>Remove ads</button></span>
+    ${ad.image ? `<img src="${esc(ad.image)}" alt="">` : ''}<b>${esc(ad.title)}</b>${ad.body ? `<p>${esc(ad.body)}</p>` : ''}
+    ${ad.url ? `<button class="go" type="button" data-ad-go>${esc(ad.cta)}</button>` : ''}</div>`;
+}
+const adSlots = {};   // where -> the ad showing there; it changes every 45 seconds, not on every redraw
+function adMount(host, where, position){
+  if (!host || !adsOn()) return;
+  const old = host.querySelector(`.ad-card[data-ad-where="${where}"]`); if (old) old.remove();
+  let slot = adSlots[where];
+  if (!slot || Date.now() - slot.at > 45000) slot = adSlots[where] = { ad: adPick(), at: Date.now() };
+  const ad = slot.ad;
+  host.insertAdjacentHTML(position, adCardHTML(ad, where));
+  const card = host.querySelector(`.ad-card[data-ad-where="${where}"]`);
+  const go = card.querySelector('[data-ad-go]'); if (go) go.onclick = (e) => { e.stopPropagation(); adTap(ad); };
+  card.querySelector('[data-ad-off]').onclick = (e) => { e.stopPropagation(); haptic('tap'); openGoPro('Pro has no ads.'); };
+  adView(ad);
+}
+const adBaseBoard = renderLeaderboard;
+renderLeaderboard = function(changed){
+  adBaseBoard(changed);
+  adMount($('leaderboard'), 'board', 'beforeend');
+};
+const adBaseDays = vxRenderDays;
+vxRenderDays = function(){
+  adBaseDays();
+  const reps = !vxRepOpen && $('vx-days') && $('vx-days').querySelector('.vx-reps');
+  if (reps) adMount(reps.parentNode, 'vault', 'beforeend');
+};
+
+// ---- the full-screen ad: a break before the Vault, or one a rep chose to watch for a reward ----
+// opts.seconds: how long before the button works; opts.reward: the label of what watching earns (can't be skipped)
+function adBreak(opts){
+  return new Promise((resolve) => {
+    const ad = adPick(), secs = opts.seconds;
+    const el = document.createElement('div');
+    el.className = 'ad-full'; el.id = 'ad-full'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Advertisement');
+    el.innerHTML = `<div class="ad-top"><span>${adWho(ad)}</span>${opts.reward ? `<button class="ad-skip" id="ad-cancel" type="button">Cancel</button>` : `<button class="ad-skip" id="ad-skip" type="button" disabled>Skip in ${secs}</button>`}</div>
+      <div class="ad-bar"><i id="ad-bar"></i></div>
+      <div class="ad-mid">${ad.image ? `<img src="${esc(ad.image)}" alt="">` : ''}<h2>${esc(ad.title)}</h2>${ad.body ? `<p>${esc(ad.body)}</p>` : ''}</div>
+      <div class="ad-foot">${ad.url ? `<button class="${opts.reward ? 'no' : 'go'}" id="ad-go" type="button">${esc(ad.cta)}</button>` : ''}
+        ${opts.reward ? `<button class="go" id="ad-claim" type="button" disabled>${esc(opts.reward)} in ${secs}s</button><p class="err" id="ad-err" role="alert"></p>` : `<button class="no" id="ad-off" type="button">Pro has no ads</button>`}</div>`;
+    $('phone').appendChild(el);
+    requestAnimationFrame(() => { el.classList.add('show'); el.querySelector('#ad-bar').style.transitionDuration = secs + 's'; el.querySelector('#ad-bar').style.width = '100%'; });
+    adView(ad);
+    let left = secs, done = false;
+    const finish = (result) => { if (done) return; done = true; clearInterval(timer); el.classList.remove('show'); setTimeout(() => el.remove(), 220); resolve(result); };
+    const timer = setInterval(() => {
+      left--;
+      if (opts.reward) {
+        const c = el.querySelector('#ad-claim');
+        if (left > 0) c.textContent = `${opts.reward} in ${left}s`; else { c.textContent = opts.reward; c.disabled = false; clearInterval(timer); haptic('tap'); }
+      } else {
+        const s = el.querySelector('#ad-skip');
+        if (left > 0) s.textContent = `Skip in ${left}`; else { s.textContent = 'Skip'; s.disabled = false; clearInterval(timer); }
+      }
+    }, 1000);
+    const go = el.querySelector('#ad-go'); if (go) go.onclick = () => adTap(ad);
+    if (opts.reward) {
+      el.querySelector('#ad-cancel').onclick = () => { haptic('tap'); finish(false); };
+      el.querySelector('#ad-claim').onclick = () => {
+        const c = el.querySelector('#ad-claim'); c.disabled = true; haptic('tap');
+        Promise.resolve(opts.claim()).then(() => finish(true)).catch(e => { c.disabled = false; el.querySelector('#ad-err').textContent = (e && e.message) || 'Something went wrong. Try again.';
+          // a refusal that won't change (the day's cap): let them out
+          c.textContent = 'Close'; c.onclick = () => finish(false); });
+      };
+    } else {
+      el.querySelector('#ad-skip').onclick = () => { haptic('tap'); finish(true); };
+      el.querySelector('#ad-off').onclick = () => { haptic('tap'); finish(false); openGoPro('Pro has no ads.'); };
+    }
+  });
+}
+
+// an ad break before a Vault day starts (a day a Free rep can't open goes to the Go Pro sheet instead)
+const adBaseOpenDay = vxOpenDay;
+vxOpenDay = function(rid, n, t){
+  const free = typeof proDayOpen !== 'function' || proDayOpen(rid);
+  if (!adsOn() || !free || $('ad-full') || Date.now() - adLastBreak < AD_BREAK_GAP) return adBaseOpenDay(rid, n, t);
+  adLastBreak = Date.now();
+  adBreak({ seconds: AD_SKIP_AFTER }).then(play => { if (play) adBaseOpenDay(rid, n, t); });
+};
+
+// ---- watch an ad for a reward ----
+function adReward(kind){
+  const label = kind === 'spin' ? 'Take my spin' : 'Take my question';
+  return adBreak({ seconds: AD_REWARD_SECONDS, reward: label, claim: () => appCall('adReward', { kind }) }).then(ok => {
+    if (!ok) return false;
+    haptic('success');
+    if (kind === 'spin') { showToast('+1 spin', 'ph-star'); if (typeof slotRefresh === 'function') slotRefresh(true); }
+    else showToast('1 more question. Ask away.', 'ph-chats-circle');
+    return true;
+  });
+}
+
+// the coach ran out of questions for today: offer an ad for one more
+function adCoachOffer(adsLeft){
+  if ($('ad-wrap') || $('pl-wrap')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'ss-wrap'; wrap.id = 'ad-wrap';
+  wrap.innerHTML = `<div class="ss-backdrop" data-close></div><div class="streak-sheet" role="dialog" aria-modal="true"><div class="ss-grab" aria-hidden="true"></div>
+    <h2>That’s today’s question</h2>
+    <p class="ss-sub">The free plan gets one coach question a day. ${adsLeft > 0 ? `Watch a 15-second ad for one more (${adsLeft} left today), or go Pro and ask as much as you want.` : 'You’ve used today’s ad bonuses too. Pro reps ask as much as they want.'}</p>
+    <div class="ad-row">${adsLeft > 0 ? '<button class="alt" id="ad-c-watch" type="button">Watch an ad for 1 more</button>' : ''}<button class="go" id="ad-c-pro" type="button">Try Pro free</button></div></div>`;
+  $('phone').appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add('show'));
+  const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 320); };
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+  const w = wrap.querySelector('#ad-c-watch'); if (w) w.onclick = () => { haptic('tap'); close(); adReward('coach'); };
+  wrap.querySelector('#ad-c-pro').onclick = () => { haptic('tap'); close(); setTimeout(() => openGoPro('Pro reps ask the coach as much as they want.'), 340); };
+}
+const adBaseCoach = appCoachReply;
+appCoachReply = function(text){
+  return adBaseCoach(text).then(res => {
+    if (res && res.limited && adsOn()) setTimeout(() => adCoachOffer(Number(res.adsLeft) || 0), 1200);
+    return res;
+  });
+};
+
+// SLAB Slots: a Free rep can watch an ad for a spin
+const adBaseSlots = slotRender;
+slotRender = function(){
+  adBaseSlots();
+  const note = $('sl-trade-note'); if (!note) return;
+  let b = $('ad-spin');
+  if (!adsOn()) { if (b) b.remove(); return; }
+  if (!b) {
+    note.insertAdjacentHTML('afterend', '<button class="ad-spin" id="ad-spin" type="button">WATCH AN AD: +1 SPIN</button>');
+    b = $('ad-spin');
+    b.onclick = () => { if (SLOT.busy) return; haptic('tap'); adReward('spin'); };
+  }
+  b.disabled = !!SLOT.busy;
+};
+
+// ---- Pro perks: handed out when the app opens, and again when it comes back after a while ----
+let proPerksAt = 0;
+function proPerks(){
+  if (!APP || !PLAN || PLAN.plan !== 'pro' || Date.now() - proPerksAt < 30 * 60 * 1000) return;
+  proPerksAt = Date.now();
+  appCall('proPerks').then(list => {
+    if (!Array.isArray(list) || !list.length) return;
+    list.forEach((g, i) => setTimeout(() => showToast(String(g.label || 'Pro perk'), g.kind === 'spin' ? 'ph-star' : 'ph-crown-simple'), i * 2800));
+    if (typeof slotRefresh === 'function') slotRefresh(true);
+  }).catch(() => {});
+}
+if (APP) {
+  setTimeout(proPerks, 4000);
+  const adBaseForeground = window.__planForeground;
+  window.__planForeground = () => { if (adBaseForeground) adBaseForeground(); proPerks(); };
+}
+
+
+// ============ THROWDOWN THURSDAY ============
+// Once a week a rep calls out another rep on their board for an XP sprint: from the moment the call-out is
+// accepted until midnight, whoever earns more XP wins. The winner takes up to 15 XP from the loser and picks
+// their punishment for 24 hours: the loser hat, or a leash. Call-outs can be declined.
+// Only Pro reps can send one (company reps are Pro); anyone can accept. Thursdays only.
+// Every rule lives on the server (slabtech sql/throwdown-migration.sql, /api/app/throwdown); the page only
+// shows what the server says. One native call, 'throwdown', carries every action.
+
+let TD = null;            // the server's state for this rep
+let tdBusy = false;
+const tdSeen = (k) => { try { return localStorage.getItem('slab.td.' + k); } catch (e) { return null; } };
+const tdMark = (k, v) => { try { localStorage.setItem('slab.td.' + k, v); } catch (e) {} };
+const tdFirst = (n) => String(n || 'Rep').trim().split(/\s+/)[0];
+const tdLeft = (iso) => {
+  const s = Math.max(0, Math.floor((new Date(iso) - Date.now()) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}:${String(x).padStart(2, '0')}`;
+};
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .td-strip{ display:flex; align-items:center; gap:12px; width:100%; margin:0 0 14px; padding:12px 14px; border-radius:14px; border:1px solid rgba(244,113,30,.5);
+    background:linear-gradient(100deg, rgba(200,40,30,.22), rgba(244,113,30,.10) 60%, transparent), var(--surface); color:var(--text); text-align:left; cursor:pointer; }
+  .td-strip.live{ border-color:#e0432c; animation:tdPulse 1.6s ease-in-out infinite; }
+  @keyframes tdPulse{ 50%{ box-shadow:0 0 0 4px rgba(224,67,44,.18); } }
+  .td-strip .k{ display:block; font:700 10.5px/1.2 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; color:#ff8a4a; }
+  .td-strip .t{ display:block; margin-top:2px; font:700 15px/1.25 'Barlow', sans-serif; }
+  .td-strip .s{ display:block; margin-top:1px; font-size:12.5px; color:var(--text-dim); }
+  .td-strip > span{ flex:1; min-width:0; }
+  .td-strip > b{ flex:none; padding:8px 12px; border-radius:10px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; }
+  .td-strip.off > b{ background:var(--surface-2, #1f1f22); color:var(--text-dim); }
+  .td-chip{ background:#c8402c !important; color:#fff !important; font-weight:700; letter-spacing:.04em; }
+  .td-list{ display:grid; gap:8px; max-height:46vh; overflow-y:auto; margin:4px 0 6px; }
+  .td-pick{ display:flex; align-items:center; gap:12px; width:100%; padding:8px 12px; border-radius:12px; border:1px solid transparent; background:var(--surface-2, #1f1f22); color:var(--text); text-align:left; cursor:pointer; }
+  .td-pick img{ flex:none; width:40px; height:40px; border-radius:10px; image-rendering:pixelated; }
+  .td-pick span{ flex:1; min-width:0; font:600 15px/1.2 'Barlow', sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .td-pick small{ flex:none; font-size:12.5px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .td-wait{ padding:18px 0; text-align:center; font-size:14px; color:var(--text-dim); }
+  .td-err{ min-height:18px; margin:8px 0 0; font-size:13px; color:#e0664f; text-align:center; }
+  .td-row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
+  .td-go{ border:0; border-radius:12px; padding:14px 10px; background:#F4711E; color:#0b0b0d; font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
+  .td-no{ border:0; border-radius:12px; padding:14px 10px; background:var(--surface-2, #1f1f22); color:var(--text); font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
+  .td-go:disabled, .td-no:disabled{ opacity:.5; }
+  .td-face{ display:flex; align-items:flex-end; justify-content:center; gap:18px; margin:2px 0 10px; }
+  .td-face canvas{ width:84px; height:121px; image-rendering:pixelated; }
+  .td-face b{ align-self:center; font:700 30px/1 'Barlow Condensed', sans-serif; color:#e0432c; font-style:italic; }
+  /* the arena */
+  .td-arena{ position:absolute; inset:0; z-index:60; display:flex; flex-direction:column; color:#fff; overflow:hidden;
+    background:radial-gradient(120% 60% at 50% 62%, #5a1410 0%, #2a0a0c 45%, #0b0507 100%); opacity:0; transition:opacity .25s ease; }
+  .td-arena.show{ opacity:1; }
+  .td-arena::before{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 4px); pointer-events:none; }
+  .td-x{ position:absolute; z-index:3; top:calc(10px + env(safe-area-inset-top)); right:12px; width:40px; height:40px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:rgba(0,0,0,.4); color:#fff; font-size:18px; display:grid; place-items:center; cursor:pointer; }
+  .td-hud{ position:relative; z-index:2; display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:start; padding:calc(58px + env(safe-area-inset-top)) 14px 0; }
+  .td-side .n{ font:700 15px/1.1 'Barlow Condensed', sans-serif; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .td-side.r{ text-align:right; }
+  .td-hp{ height:16px; margin-top:5px; border:2px solid #f4f1ea; background:#3a0d0d; }
+  .td-hp i{ display:block; height:100%; width:100%; background:linear-gradient(#ffe14a, #f4a11e); transition:width .6s cubic-bezier(.2,.8,.2,1); }
+  .td-side.r .td-hp i{ margin-left:auto; }
+  .td-hp.low i{ background:linear-gradient(#ff6a4a, #c8261a); }
+  .td-side .x{ margin-top:5px; font:700 22px/1 'Barlow Condensed', sans-serif; font-variant-numeric:tabular-nums; }
+  .td-side .x small{ font-size:12px; font-weight:600; opacity:.7; margin-left:3px; }
+  .td-clock{ min-width:74px; padding:5px 8px 4px; border:2px solid #f4f1ea; background:#0b0507; text-align:center; font:700 20px/1 'Barlow Condensed', sans-serif; font-variant-numeric:tabular-nums; }
+  .td-clock small{ display:block; margin-top:2px; font:600 9px/1 'Barlow', sans-serif; letter-spacing:.14em; opacity:.7; }
+  .td-ring{ position:relative; z-index:1; flex:1; display:flex; align-items:flex-end; justify-content:center; gap:6px; padding:0 8px 26px; }
+  .td-ring::after{ content:''; position:absolute; left:0; right:0; bottom:0; height:44px; background:linear-gradient(#3b1a12, #1a0a08); border-top:3px solid #6b2a18; }
+  .td-fighter{ position:relative; z-index:1; width:42%; max-width:190px; transition:transform .18s ease; }
+  .td-fighter canvas{ display:block; width:100%; aspect-ratio:36 / 52; image-rendering:pixelated; }
+  .td-fighter.lunge.l{ transform:translateX(26%); } .td-fighter.lunge.r{ transform:translateX(-26%); }
+  .td-fighter.down{ transform:translate(10%, 26%) rotate(86deg); } .td-fighter.down.l{ transform:translate(-10%, 26%) rotate(-86deg); }
+  .td-call{ position:absolute; z-index:2; left:0; right:0; top:38%; text-align:center; font:700 64px/0.95 'Barlow Condensed', sans-serif; font-style:italic; letter-spacing:.02em; color:#ffe14a;
+    text-shadow:0 4px 0 #c8261a, 0 8px 0 #000; pointer-events:none; opacity:0; transform:scale(1.6); }
+  .td-call.in{ opacity:1; transform:scale(1); transition:opacity .16s ease, transform .22s cubic-bezier(.2,1.6,.4,1); }
+  .td-foot{ position:relative; z-index:2; padding:14px 16px calc(18px + env(safe-area-inset-bottom)); background:#0b0507; border-top:2px solid #6b2a18; text-align:center; }
+  .td-foot p{ margin:0 0 12px; font-size:14px; line-height:1.4; color:#e6d9d2; }
+  .td-foot p b{ color:#fff; }
+  .td-foot .td-go{ width:100%; }
+  @media (prefers-reduced-motion: reduce){ .td-strip.live{ animation:none; } .td-fighter, .td-call.in, .td-hp i{ transition:none; } }
+</style>`);
+
+// ---- talking to the server ----
+function tdCall(action, extra){
+  return appCall('throwdown', Object.assign({ action }, extra || {})).then(r => {
+    if (r && r.state) { TD = r.state; tdApply(); }
+    return r;
+  });
+}
+function tdLoad(){
+  if (!APP || tdBusy) return Promise.resolve();
+  tdBusy = true;
+  return tdCall('state').catch(() => {}).then(() => { tdBusy = false; });
+}
+
+// ---- punishments: the loser hat and the leash, drawn on the loser wherever their rep shows ----
+const tdMyShame = () => (TD && TD.shame && new Date(TD.shame.until) > Date.now() ? TD.shame.kind : null);
+const tdShameCache = new Map();
+const tdBaseSprite = spriteCanvas;
+spriteCanvas = function(look, pose, mood, flash){
+  const kind = look && (look.shame || (look === ME.look ? tdMyShame() : null));
+  if (!kind) return tdBaseSprite(look, pose, mood, flash);
+  const plain = { ...look }; delete plain.shame;
+  if (kind === 'hat') plain.hat = 'none';
+  const key = JSON.stringify([plain, pose, mood, !!flash, kind]);
+  let c = tdShameCache.get(key); if (c) return c;
+  const a = tdBaseSprite(plain, pose, mood, flash);
+  c = document.createElement('canvas'); c.width = SPR_W; c.height = SPR_H;
+  const g = c.getContext('2d'); g.drawImage(a, 0, 0);
+  // follow the head when the sprite bobs: drawn for a head whose top row is 2
+  const A = a.getContext('2d').getImageData(0, 0, SPR_W, SPR_H).data; let top = 2;
+  for (let y = 0; y < SPR_H; y++) { let hit = false; for (let x = 0; x < SPR_W; x++) if (A[(y * SPR_W + x) * 4 + 3]) { hit = true; break; } if (hit) { top = y; break; } }
+  const span = (y, x0, x1, col) => { g.fillStyle = col; g.fillRect(x0, y, x1 - x0 + 1, 1); };
+  g.save(); g.translate(0, top - 2);
+  if (kind === 'hat') {
+    // a tall white cone with a red L, and a brim
+    const K = '#140c0c', W = '#f6f3ec', S = '#d6d0c2', R = '#d0281c';
+    for (let y = 0; y <= 7; y++) { const half = 1 + y; span(y, 17 - half, 18 + half, K); span(y, 18 - half, 17 + half, y % 3 === 2 ? S : W); }
+    span(8, 8, 27, K);
+    if (!/^up/.test(pose || '')) { for (let y = 3; y <= 6; y++) span(y, 16, 16, R); span(6, 16, 19, R); }
+  } else {
+    // a red collar with a tag, and the leash running up and off to the side
+    const R = '#d0281c', D = '#7a120c', G = '#ffd34a', L = '#8a5a2c';
+    span(22, 12, 23, D); span(21, 12, 23, R);
+    span(23, 17, 18, G);
+    for (let i = 0; i <= 11; i++) span(21 - Math.round(i * 0.9), 24 + i, 24 + i, L);
+  }
+  g.restore();
+  if (tdShameCache.size > 300) tdShameCache.clear();
+  tdShameCache.set(key, c);
+  return c;
+};
+
+// Server state -> the board: who is wearing what, and the strip on the leaderboard
+function tdApply(){
+  if (!TD) return;
+  const by = new Map();
+  (TD.shames || []).forEach(s => { by.set(String(s.name).toLowerCase(), s); if (s.short) by.set(String(s.short).toLowerCase(), s); });
+  leaders.forEach(l => {
+    const s = l.you ? null : by.get(String(l.name).toLowerCase());
+    if (l.look) { if (s) l.look.shame = s.kind; else delete l.look.shame; }
+    l.shameBy = s ? s.by : null; l.shameKind = s ? s.kind : null;
+    if (l.you) { const k = tdMyShame(); l.shameKind = k; l.shameBy = k ? TD.shame.by : null; }
+  });
+  if ($('leaderboard') && $('leaderboard').children.length) renderLeaderboard();
+  applyMe();
+  tdPrompt();
+}
+
+const tdBaseChips = lbChips;
+lbChips = function(rep){
+  const tag = rep.shameKind ? `<span class="fx-chip td-chip">${rep.shameKind === 'leash' ? 'ON ' + esc(tdFirst(rep.shameBy).toUpperCase()) + '’S LEASH' : 'LOSER HAT'}</span>` : '';
+  return tag + tdBaseChips(rep);
+};
+
+function tdStripHTML(){
+  if (!APP || !TD) return '';
+  const c = TD.current, l = TD.last;
+  const strip = (cls, k, t, s, b) => `<button class="td-strip ${cls}" id="td-strip" type="button"><span><span class="k">${k}</span><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${b ? `<b>${b}</b>` : ''}</button>`;
+  if (c && c.status === 'active') return strip('live', 'Throwdown · live', `You ${c.me.xp} · ${esc(tdFirst(c.them.name))} ${c.them.xp}`, `Most XP by midnight wins. ${tdLeft(c.endsAt)} left.`, 'Fight');
+  if (c && c.status === 'pending' && !c.iStarted) return strip('live', 'Throwdown Thursday', `${esc(tdFirst(c.them.name))} called you out`, 'Accept or decline before midnight.', 'Answer');
+  if (c && c.status === 'pending') return strip('off', 'Throwdown Thursday', `Waiting on ${esc(tdFirst(c.them.name))}`, 'They have until midnight to answer.', '');
+  if (l && l.result) return strip('', 'Throwdown · final', l.result === 'won' ? `You beat ${esc(tdFirst(l.them.name))}` : l.result === 'lost' ? `${esc(tdFirst(l.them.name))} beat you` : `You and ${esc(tdFirst(l.them.name))} tied`,
+    `${l.me.xp} to ${l.them.xp} XP${l.result === 'won' && !l.punishment ? '. Pick their punishment.' : ''}`, l.result === 'won' && !l.punishment ? 'Pick' : 'View');
+  if (TD.thursday && !TD.sentToday) return strip('', 'Throwdown Thursday', 'Call someone out', TD.canStart ? 'Most XP by midnight wins. Loser pays 15 XP.' : 'Pro reps start throwdowns. You can still accept one.', TD.canStart ? 'Pick' : 'Go Pro');
+  if (TD.thursday) return strip('off', 'Throwdown Thursday', 'You used today’s call-out', 'One a week. Back next Thursday.', '');
+  return strip('off', 'Throwdown Thursday', 'Call-outs open every Thursday', 'Most XP by midnight wins. Loser pays 15 XP.', '');
+}
+function tdStripTap(){
+  haptic('tap');
+  const c = TD.current, l = TD.last;
+  if (c && c.status === 'active') return openArena(c);
+  if (c && c.status === 'pending' && !c.iStarted) return openIncoming(c);
+  if (c) return;
+  if (l && l.result) return openArena(l);
+  if (!TD.thursday || TD.sentToday) return;
+  if (!TD.canStart) { if (typeof openGoPro === 'function') openGoPro('Pro reps can start a throwdown.'); return; }
+  openCallOut();
+}
+const tdBaseBoard = renderLeaderboard;
+renderLeaderboard = function(changed){
+  tdBaseBoard(changed);
+  const lb = $('leaderboard'); if (!lb) return;
+  lb.insertAdjacentHTML('afterbegin', tdStripHTML());
+  const s = $('td-strip'); if (s) s.addEventListener('click', tdStripTap);
+};
+
+function tdSheet(inner, id){
+  const old = $(id); if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'ss-wrap'; wrap.id = id;
+  wrap.innerHTML = `<div class="ss-backdrop" data-close></div><div class="streak-sheet" role="dialog" aria-modal="true"><div class="ss-grab" aria-hidden="true"></div>${inner}</div>`;
+  $('phone').appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add('show'));
+  const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 320); };
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+  return { wrap, close };
+}
+
+// ---- call someone out ----
+function openCallOut(){
+  const { wrap, close } = tdSheet(`
+    <h2>Call someone out</h2>
+    <p class="ss-sub">If they accept, whoever earns more XP by midnight wins 15 XP off the other and picks their punishment. One call-out a week.</p>
+    <div class="td-list" id="td-list"><div class="td-wait">Loading your board...</div></div>
+    <p class="td-err" id="td-err" role="alert"></p>`, 'td-wrap');
+  appCall('throwdown', { action:'candidates' }).then(r => {
+    const list = (r && r.candidates) || [];
+    if (!list.length) { $('td-list').innerHTML = '<div class="td-wait">Nobody on your board is free for a throwdown right now.</div>'; return; }
+    $('td-list').innerHTML = list.map(c => `<button class="td-pick" type="button" data-id="${esc(String(c.id))}" data-name="${esc(tdFirst(c.name))}">
+      <img src="${headDataURL(Object.assign({ ...DEFAULT_LOOK }, c.look || {}))}" alt=""><span>${esc(String(c.name))}</span><small>${Number(c.xp) || 0} XP</small></button>`).join('');
+    $('td-list').querySelectorAll('.td-pick').forEach(b => b.addEventListener('click', () => {
+      if (!b.classList.contains('sure')) {
+        $('td-list').querySelectorAll('.td-pick.sure').forEach(o => { o.classList.remove('sure'); o.style.borderColor = ''; o.querySelector('small').textContent = o.dataset.xp || ''; });
+        b.dataset.xp = b.querySelector('small').textContent; b.classList.add('sure'); b.style.borderColor = '#F4711E'; b.querySelector('small').textContent = 'Tap again to call out';
+        haptic('tap'); return;
+      }
+      haptic('big'); $('td-list').style.pointerEvents = 'none'; b.querySelector('small').textContent = 'Sending...';
+      tdCall('challenge', { opponent: b.dataset.id }).then(() => { close(); showToast(`You called out ${b.dataset.name}`, 'ph-lightning'); })
+        .catch(e => { $('td-list').style.pointerEvents = ''; b.querySelector('small').textContent = b.dataset.xp || ''; b.classList.remove('sure'); b.style.borderColor = ''; $('td-err').textContent = (e && e.message) || 'Couldn’t send it. Try again.'; });
+    }));
+  }).catch(e => { $('td-list').innerHTML = `<div class="td-wait">${esc((e && e.message) || 'Couldn’t load your board')}</div>`; });
+}
+
+// ---- you got called out: accept or decline ----
+function openIncoming(c){
+  const { wrap, close } = tdSheet(`
+    <div class="td-face"><canvas id="td-in-me" width="84" height="121" aria-hidden="true"></canvas><b>VS</b><canvas id="td-in-them" width="84" height="121" aria-hidden="true"></canvas></div>
+    <h2>${esc(tdFirst(c.them.name))} called you out</h2>
+    <p class="ss-sub">XP sprint until midnight (${tdLeft(c.endsAt)} left). Earn more XP than ${esc(tdFirst(c.them.name))} and you take 15 XP and pick their punishment. Lose and it goes the other way. Declining costs nothing.</p>
+    <div class="td-row2"><button class="td-no" id="td-decline" type="button">Decline</button><button class="td-go" id="td-accept" type="button">Accept</button></div>
+    <p class="td-err" id="td-in-err" role="alert"></p>`, 'td-wrap');
+  drawSprite(wrap.querySelector('#td-in-me'), ME.look, { pose:'idle' });
+  drawSprite(wrap.querySelector('#td-in-them'), Object.assign({ ...DEFAULT_LOOK }, c.them.look || {}), { pose:'crossed', mood:'grumpy' });
+  const answer = (accept) => {
+    haptic(accept ? 'big' : 'tap');
+    wrap.querySelectorAll('.td-go, .td-no').forEach(b => { b.disabled = true; });
+    tdCall('respond', { id: c.id, accept }).then(() => { close(); if (accept && TD.current) openArena(TD.current, true); else showToast('Call-out declined', 'ph-x'); })
+      .catch(e => { wrap.querySelectorAll('.td-go, .td-no').forEach(b => { b.disabled = false; }); $('td-in-err').textContent = (e && e.message) || 'Something went wrong. Try again.'; });
+  };
+  wrap.querySelector('#td-accept').addEventListener('click', () => answer(true));
+  wrap.querySelector('#td-decline').addEventListener('click', () => answer(false));
+}
+
+// ---- the arena: the live fight, and the final result ----
+let tdArena = null;
+function closeArena(){
+  if (!tdArena) return;
+  clearInterval(tdArena.tick); clearInterval(tdArena.poll);
+  const el = tdArena.el; tdArena = null;
+  el.classList.remove('show'); setTimeout(() => el.remove(), 260);
+}
+function openArena(fight, fresh){
+  closeArena();
+  const el = document.createElement('div');
+  el.className = 'td-arena'; el.id = 'td-arena';
+  el.innerHTML = `<button class="td-x" id="td-x" type="button" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <div class="td-hud">
+      <div class="td-side l"><div class="n">You</div><div class="td-hp" id="td-hp-me"><i></i></div><div class="x"><span id="td-x-me">0</span><small>XP</small></div></div>
+      <div class="td-clock"><span id="td-clock">--</span><small id="td-clock-k">LEFT</small></div>
+      <div class="td-side r"><div class="n" id="td-n-them"></div><div class="td-hp" id="td-hp-them"><i></i></div><div class="x"><span id="td-x-them">0</span><small>XP</small></div></div>
+    </div>
+    <div class="td-ring">
+      <div class="td-fighter l" id="td-f-me"><canvas width="144" height="208" aria-hidden="true"></canvas></div>
+      <div class="td-fighter r" id="td-f-them"><canvas width="144" height="208" aria-hidden="true"></canvas></div>
+      <div class="td-call" id="td-call" aria-hidden="true"></div>
+    </div>
+    <div class="td-foot" id="td-foot"></div>`;
+  $('phone').appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  el.querySelector('#td-x').addEventListener('click', () => { haptic('tap'); closeArena(); });
+  const A = tdArena = { el, fight, tick:0, poll:0, pose:{ me:'idle', them:'idle' }, mood:{ me:'happy', them:'grumpy' }, flash:{ me:false, them:false } };
+  const themLook = () => Object.assign({ ...DEFAULT_LOOK }, A.fight.them.look || {});
+  const draw = () => {
+    drawSprite(el.querySelector('#td-f-me canvas'), ME.look, { pose:A.pose.me, mood:A.mood.me, flash:A.flash.me });
+    drawSprite(el.querySelector('#td-f-them canvas'), themLook(), { pose:A.pose.them, mood:A.mood.them, flash:A.flash.them, flip:true });
+  };
+  const call = (text, ms) => {
+    const c = el.querySelector('#td-call'); c.textContent = text; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
+    if (ms) setTimeout(() => { if (c.textContent === text) c.classList.remove('in'); }, ms);
+  };
+  // one side lands a hit on the other
+  const hit = (who) => {
+    const other = who === 'me' ? 'them' : 'me', f = el.querySelector('#td-f-' + who);
+    A.pose[who] = 'attack'; A.pose[other] = 'hit'; A.mood[other] = 'hit'; A.flash[other] = true; f.classList.add('lunge'); draw();
+    haptic(who === 'me' ? 'success' : 'wrong');
+    setTimeout(() => { A.flash[other] = false; draw(); }, 120);
+    setTimeout(() => { if (tdArena !== A || A.fight.status !== 'active') return; A.pose.me = A.pose.them = 'idle'; A.mood.me = 'happy'; A.mood.them = 'grumpy'; f.classList.remove('lunge'); draw(); }, 520);
+  };
+  const paint = (prev) => {
+    const f = A.fight, mx = Number(f.me.xp) || 0, tx = Number(f.them.xp) || 0;
+    // each bar is that rep's health: it drains as the other one earns XP
+    const cap = Math.max(150, Math.ceil(Math.max(mx, tx) * 1.25));
+    const over = f.status === 'finished';
+    const hpMe = over && f.result === 'lost' ? 0 : Math.max(4, 100 - (tx / cap) * 100), hpThem = over && f.result === 'won' ? 0 : Math.max(4, 100 - (mx / cap) * 100);
+    el.querySelector('#td-n-them').textContent = tdFirst(f.them.name);
+    el.querySelector('#td-x-me').textContent = mx; el.querySelector('#td-x-them').textContent = tx;
+    const bm = el.querySelector('#td-hp-me'), bt = el.querySelector('#td-hp-them');
+    bm.firstElementChild.style.width = hpMe + '%'; bt.firstElementChild.style.width = hpThem + '%';
+    bm.classList.toggle('low', hpMe < 30); bt.classList.toggle('low', hpThem < 30);
+    if (prev && !over) { if (mx > prev.me) hit('me'); else if (tx > prev.them) hit('them'); }
+    const foot = el.querySelector('#td-foot');
+    if (!over) {
+      el.querySelector('#td-clock').textContent = tdLeft(f.endsAt);
+      const lead = mx === tx ? 'You’re tied.' : mx > tx ? `You’re up <b>${mx - tx} XP</b>.` : `You’re down <b>${tx - mx} XP</b>.`;
+      foot.innerHTML = `<p>${lead} Every bit of XP you earn in SLAB before midnight is a punch.</p><button class="td-go" id="td-earn" type="button">Go earn XP</button>`;
+      foot.querySelector('#td-earn').addEventListener('click', () => { haptic('tap'); closeArena(); });
+      return;
+    }
+    el.querySelector('#td-clock').textContent = 'FINAL'; el.querySelector('#td-clock-k').textContent = 'SCORE';
+    const them = esc(tdFirst(f.them.name)), won = f.result === 'won', lost = f.result === 'lost';
+    A.pose.me = won ? 'win' : lost ? 'hit' : 'idle'; A.pose.them = lost ? 'win' : won ? 'hit' : 'idle';
+    A.mood.me = lost ? 'hit' : 'happy'; A.mood.them = won ? 'hit' : 'happy';
+    el.querySelector('#td-f-me').classList.toggle('down', lost); el.querySelector('#td-f-them').classList.toggle('down', won);
+    draw();
+    if (tdSeen('result') !== f.id) { tdMark('result', f.id); call(won ? 'YOU WIN' : lost ? 'K.O.' : 'DRAW'); haptic(won ? 'success' : 'wrong'); }
+    if (won && !f.punishment) {
+      foot.innerHTML = `<p>You took <b>${f.stake} XP</b> from ${them}. Pick what they wear for the next 24 hours.</p>
+        <div class="td-row2"><button class="td-go" type="button" data-kind="hat">Loser hat</button><button class="td-go" type="button" data-kind="leash">Leash</button></div><p class="td-err" id="td-p-err" role="alert"></p>`;
+      foot.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
+        haptic('big'); foot.querySelectorAll('[data-kind]').forEach(o => { o.disabled = true; });
+        tdCall('punish', { id: f.id, kind: b.dataset.kind }).then(() => { if (TD.last && tdArena === A) { A.fight = TD.last; paint(); } showToast(b.dataset.kind === 'leash' ? `${tdFirst(f.them.name)} is on your leash` : `${tdFirst(f.them.name)} wears the loser hat`, 'ph-trophy'); })
+          .catch(e => { foot.querySelectorAll('[data-kind]').forEach(o => { o.disabled = false; }); $('td-p-err').textContent = (e && e.message) || 'Couldn’t save it. Try again.'; });
+      }));
+      return;
+    }
+    const worn = f.punishment === 'leash' ? 'a leash' : 'the loser hat';
+    foot.innerHTML = `<p>${won ? `You took <b>${f.stake} XP</b> from ${them}. They’re wearing ${worn} for 24 hours.`
+      : lost ? `${them} took <b>${f.stake} XP</b> from you${f.punishment ? ` and put you in ${worn} for 24 hours` : ' and gets to pick your punishment'}. Run it back next Thursday.`
+      : 'Dead even. Nobody takes any XP. Run it back next Thursday.'}</p><button class="td-go" id="td-done" type="button">Done</button>`;
+    foot.querySelector('#td-done').addEventListener('click', () => { haptic('tap'); closeArena(); });
+  };
+  draw(); paint();
+  if (fight.status !== 'active') return;
+  if (fresh) { call('FIGHT!', 1100); haptic('big'); }
+  A.tick = setInterval(() => { if (tdArena !== A) return; el.querySelector('#td-clock').textContent = tdLeft(A.fight.endsAt); if (new Date(A.fight.endsAt) <= Date.now()) refresh(); }, 1000);
+  const refresh = () => {
+    const prev = { me: Number(A.fight.me.xp) || 0, them: Number(A.fight.them.xp) || 0 };
+    tdCall('state').then(() => {
+      if (tdArena !== A) return;
+      const next = (TD.current && TD.current.id === A.fight.id && TD.current) || (TD.last && TD.last.id === A.fight.id && TD.last);
+      if (!next) return;
+      A.fight = next;
+      if (next.status !== 'active') { clearInterval(A.tick); clearInterval(A.poll); }
+      paint(prev);
+    }).catch(() => {});
+  };
+  A.poll = setInterval(refresh, 15000);
+}
+
+// Things the rep should see without going looking: a call-out waiting on them, or a fight that just ended
+function tdPrompt(){
+  if (!TD || tdArena || $('td-wrap') || !ME.onboarded || document.querySelector('#onboard, .coach')) return;
+  const c = TD.current, l = TD.last;
+  if (c && c.status === 'pending' && !c.iStarted && tdSeen('asked') !== c.id) { tdMark('asked', c.id); openIncoming(c); return; }
+  if (l && l.result && tdSeen('result') !== l.id) openArena(l);
+}
+
+if (APP && APP.features.throwdown) {
+  // XP the rep earns lands as a punch right away, without waiting for the next check
+  setTimeout(tdLoad, 2500);
+  setInterval(() => { if (TD && (TD.thursday || TD.current)) tdLoad(); }, 120000);
+  window.__tdForeground = tdLoad;
 }
 
 

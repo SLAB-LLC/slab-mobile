@@ -50,10 +50,11 @@ Object.entries(SEASON_DEFS).forEach(([key, s]) => {
   GEAR.hat.push({ id:s.hat[0], name:s.hat[1], xp:0, limited:key }); LIMITED[s.hat[0]] = { season:key, slot:'hat' };
   GEAR.top.push({ id:s.top[0], name:s.top[1], xp:0, limited:key }); LIMITED[s.top[0]] = { season:key, slot:'top' };
 });
-const limitedOwned = (id) => !!(ME.look && Array.isArray(ME.look.limited) && ME.look.limited.includes(id));
+// Pro pieces (tools/game/pro.js) belong to whoever is Pro right now; everything else is won for good
+const limitedOwned = (id) => LIMITED[id] && LIMITED[id].season === 'pro' ? (typeof planIsPro === 'function' && planIsPro()) : !!(ME.look && Array.isArray(ME.look.limited) && ME.look.limited.includes(id));
 const limitedLocked = (id) => !!LIMITED[id] && !limitedOwned(id) && !(APP && APP.me && (APP.me.superAdmin || APP.me.allGear));
 // in the locker: pieces you own, and the ones you can earn right now (super admins see them all)
-const gearVisible = (g) => !g.limited || !limitedLocked(g.id) || activeSeasons().some(s => s.key === g.limited);
+const gearVisible = (g) => !g.limited || g.limited === 'pro' || !limitedLocked(g.id) || activeSeasons().some(s => s.key === g.limited);
 function limitedHint(id){
   const L = LIMITED[id], s = SEASON_DEFS[L.season], hat = L.slot === 'hat';
   if (s.oneDay) return `${s.name} only: earn ${hat ? SEASON_GOALS.dayHatXp : SEASON_GOALS.dayOutfitXp} XP that day`;

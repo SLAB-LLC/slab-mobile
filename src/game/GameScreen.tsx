@@ -18,7 +18,8 @@ import { markVideoComplete } from '../services/training.service'
 import { askCoachWithClips, isCoachConnected } from '../services/coach.service'
 import { loadVaultDay, loadVaultLines } from './vault'
 import { startListening, stopListening } from './voice'
-import { buildGameBoot, isAceCompany, loadLeaders, VideoIndex, youtubeEmbedUrl } from './boot'
+import { buildGameBoot, isAceCompany, loadLeaders, loadPlan, VideoIndex, youtubeEmbedUrl } from './boot'
+import { deleteMyAccount, openPlanBilling, openProCheckout, throwdown } from '../services/plan.service'
 import { sendRankAlertPushes, takeUnseenRankAlerts } from '../services/rankAlerts.service'
 import { prepareGameFiles } from './files'
 import * as owner from './owner'
@@ -198,6 +199,17 @@ export default function GameScreen() {
     }
   }, [pageLive, user?.id, sendEvent])
 
+  // Car Mode (tools/game/plan.js): tell the page when the app leaves the screen and comes back.
+  // The page stops a Free rep's audio; a Pro rep's keeps playing.
+  const carNudgeDay = useRef<string | null>(null)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'background') webRef.current?.injectJavaScript('window.__planBackground && window.__planBackground(); true;')
+      else if (st === 'active') webRef.current?.injectJavaScript('window.__planForeground && window.__planForeground(); window.__tdForeground && window.__tdForeground(); true;')
+    })
+    return () => sub.remove()
+  }, [])
+
   const reply = useCallback((id: number, ok: boolean, result: unknown) => {
     const payload = JSON.stringify(result ?? null).replace(/</g, '\\u003c')
     webRef.current?.injectJavaScript(`window.__appReply && window.__appReply(${id}, ${ok}, ${payload}); true;`)
@@ -295,6 +307,54 @@ export default function GameScreen() {
           if (error) throw new Error(error.message)
           return null
         }
+        // Plans (tools/game/plan.js): paying and billing open on the website, never in the app
+        case 'plan':
+          return loadPlan()
+        case 'carModeBlocked': {
+          // A Free rep's Vault audio was stopped because they left the app: one nudge a day, at most
+          const today = new Date().toDateString()
+          if (carNudgeDay.current === today) return null
+          carNudgeDay.current = today
+          const { status } = await Notifications.getPermissionsAsync()
+          if (status !== 'granted') return null
+          await Notifications.scheduleNotificationAsync({
+            content: { title: 'Your audio stopped', body: 'Car Mode keeps the Vault playing when you leave the app. Try Pro free for 7 days.' },
+            trigger: null,
+          })
+          return null
+        }
+        // Ads for Free reps and the perks Pro hands out (tools/game/ads.js)
+        case 'adSeen':
+          supabase.rpc('ad_seen', { p_id: String(payload?.id ?? ''), p_click: payload?.click === true }).then(() => {}, () => {})
+          return null
+        case 'adOpen': {
+          const url = String(payload?.url ?? '')
+          if (/^https:\/\//i.test(url)) await Linking.openURL(url)
+          return null
+        }
+        case 'adReward': {
+          const { data, error } = await supabase.rpc('ad_reward_claim', { p_kind: String(payload?.kind ?? '') })
+          if (error) throw new Error(error.message)
+          return data
+        }
+        case 'proPerks': {
+          const { data, error } = await supabase.rpc('pro_perks_claim')
+          if (error) return []
+          return data ?? []
+        }
+        // Throwdown Thursday (tools/game/throwdown.js)
+        case 'throwdown':
+          return throwdown(payload)
+        case 'goPro':
+          await openProCheckout()
+          return null
+        case 'managePlan':
+          await openPlanBilling()
+          return null
+        case 'deleteAccount':
+          await deleteMyAccount()
+          await signOut()
+          return null
         case 'navigate':
           if (typeof payload === 'string') navigation.navigate(payload)
           return null

@@ -9,6 +9,63 @@ import type { RepLook } from '../avatar'
 import { gearBrand } from '../avatar'
 import { loadVault, VaultData } from './vault'
 
+/** The rep's plan, as my_plan() returns it (slabtech sql/solo-plans-migration.sql) */
+export interface GamePlan {
+  plan: 'pro' | 'free'
+  source: 'company' | 'admin' | 'subscription' | 'free'
+  status?: string | null
+  trial_end?: string | null
+  current_period_end?: string | null
+  cancel_at_period_end?: boolean
+  trial_available?: boolean
+}
+
+/**
+ * The Free and Pro plans, ads and Throwdown Thursday are in the app but not open to reps yet.
+ * While this is false only SLAB admins see them (and can test as a Free or Pro rep from their plan card);
+ * every other rep's app is unchanged. Flip to true (with JOIN_LIVE in tools/game/login.js) to launch.
+ */
+const PLANS_LIVE = false
+
+/** A house ad or sponsor spot for Free reps (slabtech sql/pro-perks-and-ads-migration.sql, managed at /ads) */
+export interface GameAd {
+  id: string
+  sponsor: string | null
+  title: string
+  body: string
+  cta: string
+  /** an https link, 'pro' for the Go Pro sheet, or null for no button */
+  url: string | null
+  image: string | null
+  weight: number
+}
+
+/** The ads running today; empty for Pro reps, and until the table exists */
+export async function loadAds(plan: GamePlan | null, always = false): Promise<GameAd[]> {
+  if (!always && (!plan || plan.plan !== 'free')) return []
+  const { data, error } = await supabase.from('house_ads').select('id, sponsor, title, body, cta_label, url, image_url, weight, starts_on, ends_on').eq('active', true).limit(40)
+  if (error) return []
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' })
+  return ((data ?? []) as any[])
+    .filter((a) => (!a.starts_on || a.starts_on <= today) && (!a.ends_on || a.ends_on >= today))
+    .map((a) => ({
+      id: a.id,
+      sponsor: a.sponsor ?? null,
+      title: a.title,
+      body: a.body ?? '',
+      cta: a.cta_label || 'Learn more',
+      url: a.url === 'pro' || /^https:\/\//i.test(a.url ?? '') ? a.url : null,
+      image: /^https:\/\//i.test(a.image_url ?? '') ? a.image_url : null,
+      weight: a.weight ?? 1,
+    }))
+}
+
+export async function loadPlan(): Promise<GamePlan | null> {
+  const { data, error } = await supabase.rpc('my_plan')
+  if (error || !data || (data.plan !== 'pro' && data.plan !== 'free')) return null
+  return data as GamePlan
+}
+
 const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://www.slabtraining.com').replace(/\/$/, '')
 import { voiceAvailable } from './voice'
 import { encode as base64Encode } from 'base64-arraybuffer'
@@ -78,8 +135,12 @@ export interface GameBoot {
     /** The day the rep heads out for the summer (user_profiles.season_start_date, YYYY-MM-DD), or null */
     seasonStart: string | null
   }
+  /** Free or Pro (tools/game/plan.js); null when the database has no my_plan() yet, which shows nothing */
+  plan: GamePlan | null
+  /** Ads for Free reps; empty for everyone else */
+  ads: GameAd[]
   /** library: false keeps the Library tab locked while the company's library is being filled */
-  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean }
+  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean; throwdown: boolean }
   brand: {
     cobrand: string
     accent: string
@@ -363,10 +424,13 @@ export async function loadLeaders(companyId: string, me: { id: string; name: str
   ])
   const xpBy = new Map(((xpRes.data ?? []) as any[]).map((r) => [r.user_id, r.total_xp as number]))
   const ids = Array.from(new Set([...board.map((b) => b.user_id), ...xpBy.keys()]))
-  const [looks, doors] = await Promise.all([
+  const [looks, doors, proRes] = await Promise.all([
     avatarService.getLooks(ids).catch(() => ({} as Record<string, Partial<RepLook>>)),
     loadGoldenDoors(ids).catch(() => new Map<string, number>()),
+    // Reps paying for Pro themselves carry a PRO chip (slabtech sql/solo-plans-migration.sql); none until it runs
+    supabase.rpc('pro_reps', { p_ids: ids.slice(0, 500) }),
   ])
+  const pro = new Set<string>(Array.isArray(proRes.data) ? (proRes.data as string[]) : [])
 
   const leaders: GameLeader[] = []
   const seen = new Set<string>()
@@ -377,7 +441,7 @@ export async function loadLeaders(companyId: string, me: { id: string; name: str
       name: b.display_name || (b.email ? b.email.split('@')[0] : 'Rep'),
       streak: b.current_streak ?? 0,
       xp: xpBy.get(b.user_id) ?? 0,
-      look: looks[b.user_id] ?? null,
+      look: pro.has(b.user_id) ? ({ ...(looks[b.user_id] ?? {}), pro: true } as any) : looks[b.user_id] ?? null,
       goldenDoors: doors.get(b.user_id) ?? 0,
     })
   }
@@ -427,7 +491,7 @@ export async function buildGameBoot(args: {
   const meRow: GameLeader = { name, streak: args.streakDays, xp: args.totalXp, you: true }
 
   const guestList = !ace && Array.isArray(theme.vaultGuests) ? theme.vaultGuests.filter((g) => g && typeof g.name === 'string' && typeof g.spriteUrl === 'string') : []
-  const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager] = await Promise.all([
+  const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan] = await Promise.all([
     // Ace's training videos are Marshall's: they play from his page in the Vault even while the street runs the standard levels
     company && (features.companyLessons || ace) ? loadLessons(company.id, userId).catch(() => ({ units: [], videos: {} })) : Promise.resolve({ units: [], videos: {} }),
     company
@@ -445,6 +509,7 @@ export async function buildGameBoot(args: {
     }),
     Promise.all(guestList.map((g) => loadCoachSprite(g.spriteUrl).catch(() => null))),
     profile?.role === 'super_admin' ? Promise.resolve(false) : loadMerchManager().catch(() => false),
+    loadPlan().catch(() => null),
   ])
   const vaultGuests = guestList
     .map((g, i) => ({ name: g.name, tag: g.tag ?? null, sprite: guestSprites[i] }))
@@ -480,6 +545,9 @@ export async function buildGameBoot(args: {
         goldenDoors,
         seasonStart: typeof profile?.season_start_date === 'string' ? profile.season_start_date.slice(0, 10) : null,
       },
+      plan: PLANS_LIVE || profile?.role === 'super_admin' ? plan : null,
+      // admins get the ads too, so they can see them when they test as a Free rep
+      ads: PLANS_LIVE || profile?.role === 'super_admin' ? await loadAds(plan, profile?.role === 'super_admin').catch(() => []) : [],
       features: {
         // Solo reps have no lessons to earn XP from, so their Vault is open from the start
         vaultUnlockXp: solo ? 0 : features.vaultUnlockXp,
@@ -487,6 +555,7 @@ export async function buildGameBoot(args: {
         // Ace runs the monthly prize even if its config row predates the switch
         monthlyPrize: features.monthlyPrize || ace,
         companyLessons: !!features.companyLessons,
+        throwdown: PLANS_LIVE || profile?.role === 'super_admin',
         // Solo reps' Library is locked by the solo rules instead
         library: features.library !== false,
         aceLibrary: !!features.aceLibrary,

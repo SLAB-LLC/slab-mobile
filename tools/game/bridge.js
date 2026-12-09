@@ -144,7 +144,7 @@ function appCoachReply(text){
   return appCall('coach', { messages: appCoachHistory.slice(-40) }).then(r => {
     const reply = (r && r.reply) || `${coachName()} could not answer right now. Try again in a minute.`;
     appCoachHistory.push({ role:'assistant', content:reply });
-    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [] };
+    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
   }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[] }));
 }
 

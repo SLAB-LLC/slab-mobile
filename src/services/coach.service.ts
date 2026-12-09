@@ -55,7 +55,7 @@ export async function askCoach(messages: CoachMessage[], ctx: CoachAskContext): 
 export async function askCoachWithClips(
   messages: CoachMessage[],
   ctx: CoachAskContext,
-): Promise<{ reply: string; clips: CoachClip[] }> {
+): Promise<{ reply: string; clips: CoachClip[]; limited?: boolean; adsLeft?: number }> {
   if (!COACH_URL) {
     return { reply: `${ctx.coachName} is still in training. Check back soon, the real answers are on the way.`, clips: [] }
   }
@@ -85,5 +85,6 @@ export async function askCoachWithClips(
   const body = await res.json()
   if (typeof body?.reply !== 'string') throw new Error('Coach reply was empty')
   const clips = Array.isArray(body.clips) ? body.clips.filter((c: any) => c && c.prefix && c.door) : []
-  return { reply: body.reply, clips }
+  // limited: today's questions are used up; adsLeft: how many more a Free rep can earn by watching an ad
+  return { reply: body.reply, clips, limited: body.limited === true, adsLeft: Number(body.adsLeft) || 0 }
 }
