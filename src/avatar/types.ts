@@ -11,6 +11,8 @@ export interface RepLook {
   pants: string
   shoes: string
   extra: string
+  /** Every extra worn, in the order they went on; the first is always `extra` (several at once if they don't clash) */
+  extras?: string[]
   ride: string
   /** The rep's leaderboard podium message (saved with the look so every phone sees it) */
   shout?: string
