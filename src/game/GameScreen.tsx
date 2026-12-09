@@ -19,7 +19,7 @@ import { askCoachWithClips, isCoachConnected } from '../services/coach.service'
 import { loadVaultDay, loadVaultLines } from './vault'
 import { startListening, stopListening } from './voice'
 import { buildGameBoot, isAceCompany, loadLeaders, loadPlan, VideoIndex, youtubeEmbedUrl } from './boot'
-import { deleteMyAccount, openPlanBilling, openProCheckout } from '../services/plan.service'
+import { deleteMyAccount, openPlanBilling, openProCheckout, throwdown } from '../services/plan.service'
 import { sendRankAlertPushes, takeUnseenRankAlerts } from '../services/rankAlerts.service'
 import { prepareGameFiles } from './files'
 import * as owner from './owner'
@@ -205,7 +205,7 @@ export default function GameScreen() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'background') webRef.current?.injectJavaScript('window.__planBackground && window.__planBackground(); true;')
-      else if (st === 'active') webRef.current?.injectJavaScript('window.__planForeground && window.__planForeground(); true;')
+      else if (st === 'active') webRef.current?.injectJavaScript('window.__planForeground && window.__planForeground(); window.__tdForeground && window.__tdForeground(); true;')
     })
     return () => sub.remove()
   }, [])
@@ -323,6 +323,9 @@ export default function GameScreen() {
           })
           return null
         }
+        // Throwdown Thursday (tools/game/throwdown.js)
+        case 'throwdown':
+          return throwdown(payload)
         case 'goPro':
           await openProCheckout()
           return null

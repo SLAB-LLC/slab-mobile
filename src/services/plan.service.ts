@@ -44,3 +44,6 @@ export const openPlanBilling = () => openLink('/api/solo/portal')
 export const deleteMyAccount = async (): Promise<void> => {
   await post('/api/solo/delete-account', { confirm: 'DELETE' })
 }
+
+/** Throwdown Thursday (slabtech src/app/api/app/throwdown): the page sends an action, the site answers with the state */
+export const throwdown = (payload: unknown): Promise<any> => post('/api/app/throwdown', payload)
