@@ -76,9 +76,10 @@ export interface TenantTheme {
   /**
    * A whole-app look on top of the colors (tools/game/militia.js). 'military': stencil type, camo
    * top and nav bars, XP ranks from Recruit to General, military copy and free camo gear (Militia
-   * Marketing, 2026-11-21). Null keeps SLAB's own.
+   * Marketing, 2026-11-21). 'zak': warm blacks and cream, with an orange neon flicker on the logo
+   * (tools/game/zak.js, Zak Kornfeld, 2026-12-08). Null keeps SLAB's own.
    */
-  skin?: 'military' | null
+  skin?: 'military' | 'zak' | null
   /** Default app style for reps of this company; reps may switch */
   appStyle: AppStyle
 }
@@ -121,6 +122,9 @@ export interface TenantFeatures {
   training?: Record<string, unknown> | null
   /** Rookies pick their summer start date and must pass off the Lab's required units before it (tools/game/summer.js) */
   summerPassOff?: boolean
+  /** "Coming soon" stand-ins wherever content will go (Lab houses, Vault cards, Library rows), for a brand
+   *  set up before any of its content exists (tools/game/zak.js) */
+  placeholders?: boolean
   powerHour: { enabled: boolean; startHour: number; multiplier: number }
   streakTiers: StreakTier[]
   xp: {
