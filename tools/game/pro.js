@@ -66,7 +66,8 @@ lbChips = function(rep){
 
 // ---- Pro gear: the headband and the chain ----
 const PRO_GEAR = [['hat', 'pro_band', 'Pro headband'], ['extra', 'pro_chain', 'Pro chain']];
-PRO_GEAR.forEach(([slot, id, name]) => { if (GEAR[slot]) { GEAR[slot].push({ id, name, xp:0, limited:'pro' }); LIMITED[id] = { season:'pro', slot }; } });
+// (no plan from the server means plans aren't switched on for this rep yet: no Pro pieces in the locker)
+if (!APP || PLAN) PRO_GEAR.forEach(([slot, id, name]) => { if (GEAR[slot]) { GEAR[slot].push({ id, name, xp:0, limited:'pro' }); LIMITED[id] = { season:'pro', slot }; } });
 const PRO_IDS = new Set(PRO_GEAR.map(g => g[1]));
 const proBaseHint = limitedHint;
 limitedHint = function(id){ return LIMITED[id] && LIMITED[id].season === 'pro' ? 'Pro only' : proBaseHint(id); };

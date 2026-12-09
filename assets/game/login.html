@@ -213,8 +213,12 @@ $('bt-login').addEventListener('submit', async (e) => {
 });
 
 // New reps with no company: the free account is made on the website (slabtraining.com/join)
-$('bt-forgot').insertAdjacentHTML('afterend', '<button class="bt-forgot" id="bt-join" type="button">&gt; new here? make a free account</button>');
-$('bt-join').addEventListener('click', () => { haptic('tap'); appCall('join').catch(() => {}); });
+// Hidden until the Free and Pro plans open to everyone (src/game/boot.ts PLANS_LIVE): flip both together
+const JOIN_LIVE = false;
+if (JOIN_LIVE) {
+  $('bt-forgot').insertAdjacentHTML('afterend', '<button class="bt-forgot" id="bt-join" type="button">&gt; new here? make a free account</button>');
+  $('bt-join').addEventListener('click', () => { haptic('tap'); appCall('join').catch(() => {}); });
+}
 
 $('bt-forgot').addEventListener('click', async () => {
   const email = $('bt-email').value.trim();

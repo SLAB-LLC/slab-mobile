@@ -14968,7 +14968,11 @@ if (SM_ON && typeof ownerApp === 'function' && ownerApp()) {
 // app opens it in the browser. 'managePlan' opens the rep's Stripe billing page the same way.
 // The profile also gets "Delete my account" (the App Store requires it wherever people can sign up themselves).
 
-let PLAN = (APP && APP.plan) || null;
+// SLAB admins are always Pro, so to see what a Free rep or a paying Pro rep sees they pick one on their plan
+// card ("Test as"). It only changes what this phone shows; the server still knows them as an admin.
+const planTestMode = () => { if (!(APP && APP.me.superAdmin)) return null; try { const m = localStorage.getItem('slab.planTest'); return m === 'free' || m === 'pro' ? m : null; } catch (e) { return null; } };
+const planWithTest = (p) => { const m = p && planTestMode(); return m === 'free' ? { plan:'free', source:'free', status:null, trial_available:true, test:true } : m === 'pro' ? { plan:'pro', source:'subscription', status:'active', current_period_end:new Date(Date.now() + 30 * 864e5).toISOString(), test:true } : p; };
+let PLAN = planWithTest((APP && APP.plan) || null);
 const planIsPro = () => !PLAN || PLAN.plan === 'pro';
 const planNice = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month:'short', day:'numeric' }); };
 
@@ -14991,10 +14995,22 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .pl-input{ width:100%; margin-top:6px; padding:13px 12px; border-radius:12px; border:1px solid rgba(255,100,80,.45); background:var(--surface-2, #1f1f22); color:var(--text); font:700 16px/1 'Courier Prime', monospace; letter-spacing:.2em; text-align:center; }
   .pl-kill{ width:100%; margin-top:12px; border:0; border-radius:12px; padding:14px 12px; background:#c8402c; color:#fff; font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
   .pl-kill:disabled{ opacity:.4; }
+  .pl-test{ display:flex; align-items:center; gap:6px; margin-top:12px; padding-top:12px; border-top:1px dashed rgba(255,255,255,.16); }
+  .pl-test span{ flex:none; margin-right:4px; font:700 10.5px/1 'Barlow', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--text-dim); }
+  .pl-test button{ flex:1; border:1px solid rgba(255,255,255,.18); border-radius:9px; padding:9px 4px; background:none; color:var(--text); font:600 12.5px/1 'Barlow', sans-serif; cursor:pointer; }
+  .pl-test button.on{ background:#F4711E; border-color:#F4711E; color:#0b0b0d; font-weight:700; }
 </style>`);
 
+function planTestHTML(){
+  if (!(APP && APP.me.superAdmin)) return '';
+  const m = planTestMode() || 'admin';
+  return `<div class="pl-test" role="group" aria-label="Test the app as"><span>Test as</span>${[['admin', 'Admin'], ['free', 'Free rep'], ['pro', 'Pro rep']].map(([k, n]) => `<button type="button" data-plan-test="${k}" aria-pressed="${m === k}"${m === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>`;
+}
 function planCardHTML(){
   if (!APP || !PLAN) return '';
+  return planCardInner().replace(/<\/div>$/, planTestHTML() + '</div>');
+}
+function planCardInner(){
   if (PLAN.source === 'company' || PLAN.source === 'admin') {
     return `<div class="me-card pl-card"><div class="pl-top"><span class="pl-badge pro">PRO</span><span class="pl-name">${PLAN.source === 'admin' ? 'SLAB admin' : 'Through ' + esc(APP.me.companyName || 'your company')}</span></div>
       <p class="pl-sub" style="margin:0">Your company's plan gives you everything in Pro.</p></div>`;
@@ -15019,7 +15035,7 @@ function planRefresh(){
   return appCall('plan').then(p => {
     if (!p) return;
     const was = PLAN.plan;
-    PLAN = p; APP.plan = p;
+    APP.plan = p; PLAN = planWithTest(p);
     if (was !== 'pro' && p.plan === 'pro') { haptic('success'); showToast('You have Pro', 'ph-crown-simple'); }
     if ($('phone').classList.contains('me-open')) renderProfile(true);
   }).catch(() => {});
@@ -15112,6 +15128,15 @@ if (APP) {
   renderProfile = function(keep){
     planBaseRenderProfile(keep);
     const go = $('pl-go'); if (go) go.onclick = () => { haptic('tap'); openGoPro(); };
+    document.querySelectorAll('[data-plan-test]').forEach(b => b.onclick = () => {
+      haptic('tap');
+      try { if (b.dataset.planTest === 'admin') localStorage.removeItem('slab.planTest'); else localStorage.setItem('slab.planTest', b.dataset.planTest); } catch (e) {}
+      PLAN = planWithTest(APP.plan);
+      renderProfile(true);
+      if ($('leaderboard') && $('leaderboard').children.length) renderLeaderboard();
+      if (typeof vxRenderDays === 'function' && $('vx-days')) vxRenderDays();
+      showToast(b.dataset.planTest === 'admin' ? 'Back to your admin view' : `Showing the app as a ${b.dataset.planTest === 'free' ? 'Free' : 'Pro'} rep`, 'ph-crown-simple');
+    });
     const manage = $('pl-manage'); if (manage) manage.onclick = () => {
       haptic('tap'); manage.disabled = true;
       appCall('managePlan').then(() => { planWatch(); }).catch(e => showToast((e && e.message) || 'Couldn’t open billing', 'ph-warning')).then(() => { manage.disabled = false; });
@@ -15194,7 +15219,8 @@ lbChips = function(rep){
 
 // ---- Pro gear: the headband and the chain ----
 const PRO_GEAR = [['hat', 'pro_band', 'Pro headband'], ['extra', 'pro_chain', 'Pro chain']];
-PRO_GEAR.forEach(([slot, id, name]) => { if (GEAR[slot]) { GEAR[slot].push({ id, name, xp:0, limited:'pro' }); LIMITED[id] = { season:'pro', slot }; } });
+// (no plan from the server means plans aren't switched on for this rep yet: no Pro pieces in the locker)
+if (!APP || PLAN) PRO_GEAR.forEach(([slot, id, name]) => { if (GEAR[slot]) { GEAR[slot].push({ id, name, xp:0, limited:'pro' }); LIMITED[id] = { season:'pro', slot }; } });
 const PRO_IDS = new Set(PRO_GEAR.map(g => g[1]));
 const proBaseHint = limitedHint;
 limitedHint = function(id){ return LIMITED[id] && LIMITED[id].season === 'pro' ? 'Pro only' : proBaseHint(id); };
@@ -15834,7 +15860,7 @@ function tdPrompt(){
   if (l && l.result && tdSeen('result') !== l.id) openArena(l);
 }
 
-if (APP) {
+if (APP && APP.features.throwdown) {
   // XP the rep earns lands as a punch right away, without waiting for the next check
   setTimeout(tdLoad, 2500);
   setInterval(() => { if (TD && (TD.thursday || TD.current)) tdLoad(); }, 120000);

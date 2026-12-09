@@ -352,7 +352,7 @@ function tdPrompt(){
   if (l && l.result && tdSeen('result') !== l.id) openArena(l);
 }
 
-if (APP) {
+if (APP && APP.features.throwdown) {
   // XP the rep earns lands as a punch right away, without waiting for the next check
   setTimeout(tdLoad, 2500);
   setInterval(() => { if (TD && (TD.thursday || TD.current)) tdLoad(); }, 120000);

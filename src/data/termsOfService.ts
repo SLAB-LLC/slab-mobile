@@ -1,4 +1,6 @@
-export const TOS_VERSION = '2026-12-08'
+// Set this to the launch date when the Free and Pro plans open (src/game/boot.ts PLANS_LIVE), so everyone
+// re-accepts the terms with section 14 (paid plans, cancelling, refunds). Until then nobody is asked again.
+export const TOS_VERSION = '2026-04-22'
 export const TOS_LAST_UPDATED = 'December 8, 2026'
 
 export interface TosSection {

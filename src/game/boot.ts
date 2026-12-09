@@ -20,6 +20,13 @@ export interface GamePlan {
   trial_available?: boolean
 }
 
+/**
+ * The Free and Pro plans, ads and Throwdown Thursday are in the app but not open to reps yet.
+ * While this is false only SLAB admins see them (and can test as a Free or Pro rep from their plan card);
+ * every other rep's app is unchanged. Flip to true (with JOIN_LIVE in tools/game/login.js) to launch.
+ */
+const PLANS_LIVE = false
+
 /** A house ad or sponsor spot for Free reps (slabtech sql/pro-perks-and-ads-migration.sql, managed at /ads) */
 export interface GameAd {
   id: string
@@ -34,8 +41,8 @@ export interface GameAd {
 }
 
 /** The ads running today; empty for Pro reps, and until the table exists */
-export async function loadAds(plan: GamePlan | null): Promise<GameAd[]> {
-  if (!plan || plan.plan !== 'free') return []
+export async function loadAds(plan: GamePlan | null, always = false): Promise<GameAd[]> {
+  if (!always && (!plan || plan.plan !== 'free')) return []
   const { data, error } = await supabase.from('house_ads').select('id, sponsor, title, body, cta_label, url, image_url, weight, starts_on, ends_on').eq('active', true).limit(40)
   if (error) return []
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' })
@@ -133,7 +140,7 @@ export interface GameBoot {
   /** Ads for Free reps; empty for everyone else */
   ads: GameAd[]
   /** library: false keeps the Library tab locked while the company's library is being filled */
-  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean }
+  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean; throwdown: boolean }
   brand: {
     cobrand: string
     accent: string
@@ -538,8 +545,9 @@ export async function buildGameBoot(args: {
         goldenDoors,
         seasonStart: typeof profile?.season_start_date === 'string' ? profile.season_start_date.slice(0, 10) : null,
       },
-      plan,
-      ads: await loadAds(plan).catch(() => []),
+      plan: PLANS_LIVE || profile?.role === 'super_admin' ? plan : null,
+      // admins get the ads too, so they can see them when they test as a Free rep
+      ads: PLANS_LIVE || profile?.role === 'super_admin' ? await loadAds(plan, profile?.role === 'super_admin').catch(() => []) : [],
       features: {
         // Solo reps have no lessons to earn XP from, so their Vault is open from the start
         vaultUnlockXp: solo ? 0 : features.vaultUnlockXp,
@@ -547,6 +555,7 @@ export async function buildGameBoot(args: {
         // Ace runs the monthly prize even if its config row predates the switch
         monthlyPrize: features.monthlyPrize || ace,
         companyLessons: !!features.companyLessons,
+        throwdown: PLANS_LIVE || profile?.role === 'super_admin',
         // Solo reps' Library is locked by the solo rules instead
         library: features.library !== false,
         aceLibrary: !!features.aceLibrary,
