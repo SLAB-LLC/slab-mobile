@@ -140,7 +140,7 @@ export interface GameBoot {
   /** Ads for Free reps; empty for everyone else */
   ads: GameAd[]
   /** library: false keeps the Library tab locked while the company's library is being filled */
-  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean; throwdown: boolean }
+  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean; throwdown: boolean; placeholders: boolean }
   brand: {
     cobrand: string
     accent: string
@@ -563,6 +563,8 @@ export async function buildGameBoot(args: {
         extraGear: Array.isArray(features.extraGear) ? features.extraGear.filter((r) => typeof r === 'string') : [],
         // Rookies pick the day they head out for the summer and must pass off the Lab before it (tools/game/summer.js)
         summerPassOff: !solo && !!features.summerPassOff,
+        // "Coming soon" stand-ins for a brand with no content yet (tools/game/zak.js)
+        placeholders: !solo && !ace && !!features.placeholders,
       },
       brand: {
         cobrand: theme.cobrand || theme.brandName,
