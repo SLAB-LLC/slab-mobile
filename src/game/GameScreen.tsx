@@ -323,6 +323,25 @@ export default function GameScreen() {
           })
           return null
         }
+        // Ads for Free reps and the perks Pro hands out (tools/game/ads.js)
+        case 'adSeen':
+          supabase.rpc('ad_seen', { p_id: String(payload?.id ?? ''), p_click: payload?.click === true }).then(() => {}, () => {})
+          return null
+        case 'adOpen': {
+          const url = String(payload?.url ?? '')
+          if (/^https:\/\//i.test(url)) await Linking.openURL(url)
+          return null
+        }
+        case 'adReward': {
+          const { data, error } = await supabase.rpc('ad_reward_claim', { p_kind: String(payload?.kind ?? '') })
+          if (error) throw new Error(error.message)
+          return data
+        }
+        case 'proPerks': {
+          const { data, error } = await supabase.rpc('pro_perks_claim')
+          if (error) return []
+          return data ?? []
+        }
         // Throwdown Thursday (tools/game/throwdown.js)
         case 'throwdown':
           return throwdown(payload)

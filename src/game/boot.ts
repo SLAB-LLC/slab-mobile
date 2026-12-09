@@ -20,6 +20,39 @@ export interface GamePlan {
   trial_available?: boolean
 }
 
+/** A house ad or sponsor spot for Free reps (slabtech sql/pro-perks-and-ads-migration.sql, managed at /ads) */
+export interface GameAd {
+  id: string
+  sponsor: string | null
+  title: string
+  body: string
+  cta: string
+  /** an https link, 'pro' for the Go Pro sheet, or null for no button */
+  url: string | null
+  image: string | null
+  weight: number
+}
+
+/** The ads running today; empty for Pro reps, and until the table exists */
+export async function loadAds(plan: GamePlan | null): Promise<GameAd[]> {
+  if (!plan || plan.plan !== 'free') return []
+  const { data, error } = await supabase.from('house_ads').select('id, sponsor, title, body, cta_label, url, image_url, weight, starts_on, ends_on').eq('active', true).limit(40)
+  if (error) return []
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' })
+  return ((data ?? []) as any[])
+    .filter((a) => (!a.starts_on || a.starts_on <= today) && (!a.ends_on || a.ends_on >= today))
+    .map((a) => ({
+      id: a.id,
+      sponsor: a.sponsor ?? null,
+      title: a.title,
+      body: a.body ?? '',
+      cta: a.cta_label || 'Learn more',
+      url: a.url === 'pro' || /^https:\/\//i.test(a.url ?? '') ? a.url : null,
+      image: /^https:\/\//i.test(a.image_url ?? '') ? a.image_url : null,
+      weight: a.weight ?? 1,
+    }))
+}
+
 export async function loadPlan(): Promise<GamePlan | null> {
   const { data, error } = await supabase.rpc('my_plan')
   if (error || !data || (data.plan !== 'pro' && data.plan !== 'free')) return null
@@ -97,6 +130,8 @@ export interface GameBoot {
   }
   /** Free or Pro (tools/game/plan.js); null when the database has no my_plan() yet, which shows nothing */
   plan: GamePlan | null
+  /** Ads for Free reps; empty for everyone else */
+  ads: GameAd[]
   /** library: false keeps the Library tab locked while the company's library is being filled */
   features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean }
   brand: {
@@ -504,6 +539,7 @@ export async function buildGameBoot(args: {
         seasonStart: typeof profile?.season_start_date === 'string' ? profile.season_start_date.slice(0, 10) : null,
       },
       plan,
+      ads: await loadAds(plan).catch(() => []),
       features: {
         // Solo reps have no lessons to earn XP from, so their Vault is open from the start
         vaultUnlockXp: solo ? 0 : features.vaultUnlockXp,
