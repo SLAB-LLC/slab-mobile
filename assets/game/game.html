@@ -16095,7 +16095,7 @@ appSafe('zak gear', () => {
         for (let y = t; y <= t + 16; y++) for (let x = 26; x <= 31; x++) if (inb(x, y)) g[y][x] = null;
         for (let y = t; y <= t + 16; y++) if (inb(26, y) && g[y][25] && g[y][25] !== OUTLINE) g[y][26] = OUTLINE;
         const P = (x, y, c) => { if (inb(x, y)) { g[y][x] = c; added.push([x, y]); } };
-        const long = ((TOPS[look.top] || {}).sleeve || 'short') === 'long', arm = sleeveC || '#444', fore = long ? arm : (skinC || '#a86a48');
+        const long = ((TOPS[look.top] || {}).sleeve || 'short') === 'long', arm = sleeveC || '#444', fore = long ? arm : (skinC || '#a86a48');
         const dim = (c, k) => { const [r, gg, b] = rgb(c); return hex(r * (1 - k), gg * (1 - k), b * (1 - k)); };
         for (let y = t + 1; y <= t + 5; y++) for (let x = 26; x <= 28; x++) P(x, y, y <= t + 2 || long ? arm : fore);
         const my = 18;                                   // the mouth row, front view
@@ -16180,11 +16180,12 @@ if (APP && APP.features && APP.features.placeholders) appSafe('placeholders', ()
     };
   }
 
-  // ---- the Vault: the coach's own card (his alone, no other reps), a first day and reels to come ----
+  // ---- the Vault: the coach's own card (his alone, no other reps), a first day and reels to come. The card shows his
+  // portrait from the coach sheet (Alston 2026-12-09) and his two Golden Door wins ----
   if (typeof vxRenderDays === 'function') {
     const ZAK_LOOK = { skin:3, eyes:0, eyeStyle:'dot', hair:'curly', hairColor:0, face:'stubble', top:'zkpaisley', hat:'zkcap', pants:'zkgrey', shoes:'sneaker', extra:'zkpearls', ride:'none' };
     const cards = [
-      { name:full, tag:'Coming soon', sub:'Days on the way', look:ZAK_LOOK },
+      { name:full, tag:'2x Golden Door Winner', sub:'Days on the way', look:ZAK_LOOK, av:'marshall' },
     ];
     // his face on the card: the coach in his own gear
     const face = (cv, look) => {
@@ -16198,7 +16199,7 @@ if (APP && APP.features && APP.features.placeholders) appSafe('placeholders', ()
     vxRenderDays = function(){
       const el = $('vx-days'); if (!el) return;
       el.innerHTML = `<div class="vx-best"><span>Listen to the Best<i class="vx-ar l" aria-hidden="true"></i><i class="vx-ar r" aria-hidden="true"></i></span></div>
-        <div class="vx-reps">${cards.map((c, i) => `<button class="vx-rc zk-ph" data-ph="card"><span class="vx-fwrap"><canvas class="zk-face" data-i="${i}" width="92" height="84" aria-hidden="true"></canvas></span><b>${vxEsc(c.name)}</b><em>${c.tag}</em><small>${c.sub}</small></button>`).join('')}</div>
+        <div class="vx-reps">${cards.map((c, i) => `<button class="vx-rc zk-ph" data-ph="card"><span class="vx-fwrap">${c.av ? `<canvas class="vx-face rise" data-av="${c.av}" width="92" height="84" aria-hidden="true"></canvas>` : `<canvas class="zk-face" data-i="${i}" width="92" height="84" aria-hidden="true"></canvas>`}</span><b>${vxEsc(c.name)}</b><em>${c.tag}</em><small>${c.sub}</small></button>`).join('')}</div>
         <div class="vx-h"><span>CONTINUE LISTENING</span><span></span></div>
         <button class="vx-cont zk-ph" data-ph="day"><span><b>${vxEsc(own)} first day drops soon</b><small>Full days at the door, redacted. Plug in and drive.</small></span><span class="vx-pb">${VX_I.play}</span></button>
         <div class="vx-h"><span>TRENDING IN REELS</span><span>Coming soon</span></div>
@@ -16207,6 +16208,7 @@ if (APP && APP.features && APP.features.placeholders) appSafe('placeholders', ()
         <div class="vx-box"><div class="vx-empty"><span class="tv"></span><span>Save a reel and it lands here.</span></div></div>`;
       el.querySelectorAll('.vx-th canvas').forEach(cv => vxThumb(cv, cv.dataset.k, +cv.dataset.s));
       el.querySelectorAll('canvas.zk-face').forEach(cv => face(cv, cards[+cv.dataset.i].look));
+      if (typeof vxFaces === 'function') vxFaces(el);   // his portrait from the coach sheet, blinking like the other reps' faces
       el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => {
         const k = b.dataset.ph;
         soon(k === 'reel' ? 'reels' : 'recorded days', k === 'reel' ? 'ph-film-strip' : 'ph-headphones');
@@ -16263,20 +16265,58 @@ if (APP && APP.features && APP.features.placeholders) appSafe('placeholders', ()
 if (ZAK && typeof renderStreet === 'function') appSafe('florida street', () => {
   if (typeof activeSeasons === 'function') activeSeasons = function(){ return []; };
   const BULBS = ['#ff3b3b', '#3bd16f', '#ffd34a', '#4aa8ff', '#fff1d6'];
-  const MANOR = ISO_STYLES.manor, ESTATE = ISO_STYLES.estate;
+  // Mediterranean mansions: stucco in cream and peach, terracotta barrel-tile roofs, arched windows,
+  // wrought-iron balconies, columns at the door. Big enough that they run off the side of the screen.
+  const arches = (n, z0, z1, from, step, w, rail) => { const out = []; for (let s = from; s + w <= n - 6; s += step) out.push({ k:'win', s0:s, s1:s + w, z0, z1, cols:2, arch:true, rail }); return out; };
+  const medStyle = (o) => ({ roof:'hip', tex:'stucco', roofTex:'barrel', doorStyle:'panel', big:true, columns:true, ...o });
   Object.assign(ISO_STYLES, {
-    flMed:{ H:44, roof:'hip', Hr:22, wall:'#f0e2c8', tex:'stucco', roofC:'#b4603c', roofTex:'shingle', trim:'#fbf4e6', door:'#5e3a22', doorStyle:'panel', shutters:'#2f5f63',
-      front:(n) => [{ k:'win', s0:n - 26, s1:n - 8, z0:12, z1:32, cols:2, rows:2, sh:true }], side:(n) => [{ k:'win', s0:10, s1:n - 10, z0:14, z1:30, cols:2 }] },
-    flModern:{ H:46, roof:'flat', Hr:0, wall:'#ebe5da', tex:'stucco', roofC:'#cdc3b2', roofTex:'gravel', trim:GOLD, door:'#4a3222', doorStyle:'bar', accent:'#8a6a4a',
-      front:(n) => [{ k:'win', s0:n - 30, s1:n - 4, z0:8, z1:40, cols:2 }, { k:'slats', s0:6, s1:30, z0:0, z1:46 }], side:(n) => [{ k:'win', s0:6, s1:n - 6, z0:24, z1:38, cols:3 }] },
-    flSpan:{ H:40, roof:'gable', ridge:'perp', Hr:24, wall:'#f2d4b4', tex:'stucco', roofC:'#a9502f', roofTex:'shingle', trim:'#fff6e8', door:'#2e5560', doorStyle:'glass', base:'#d9b894',
-      front:(n) => [{ k:'win', s0:n - 24, s1:n - 6, z0:12, z1:32, cols:3 }, { k:'win', s0:Math.round(n / 2) - 5, s1:Math.round(n / 2) + 5, z0:46, z1:56, cols:3, gable:true }],
-      side:(n) => [{ k:'win', s0:8, s1:22, z0:12, z1:32, cols:2 }, { k:'win', s0:n - 22, s1:n - 8, z0:12, z1:32, cols:2 }] },
-    flVilla:{ ...MANOR, wall:'#f3e6cf', tex:'stucco', roofC:'#b05a36', trim:'#fffaf0', door:'#5a3a22', shutters:'#2f5f63' },
-    flGlass:{ ...ESTATE, wall:'#efe8dc', roofC:'#d2c8b6', door:'#5a3a22' },
+    medA:medStyle({ H:70, Hr:24, A:124, D:84, wall:'#f1dcc0', roofC:'#b8582f', trim:'#fff4e2', door:'#5a3520', base:'#d2b58e',
+      front:(n) => [...arches(n, 8, 30, 40, 22, 12), ...arches(n, 42, 62, 40, 22, 12, true), { k:'win', s0:14, s1:26, z0:44, z1:64, cols:2, arch:true, rail:true }],
+      side:(n) => [...arches(n, 8, 30, 10, 24, 12), ...arches(n, 42, 62, 10, 24, 12)] }),
+    medB:medStyle({ H:64, Hr:22, A:116, D:80, wall:'#f0c9a4', roofC:'#a84a2a', trim:'#fff1dc', door:'#3e2a1c', base:'#caa27c',
+      front:(n) => [...arches(n, 8, 28, 38, 26, 16), ...arches(n, 38, 56, 38, 26, 16, true), { k:'win', s0:14, s1:26, z0:40, z1:58, cols:2, arch:true }],
+      side:(n) => [...arches(n, 8, 28, 12, 26, 14), ...arches(n, 38, 56, 12, 26, 14)] }),
+    medC:medStyle({ H:68, Hr:20, A:128, D:86, wall:'#f6ead6', roofC:'#bf6436', trim:'#ffffff', door:'#2f4f52', base:'#d8c3a2',
+      front:(n) => [...arches(n, 8, 30, 38, 20, 10), ...arches(n, 42, 60, 38, 20, 10, true), { k:'win', s0:13, s1:27, z0:42, z1:62, cols:3, arch:true, rail:true }],
+      side:(n) => [...arches(n, 8, 30, 10, 22, 10), ...arches(n, 42, 60, 10, 22, 10)] }),
+    medVilla:medStyle({ H:88, Hr:30, A:156, D:106, wall:'#f3e2c6', roofC:'#b05a36', trim:'#fffaf0', door:'#5a3a22', base:'#d0b28a',
+      front:(n) => [...arches(n, 8, 34, 42, 24, 14), ...arches(n, 50, 78, 42, 24, 14, true), { k:'win', s0:13, s1:27, z0:52, z1:80, cols:2, arch:true, rail:true }],
+      side:(n) => [...arches(n, 8, 34, 10, 26, 14), ...arches(n, 50, 78, 10, 26, 14, true)] }),
+    medGrand:medStyle({ H:92, Hr:34, A:160, D:108, wall:'#efcfae', roofC:'#a9502f', trim:'#fff6e8', door:'#3a2a1e', base:'#c8a07a',
+      front:(n) => [...arches(n, 8, 36, 40, 22, 12), ...arches(n, 52, 82, 40, 22, 12, true), { k:'win', s0:13, s1:27, z0:54, z1:84, cols:2, arch:true, rail:true }],
+      side:(n) => [...arches(n, 8, 36, 10, 24, 12), ...arches(n, 52, 82, 10, 24, 12)] }),
   });
-  HOUSE_SEQ.splice(0, HOUSE_SEQ.length, 'flMed', 'flModern', 'flSpan');
-  BOSS_SEQ.splice(0, BOSS_SEQ.length, 'flVilla', 'flGlass');
+  HOUSE_SEQ.splice(0, HOUSE_SEQ.length, 'medA', 'medB', 'medC');
+  BOSS_SEQ.splice(0, BOSS_SEQ.length, 'medVilla', 'medGrand');
+  // their own footprint (A along the front, D deep), in place of the street's two fixed sizes
+  const baseGeom = isoGeom;
+  isoGeom = function(style, front, big){
+    const sp = ISO_STYLES[style]; if (!sp || !sp.A) return baseGeom.apply(this, arguments);
+    const A = sp.A, D = sp.D, U = front === 'L' ? A : D, V = front === 'L' ? D : A;
+    const top = sp.H + (sp.Hr || 0) + 12, pad = 6;
+    const W = U + V + 2 * pad + 1, Hh = Math.ceil((U + V) / 2) + top + 2 * pad, ox = V + pad, oy = top + pad;
+    const sm = ISO_DOOR.s0 + ISO_DOOR.w / 2;
+    const door = front === 'L' ? { x:sm - V + ox, y:Math.floor((sm + V) / 2) + oy } : { x:U - sm + ox, y:Math.floor((U + sm) / 2) + oy };
+    return { style, front, big, A, D, U, V, W, H:Hh, ox, oy, door };
+  };
+  // teach the house painter arches, barrel tiles and balcony rails (its source, patched; if it ever changes shape, skip)
+  try {
+    let src = paintIsoHouse.toString();
+    const archFn = 'const archOut = (o, s, z, p) => { if (!o.arch) return false; const r = (o.s1 - o.s0) / 2, cs = (o.s0 + o.s1) / 2, zc = o.z1 - r; return z > zc && (s - cs) * (s - cs) + (z - zc) * (z - zc) > (r + p) * (r + p); };\n';
+    const reps = [
+      ['const opening = (f, o) => {', archFn + '  const opening = (f, o) => {'],
+      ['fill(fc, o.s0 - 1, o.s1 + 1, o.z0 - 1, o.z1 + 1, () => frame);', 'fill(fc, o.s0 - 1, o.s1 + 1, o.z0 - 1, o.z1 + 1, (s, z) => archOut(o, s, z, 1.2) ? tone(shadow(wallTex(s, z, sp.wall), sh)) : frame);'],
+      ['fill(fc, o.s0, o.s1, o.z0, o.z1, (s, z) => {\n', 'fill(fc, o.s0, o.s1, o.z0, o.z1, (s, z) => {\n      if (archOut(o, s, z, 0.2)) return archOut(o, s, z, 1.2) ? tone(shadow(wallTex(s, z, sp.wall), sh)) : frame;\n'],
+      ['fill(fc, o.s0 - 1, o.s1 + 1, o.z0 - 2, o.z0 - 1, () => tone(shadow(GOLD_LO, sh)));',
+       'fill(fc, o.s0 - 1, o.s1 + 1, o.z0 - 2, o.z0 - 1, () => tone(shadow(o.arch ? sp.trim : GOLD_LO, sh)));\n    if (o.rail) for (let s = o.s0 - 3; s <= o.s1 + 3; s++) for (let z = o.z0 - 8; z <= o.z0 - 2; z++) if (z === o.z0 - 2 || z === o.z0 - 8 || s % 2 === 0) { const [x, y] = fc.map(s, z); put(x + (fc.shade ? 1 : -1), y + 1, tone(shadow(\'#2a2420\', sh))); }'],
+      ["else if (sp.roofTex === 'gravel')",
+       "else if (sp.roofTex === 'barrel') { const a = p === '+v' || p === '-v' ? u : v, m = Math.floor(a * 1.4) % 3; if (m === 0) c = shadow(c, 0.32); else if (m === 2) c = light(c, 0.16); if (Math.floor(z * 1.5) % 6 === 0) c = shadow(c, 0.2); }\n    else if (sp.roofTex === 'gravel')"],
+    ];
+    if (reps.every(([a]) => src.split(a).length === 2)) {
+      reps.forEach(([a, b]) => { src = src.replace(a, () => b); });
+      paintIsoHouse = new Function('return ' + src)();
+    } else console.warn('[zak] house painter changed shape: plain windows');
+  } catch (e) { console.warn('[zak] house patch', e); }
   STREET_NAMES.splice(0, STREET_NAMES.length, 'Royal Palm Way', 'Coral Ln', 'Bayshore Dr', 'Flamingo Ct', 'Ocean Blvd', 'Sea Grape Rd');
 
   // the houses in the last light: a touch warmer, the shadows a touch violet
@@ -16330,43 +16370,98 @@ if (ZAK && typeof renderStreet === 'function') appSafe('florida street', () => {
     g.putImageData(im, 0, 0);
   };
 
-  // palms: a tall royal palm and a leaning coconut palm, lights spiraling up the trunk
+  // palms: a tall royal palm and a leaning coconut palm, lights spiraling up the trunk. The neighborhood's are big
+  // (56x128); the ones along the far promenade (data-small) stay 32x72
+  const PALM = { W:56, H:128, fx:28, fy:125 }, PALM_SM = { W:32, H:72, fx:16, fy:70 };
+  window.ZK_PALM = PALM;
   let tick = 0;
   paintTree = function(canvas, kind, t){
-    const W = PALM_W, H = PALM_H, k = kind ? 1 : 0, ph = t == null ? tick : t;
+    const small = canvas.dataset.small === '1', P = small ? PALM_SM : PALM, sc = small ? 1 : 1.75;
+    const W = P.W, H = P.H, k = kind ? 1 : 0, ph = t == null ? tick : t, foot = P.fy, c0 = P.fx;
     canvas.dataset.kind = k;
-    const bend = (y) => k ? Math.round(Math.sin((70 - y) / 34) * 6) : 0;
-    const crownY = k ? 16 : 12, cx = 16 + bend(crownY);
+    const bend = (y) => k ? Math.round(Math.sin((foot - y) / (34 * sc)) * 6 * sc) : 0;
+    const crownY = Math.round((k ? 16 : 12) * sc), cx = c0 + bend(crownY), sp = small ? 4 : 6;
     const bulbs = [];
     const g = pixelCanvas(canvas, W, H, (put) => {
-      // trunk
-      for (let y = crownY + 2; y < 70; y++) { const x0 = 14 + bend(y), w = k ? 3 : (y > 60 ? 4 : 3);
-        for (let x = x0; x < x0 + w; x++) put(x, y, k ? ((y % 3) ? '#7a6656' : '#5c4c40') : (x === x0 ? '#8e8478' : x === x0 + w - 1 ? '#5e564e' : '#a2978a'));
-        if (y > crownY + 6 && (y - crownY) % 4 === 0) bulbs.push([y % 8 === 0 ? x0 - 1 : x0 + w, y]); }
-      if (!k) for (let y = crownY - 1; y < crownY + 8; y++) for (let x = 14; x < 18; x++) put(x, y, x < 16 ? '#4f7a3c' : '#3a5e2e');   // the green crownshaft
-      // fronds, arching out and drooping, lit warm on top by the last of the sun
-      const fr = k ? [[-1, -0.25], [1, -0.25], [-1, 0.35], [1, 0.35], [-0.4, -1], [0.5, -0.9]] : [[-1, -0.35], [1, -0.35], [-1, 0.25], [1, 0.25], [0, -1], [-0.6, -0.8], [0.6, -0.8]];
-      fr.forEach(([dx, dy], n) => { const len = k ? 14 : 13;
-        for (let s = 0; s < len; s++) { const x = cx + Math.round(dx * s), y = crownY + Math.round(dy * s + s * s * 0.07);
+      // trunk: bark, not a pole. Warm grey-tan for the royal palm, ringed brown for the coconut; lit on the left,
+      // dark on the right, leaf-scar rings up its length (offset row to row on the coconut so they read as a
+      // crosshatch), a flared foot and a slight taper toward the crown, and a little grain in every pixel.
+      const BARK = k ? ['#a8865f', '#8a6a4b', '#6b5039', '#4a3626'] : ['#c9b291', '#aa9373', '#86705a', '#5f4f40'];
+      const grain = (x, y) => ((x * 73 + y * 151) ^ (y * 31)) % 7;
+      for (let y = crownY + 2; y < foot; y++) {
+        const up = (foot - y) / (foot - crownY);                  // 0 at the foot, 1 at the crown
+        let tw = small ? (k ? 3 : 3) : (k ? 4 + (up < 0.55 ? 1 : 0) : 5 + (up > 0.35 && up < 0.7 ? 1 : 0));
+        if (!small && y > foot - 7) tw += Math.round((y - (foot - 7)) / 2.5);   // the flared foot
+        else if (small && y > foot - 4) tw += 1;
+        const x0 = (small ? c0 - 2 : c0 - Math.floor(tw / 2)) + bend(y);
+        const ringStep = small ? 3 : (k ? 4 : 3), ring = (y - crownY) % ringStep === 0;
+        for (let x = x0; x < x0 + tw; x++) {
+          const t = tw > 1 ? (x - x0) / (tw - 1) : 0.5;
+          let i = t < 0.22 ? 0 : t < 0.6 ? 1 : t < 0.88 ? 2 : 3;
+          if (ring) { const notch = k ? ((x + Math.floor((y - crownY) / ringStep)) % 2 === 0) : (x !== x0); if (notch) i = Math.min(3, i + 1); }
+          else if (grain(x, y) === 0) i = Math.min(3, i + 1);
+          else if (grain(x, y) === 3 && i > 0) i -= 1;
+          put(x, y, BARK[i]);
+        }
+        if (y > crownY + 6 && (y - crownY) % sp === 0) bulbs.push([(y / sp) % 2 < 1 ? x0 - 1 : x0 + tw, y]);
+      }
+      // the old frond boots under a coconut palm's crown
+      if (k && !small) for (let y = crownY + 2; y < crownY + 7; y++) { const x0 = c0 - 3 + bend(y); for (let x = x0; x < x0 + 6; x++) if ((x + y) % 2) put(x, y, (x + y) % 4 === 1 ? '#7a5a36' : '#5a4026'); }
+      // the green crownshaft of the royal palm
+      if (!k) { const h = small ? 9 : 16, w = small ? 4 : 6, x0 = cx - w / 2;
+        for (let y = crownY - 1; y < crownY + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, x < x0 + w / 2 ? '#4f7a3c' : '#3a5e2e'); }
+      // fronds, arching out and drooping, lit warm on top by the last of the sun; the big ones have leaflets hanging
+      const fr = small
+        ? (k ? [[-1, -0.25], [1, -0.25], [-1, 0.35], [1, 0.35], [-0.4, -1], [0.5, -0.9]] : [[-1, -0.35], [1, -0.35], [-1, 0.25], [1, 0.25], [0, -1], [-0.6, -0.8], [0.6, -0.8]])
+        : (k ? [[-1, -0.55], [1, -0.55], [-1, -0.05], [1, -0.05], [-0.5, -1], [0.55, -0.95], [-0.85, 0.35], [0.85, 0.35], [0, -1]]
+             : [[-1, -0.6], [1, -0.6], [-1, -0.1], [1, -0.1], [0, -1], [-0.6, -1], [0.6, -1], [-0.8, 0.3], [0.8, 0.3]]);
+      const len = small ? (k ? 14 : 13) : (k ? 25 : 24), droop = small ? 0.07 : 0.046;
+      fr.forEach(([dx, dy]) => {
+        for (let s = 0; s < len; s++) {
+          const x = cx + Math.round(dx * s), y = crownY + Math.round(dy * s + s * s * droop);
           put(x, y, s < 3 ? '#3f6a36' : '#2f5a30'); put(x, y + 1, '#244a28');
-          if (dy < 0 || s > 4) put(x, y - 1, s % 3 === 0 ? '#9a8a4a' : '#3f6a36'); } });
-      if (k) [[cx - 1, crownY + 2], [cx + 1, crownY + 3], [cx, crownY + 3]].forEach(([x, y]) => put(x, y, '#5a3e22'));   // coconuts
+          if (dy < 0 || s > 4) put(x, y - 1, s % 3 === 0 ? '#9a8a4a' : '#3f6a36');
+          if (!small && s > 2 && s < len - 2) { put(x, y + 2, s % 2 ? '#2a5029' : '#244a28'); if (s % 2 === 0) { put(x, y - 2, '#3f6a36'); put(x, y + 3, '#1f4224'); } }
+        }
+      });
+      if (k) (small ? [[-1, 2], [1, 3], [0, 3]] : [[-2, 3], [0, 4], [2, 3], [-1, 5], [1, 5]]).forEach(([dx, dy]) => { put(cx + dx, crownY + dy, '#5a3e22'); if (!small) put(cx + dx, crownY + dy + 1, '#3e2a16'); });
     });
     // the lights: each bulb with a soft halo, a few dimmed at a time so the strand twinkles
+    const b = small ? 1 : 2;
     bulbs.forEach(([x, y], n) => { const col = BULBS[(n + k * 2) % BULBS.length], on = ((n * 7 + ph) % 5) !== 0;
-      g.globalAlpha = on ? 0.4 : 0.15; g.fillStyle = col; g.fillRect(x - 1, y - 1, 3, 3); g.globalAlpha = on ? 1 : 0.45; g.fillRect(x, y, 1, 1); g.globalAlpha = 1; });
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(10, 70, 12, 1); g.fillRect(12, 71, 8, 1);
+      g.globalAlpha = on ? 0.4 : 0.15; g.fillStyle = col; g.fillRect(x - 1, y - 1, b + 2, b + 2); g.globalAlpha = on ? 1 : 0.45; g.fillRect(x, y, b, b); g.globalAlpha = 1; });
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    if (small) { g.fillRect(10, 70, 12, 1); g.fillRect(12, 71, 8, 1); }
+    else { g.fillRect(c0 - 12, foot, 24, 1); g.fillRect(c0 - 9, foot + 1, 18, 1); g.fillRect(c0 - 5, foot + 2, 10, 1); }
   };
-  // the street places trees as 28x46 with their foot at (14, 44): stand the taller palms on the same spot
-  const PALM_W = 32, PALM_H = 72;
+  // the street places trees as 28x46 with their foot at (14, 44): stand the big palms on the same spot,
+  // then line every walk with an avenue of them, just outside its hedges
   const baseRender = renderStreet;
   renderStreet = function(){
     baseRender.apply(this, arguments);
-    const S = street.S;
-    document.querySelectorAll('#path-wrap canvas.st-tree').forEach(c => {
-      const fx = parseFloat(c.style.left) + 14 * S, fy = parseFloat(c.style.top) + 44 * S;
-      Object.assign(c.style, { left:Math.round(fx - 16 * S) + 'px', top:Math.round(fy - 70 * S) + 'px', width:Math.round(PALM_W * S) + 'px', height:Math.round(PALM_H * S) + 'px' });
+    const S = street.S, wrap = $('path-wrap'); if (!wrap) return;
+    const place = (c, fx, fy) => Object.assign(c.style, { left:Math.round((fx - PALM.fx) * S) + 'px', top:Math.round((fy - PALM.fy) * S) + 'px', width:Math.round(PALM.W * S) + 'px', height:Math.round(PALM.H * S) + 'px' });
+    wrap.querySelectorAll('canvas.st-tree').forEach(c => { place(c, parseFloat(c.style.left) / S + 14, parseFloat(c.style.top) / S + 44); paintTree(c, +c.dataset.kind); });
+    // big crowns need room: a palm standing within a crown's width of another one makes way
+    { const kept = []; wrap.querySelectorAll('canvas.st-tree').forEach(c => { const x = parseFloat(c.style.left) / S + PALM.fx, y = parseFloat(c.style.top) / S + PALM.fy;
+      if (kept.some(p => Math.abs(p.x - x) < 30 && Math.abs(p.y - y) < 34)) c.remove(); else kept.push({ x, y }); }); }
+    // keep the avenue clear of the ponds, gardens and the bench, and of the trees already standing in the yards
+    const busy = [...wrap.querySelectorAll('.st-pond, .st-garden, .st-bench, .st-fisher, .st-frog, canvas.st-tree')].map(e => {
+      const x = parseFloat(e.style.left) / S, y = parseFloat(e.style.top) / S, w = parseFloat(e.style.width) / S, h = parseFloat(e.style.height) / S;
+      return e.classList.contains('st-tree') ? { x:x + PALM.fx, y:y + PALM.fy, r:22 } : { x:x + w / 2, y:y + h * 0.75, r:Math.max(w, h) * 0.55 + 8 };
     });
+    const off = ST_PATH + 14, N = street.stops.length, L = street.L;
+    for (let k = 0; k < N - 1; k++) {
+      const p = street.verts[k], even = k % 2 === 0;
+      [[k % 2 ? 124 : 58, k % 4 < 2 ? 1 : -1]].forEach(([t, side], n) => [0].forEach((m) => {
+        const q = even ? { u:p.u + t, v:p.v + side * off } : { u:p.u + side * off, v:p.v + t };
+        const s = isoPt(q.u, q.v);
+        if (s.x < 8 || s.x > street.WW - 8 || busy.some(o => Math.hypot(o.x - s.x, o.y - s.y) < o.r)) return;
+        const c = document.createElement('canvas'); c.className = 'st-tree'; c.setAttribute('aria-hidden', 'true');
+        paintTree(c, (k + n + m) % 2); place(c, s.x, s.y); c.style.zIndex = objZ(q.u, q.v);
+        wrap.appendChild(c); busy.push({ x:s.x, y:s.y, r:22 });
+      }));
+    }
   };
   if (!reduceMotion) setInterval(() => {
     if (document.hidden) return; const trees = document.querySelectorAll('#path-wrap canvas.st-tree'); if (!trees.length) return;
@@ -16442,29 +16537,29 @@ if (ZAK && typeof renderStreet === 'function' && typeof roadV === 'function') ap
   const hexRGB = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   const hash = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
 
-  // ---- the road's shape: straight along u past the first walkway, then a 90 degree bend near the left, then down
-  // and off the left side of the screen. s runs along the road (equal to u on the straight), off across it
-  // (+ toward the neighborhood). ----
-  const BEND_R = 40;
+  // ---- the road's shape: straight along u past the first walkway, then a long gentle bend (BEND_A, not a right
+  // angle) that levels it out, and straight on off the left side of the screen. s runs along the road (equal to u on
+  // the straight), off across it (+ toward the neighborhood). ----
+  const BEND_R = 130, BEND_A = 50 * Math.PI / 180, SA = Math.sin(BEND_A), CA = Math.cos(BEND_A);
   const geo = () => {
-    const vR = roadV(), Cv = vR + BEND_R, xc = Math.round(street.WW * 0.24);
-    const UC = xc + Cv - street.X0, s1 = UC + BEND_R, s0 = s1 - BEND_R * Math.PI / 2;
-    return { vR, UC, s1, s0, Cu:s1, Cv };
+    const vR = roadV(), Cv = vR + BEND_R, s1 = Math.round(street.WW * 0.62) + vR - street.X0, s0 = s1 - BEND_R * BEND_A;
+    return { vR, s1, s0, Cu:s1, Cv, Eu:s1 - BEND_R * SA, Ev:Cv - BEND_R * CA };
   };
   const toRoad = (u, v, G) => {
     if (u >= G.s1) return { off:v - G.vR, s:u };
-    if (v >= G.Cv) return { off:u - G.UC, s:G.s0 - (v - G.Cv) };
-    const du = u - G.Cu, dv = v - G.Cv, r = Math.hypot(du, dv), phi = Math.atan2(-du, -dv);
-    return { off:BEND_R - r, s:G.s1 - BEND_R * phi };
+    const du = u - G.Cu, dv = v - G.Cv, phi = Math.atan2(-du, -dv);
+    if (phi >= 0 && phi <= BEND_A) return { off:BEND_R - Math.hypot(du, dv), s:G.s1 - BEND_R * phi };
+    const eu = u - G.Eu, ev = v - G.Ev;      // past the bend: straight on
+    return { off:eu * SA + ev * CA, s:G.s0 - (-eu * CA + ev * SA) };
   };
   const roadAt = (s, off, G) => {
     if (s >= G.s1) return { u:s, v:G.vR + off, th:0 };
-    if (s <= G.s0) return { u:G.UC + off, v:G.Cv + (G.s0 - s), th:-Math.PI / 2 };
+    if (s <= G.s0) { const d = G.s0 - s; return { u:G.Eu + off * SA - d * CA, v:G.Ev + off * CA + d * SA, th:-BEND_A }; }
     const phi = (G.s1 - s) / BEND_R, rr = BEND_R - off;
     return { u:G.Cu - rr * Math.sin(phi), v:G.Cv - rr * Math.cos(phi), th:-phi };
   };
   // where the road leaves the screen, each end, in s
-  const ends = (G) => ({ a:G.s0 - (G.UC + street.X0 - G.Cv) - 70, b:(street.WW - street.X0 + G.vR) + 70 });
+  const ends = (G) => { let a = G.s0; while (a > G.s0 - 2000) { const p = roadAt(a, 0, G); if (p.u - p.v + street.X0 < -70) break; a -= 4; } return { a, b:(street.WW - street.X0 + G.vR) + 70 }; };
   const RH = ROAD_HALF;
   const SIDEWALK = 8, HEDGE = 4, PROM = 8, WALL = 3;
 
@@ -16633,7 +16728,7 @@ if (ZAK && typeof renderStreet === 'function' && typeof roadV === 'function') ap
       const s2 = Math.min(s + 30, ends(G).b);
       hedge(s, s2, G.vR + RH + SIDEWALK, G.vR + RH + SIDEWALK + HEDGE, (u) => u > g0 - w - 6 && u < g0 + 60);
     }
-    hedge(G.UC + RH + SIDEWALK, G.UC + RH + SIDEWALK + HEDGE, G.Cv, G.Cv + 260);
+    for (let t = ends(G).a; t < G.s1; t += 3) { const p = roadAt(t, RH + SIDEWALK + 2, G); hedge(p.u - 1.5, p.u + 1.5, p.v - 1.5, p.v + 1.5); }   // and along the bend and on to the left
     // around the court, open at the gate side
     hedge(cu.u0 - 8, cu.u1 + 8, cu.v1 + 5, cu.v1 + 8, (u) => Math.abs(u - mid) < 6);
     g.putImageData(id, 0, 0);
@@ -16776,13 +16871,13 @@ if (ZAK && typeof renderStreet === 'function' && typeof roadV === 'function') ap
     const wrap = $('path-wrap'); if (!wrap || !street.ground) return;
     wrap.querySelectorAll('.zk-w, .zk-ball').forEach(e => e.remove());
     const S = street.S, G = geo(), E = ends(G), N = street.stops.length, WW = street.WW;
-    const treeFoot = (t) => toUV((parseFloat(t.style.left) / S) + 16, (parseFloat(t.style.top) / S) + 70);
+    const treeFoot = (t) => toUV((parseFloat(t.style.left) / S) + ZK_PALM.fx, (parseFloat(t.style.top) / S) + ZK_PALM.fy);
     const clearTrees = (fn) => wrap.querySelectorAll('canvas.st-tree').forEach(t => { const q = treeFoot(t); if (fn(q.u, q.v)) t.style.display = 'none'; });
 
     // palms along the waterfront promenade, lit like the rest
     for (let s = E.a + 40, i = 0; s < E.b - 30; s += 44, i++) {
       const p = roadAt(s, -(RH + PROM / 2), G), q = isoPt(p.u, p.v); if (q.x < 6 || q.x > WW - 6) continue;
-      const c = document.createElement('canvas'); c.className = 'st-tree zk-w'; c.setAttribute('aria-hidden', 'true'); wrap.appendChild(c);
+      const c = document.createElement('canvas'); c.className = 'st-tree zk-w'; c.setAttribute('aria-hidden', 'true'); wrap.appendChild(c); c.dataset.small = '1';
       paintTree(c, i % 2); at(c, q.x - 16, q.y - 70, 32, 72, objZ(p.u, p.v));
     }
     // boats: the yacht at anchor, a sailboat on the far side, a speedboat crossing now and then
@@ -16805,7 +16900,9 @@ if (ZAK && typeof renderStreet === 'function' && typeof roadV === 'function') ap
 
     // the court: clear the palms off it, then two players rallying, the ball bouncing in the kitchen
     const cu = courtUV();
-    clearTrees((u, v) => u > cu.u0 - 24 && u < cu.u1 + 24 && v > cu.v0 - 24 && v < cu.v1 + 30);
+    clearTrees((u, v) => u > cu.u0 - 30 && u < cu.u1 + 40 && v > cu.v0 - 24 && v < cu.v1 + 60);
+    { const cs = [[cu.u0, cu.v0], [cu.u1, cu.v0], [cu.u0, cu.v1], [cu.u1, cu.v1]].map(([u, v]) => isoPt(u, v)), x0 = Math.min(...cs.map(p => p.x)), x1 = Math.max(...cs.map(p => p.x)), y0 = Math.min(...cs.map(p => p.y)), y1 = Math.max(...cs.map(p => p.y));
+      wrap.querySelectorAll('canvas.st-tree').forEach(t => { const fx = parseFloat(t.style.left) / S + ZK_PALM.fx, fy = parseFloat(t.style.top) / S + ZK_PALM.fy; if (fx > x0 - 18 && fx < x1 + 18 && fy > y0 && fy < y1 + 110) t.style.display = 'none'; }); }   // and the ones standing in front of it
     const mid = (cu.u0 + cu.u1) / 2, vm = (cu.v0 + cu.v1) / 2;
     const pl = PB.map((look, i) => ({ look, el:mk(wrap), u:i ? cu.u1 - 14 : cu.u0 + 14, v:vm, tv:vm, swing:0 }));
     const ball = document.createElement('i'); ball.className = 'zk-ball'; ball.setAttribute('aria-hidden', 'true'); wrap.appendChild(ball);
@@ -16861,6 +16958,8 @@ if (ZAK && typeof renderStreet === 'function' && typeof roadV === 'function') ap
     // the gator, sunning on the bank of the first pond
     const pond = wrap.querySelector('.st-pond');
     if (pond) {
+      { const x0 = parseFloat(pond.style.left) / S, y0 = parseFloat(pond.style.top) / S, x1 = x0 + parseFloat(pond.style.width) / S + 50, y1 = y0 + parseFloat(pond.style.height) / S;   // keep the palms from standing in front of him
+        wrap.querySelectorAll('canvas.st-tree').forEach(t => { const fx = parseFloat(t.style.left) / S + ZK_PALM.fx, fy = parseFloat(t.style.top) / S + ZK_PALM.fy; if (fx > x0 - 20 && fx < x1 + 10 && fy > y0 && fy < y1 + 110) t.style.display = 'none'; }); }
       const el = mk(wrap), px0 = parseFloat(pond.style.left) / S, py0 = parseFloat(pond.style.top) / S, z = (parseInt(pond.style.zIndex, 10) || 0) + 420;
       let x = 0, dir = 1, open = 0, tail = 0, rest = 30;
       const draw = () => { paintGator(el, open > 0, tail); at(el, px0 + 40 + x, py0 + 18, 48, 16, z); el.style.transform += dir < 0 ? ' scaleX(-1)' : ''; };
