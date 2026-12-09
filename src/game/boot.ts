@@ -382,10 +382,13 @@ export async function loadLeaders(companyId: string, me: { id: string; name: str
   ])
   const xpBy = new Map(((xpRes.data ?? []) as any[]).map((r) => [r.user_id, r.total_xp as number]))
   const ids = Array.from(new Set([...board.map((b) => b.user_id), ...xpBy.keys()]))
-  const [looks, doors] = await Promise.all([
+  const [looks, doors, proRes] = await Promise.all([
     avatarService.getLooks(ids).catch(() => ({} as Record<string, Partial<RepLook>>)),
     loadGoldenDoors(ids).catch(() => new Map<string, number>()),
+    // Reps paying for Pro themselves carry a PRO chip (slabtech sql/solo-plans-migration.sql); none until it runs
+    supabase.rpc('pro_reps', { p_ids: ids.slice(0, 500) }),
   ])
+  const pro = new Set<string>(Array.isArray(proRes.data) ? (proRes.data as string[]) : [])
 
   const leaders: GameLeader[] = []
   const seen = new Set<string>()
@@ -396,7 +399,7 @@ export async function loadLeaders(companyId: string, me: { id: string; name: str
       name: b.display_name || (b.email ? b.email.split('@')[0] : 'Rep'),
       streak: b.current_streak ?? 0,
       xp: xpBy.get(b.user_id) ?? 0,
-      look: looks[b.user_id] ?? null,
+      look: pro.has(b.user_id) ? ({ ...(looks[b.user_id] ?? {}), pro: true } as any) : looks[b.user_id] ?? null,
       goldenDoors: doors.get(b.user_id) ?? 0,
     })
   }
