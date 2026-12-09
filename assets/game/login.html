@@ -212,6 +212,10 @@ $('bt-login').addEventListener('submit', async (e) => {
   appSend('enter');
 });
 
+// New reps with no company: the free account is made on the website (slabtraining.com/join)
+$('bt-forgot').insertAdjacentHTML('afterend', '<button class="bt-forgot" id="bt-join" type="button">&gt; new here? make a free account</button>');
+$('bt-join').addEventListener('click', () => { haptic('tap'); appCall('join').catch(() => {}); });
+
 $('bt-forgot').addEventListener('click', async () => {
   const email = $('bt-email').value.trim();
   if (!/^\S+@\S+\.\S+$/.test(email)) { $('bt-err').textContent = 'ERR: type your user id (work email) first.'; $('bt-email').focus(); return; }

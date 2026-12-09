@@ -752,7 +752,8 @@ appSafe('rep', initRep);
     slots = open(os.path.join(HERE, 'slots.js'), encoding='utf-8').read()
     rank = open(os.path.join(HERE, 'rank.js'), encoding='utf-8').read()
     summer = open(os.path.join(HERE, 'summer.js'), encoding='utf-8').read()
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n// ============ INIT ============')
+    plan = open(os.path.join(HERE, 'plan.js'), encoding='utf-8').read()
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n// ============ INIT ============')
 
     # ---- styles for the real lesson player ----
     css = """

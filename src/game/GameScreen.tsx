@@ -18,7 +18,8 @@ import { markVideoComplete } from '../services/training.service'
 import { askCoachWithClips, isCoachConnected } from '../services/coach.service'
 import { loadVaultDay, loadVaultLines } from './vault'
 import { startListening, stopListening } from './voice'
-import { buildGameBoot, isAceCompany, loadLeaders, VideoIndex, youtubeEmbedUrl } from './boot'
+import { buildGameBoot, isAceCompany, loadLeaders, loadPlan, VideoIndex, youtubeEmbedUrl } from './boot'
+import { deleteMyAccount, openPlanBilling, openProCheckout } from '../services/plan.service'
 import { sendRankAlertPushes, takeUnseenRankAlerts } from '../services/rankAlerts.service'
 import { prepareGameFiles } from './files'
 import * as owner from './owner'
@@ -295,6 +296,19 @@ export default function GameScreen() {
           if (error) throw new Error(error.message)
           return null
         }
+        // Plans (tools/game/plan.js): paying and billing open on the website, never in the app
+        case 'plan':
+          return loadPlan()
+        case 'goPro':
+          await openProCheckout()
+          return null
+        case 'managePlan':
+          await openPlanBilling()
+          return null
+        case 'deleteAccount':
+          await deleteMyAccount()
+          await signOut()
+          return null
         case 'navigate':
           if (typeof payload === 'string') navigation.navigate(payload)
           return null

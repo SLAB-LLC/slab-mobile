@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { View, StyleSheet } from 'react-native'
+import { View, StyleSheet, Linking } from 'react-native'
 import { WebView, WebViewMessageEvent } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import * as Haptics from 'expo-haptics'
@@ -10,6 +10,7 @@ import { SOLO_COMPANY_SLUG } from '../tenant/defaults'
 // The old native login, if the page can't be put in place
 import LoginScreenFallback from '../screens/LoginScreen'
 import { prepareLoginPage } from './files'
+import { JOIN_URL } from '../services/plan.service'
 import { useLaunchCurtain } from '../launch/LaunchCurtain'
 
 const HAPTICS: Record<string, () => Promise<void>> = {
@@ -97,6 +98,10 @@ export default function LoginGameScreen() {
           if (error) throw new Error(error.message)
           return null
         }
+        case 'join':
+          // New reps with no company make their free account on the website
+          await Linking.openURL(JOIN_URL)
+          return null
         case 'haptic':
           HAPTICS[payload]?.().catch(() => {})
           return null
