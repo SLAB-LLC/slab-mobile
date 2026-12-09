@@ -199,6 +199,17 @@ export default function GameScreen() {
     }
   }, [pageLive, user?.id, sendEvent])
 
+  // Car Mode (tools/game/plan.js): tell the page when the app leaves the screen and comes back.
+  // The page stops a Free rep's audio; a Pro rep's keeps playing.
+  const carNudgeDay = useRef<string | null>(null)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'background') webRef.current?.injectJavaScript('window.__planBackground && window.__planBackground(); true;')
+      else if (st === 'active') webRef.current?.injectJavaScript('window.__planForeground && window.__planForeground(); true;')
+    })
+    return () => sub.remove()
+  }, [])
+
   const reply = useCallback((id: number, ok: boolean, result: unknown) => {
     const payload = JSON.stringify(result ?? null).replace(/</g, '\\u003c')
     webRef.current?.injectJavaScript(`window.__appReply && window.__appReply(${id}, ${ok}, ${payload}); true;`)
@@ -299,6 +310,19 @@ export default function GameScreen() {
         // Plans (tools/game/plan.js): paying and billing open on the website, never in the app
         case 'plan':
           return loadPlan()
+        case 'carModeBlocked': {
+          // A Free rep's Vault audio was stopped because they left the app: one nudge a day, at most
+          const today = new Date().toDateString()
+          if (carNudgeDay.current === today) return null
+          carNudgeDay.current = today
+          const { status } = await Notifications.getPermissionsAsync()
+          if (status !== 'granted') return null
+          await Notifications.scheduleNotificationAsync({
+            content: { title: 'Your audio stopped', body: 'Car Mode keeps the Vault playing when you leave the app. Try Pro free for 7 days.' },
+            trigger: null,
+          })
+          return null
+        }
         case 'goPro':
           await openProCheckout()
           return null

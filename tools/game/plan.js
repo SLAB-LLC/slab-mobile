@@ -93,6 +93,7 @@ function openGoPro(reason){
     <div class="pl-list">
       <div><i class="ph-fill ph-lock-open" aria-hidden="true"></i><span>The whole Vault: every day, every pitch</span></div>
       <div><i class="ph-fill ph-chats-circle" aria-hidden="true"></i><span>Ask your coach as much as you want</span></div>
+      <div><i class="ph-fill ph-headphones" aria-hidden="true"></i><span>Car Mode: audio keeps playing when you leave the app</span></div>
       <div><i class="ph-fill ph-crown-simple" aria-hidden="true"></i><span>Pro badge on the leaderboard</span></div>
     </div>
     <button class="pl-go" id="pl-start" type="button">${trial ? 'Start my free trial' : 'Continue'}</button>
@@ -123,6 +124,24 @@ function openDeleteAccount(){
     appCall('deleteAccount').catch(err => { go.disabled = false; go.textContent = 'Delete my account'; wrap.querySelector('#pl-del-err').textContent = (err && err.message) || 'Couldn’t delete the account. Try again.'; });
   });
 }
+
+// ---- Car Mode: Vault audio keeps playing after you leave the app. Pro only. ----
+// The app tells the page when it goes to the background and comes back (src/game/GameScreen.tsx).
+// A Free rep's audio stops, the phone gets a "Car Mode is a Pro feature" notification (the app sends it,
+// once a day at most), and the Go Pro sheet is waiting when they come back.
+let planCarStopped = false;
+window.__planBackground = () => {
+  if (!APP || !PLAN || planIsPro()) return;
+  if (typeof vxAu === 'undefined' || vxAu.paused) return;
+  vxAu.pause();
+  planCarStopped = true;
+  appSend('carModeBlocked');
+};
+window.__planForeground = () => {
+  if (!planCarStopped) return;
+  planCarStopped = false;
+  if (!planIsPro() && !$('pl-wrap')) openGoPro('Your audio stopped when you left the app. Pro has Car Mode: it keeps playing with your phone locked.');
+};
 
 if (APP) {
   const planBaseRoleCard = roleCardHTML;
