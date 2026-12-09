@@ -780,9 +780,26 @@ function paintRide(g, kind, ox, oy, frame){
 
 // a rider on (or beside) their ride, in an 84x68 canvas; mounted rides are drawn under the feet
 
+// Several extras at once (the game page's tools/game/extras.js): look.extras lists them, first one = look.extra.
+// Draw the rep bare and with each extra alone, then lay each extra's own pixels over the bare rep, bottom to top.
+const EXTRA_PARTS = { facepaint:'paint', chain:'neck', dogtags:'neck', sl_neon:'neck', pro_chain:'neck', zkpearls:'neck', watch:'wrist',
+  glasses:'eyes', readers:'eyes', shades:'eyes', goggles:'eyes', ballistic:'eyes', nvg:'eyes', sl_goggles:'eyes', zkjackets:'eyes', curlers:'hair', zkcigar:'mouth' };
+const EXTRA_LAYERS = ['paint', 'neck', 'wrist', 'eyes', 'hair', 'mouth'];
+const extraRank = (id) => id === 'both' ? 3 : Math.max(0, EXTRA_LAYERS.indexOf(EXTRA_PARTS[id]));
+function composeLayered(look, pose, mood){
+  const list = look && Array.isArray(look.extras) && look.extras[0] === look.extra ? look.extras.filter((id, i, a) => id && id !== 'none' && a.indexOf(id) === i) : null;
+  if (!list || list.length < 2) return composeSprite(look, pose, mood);
+  const one = (id) => composeSprite({ ...look, extra:id, extras:undefined }, pose, mood);
+  const bare = one('none'), out = bare.map((row) => row.slice());
+  list.slice().sort((a, b) => extraRank(a) - extraRank(b)).forEach((id) => {
+    one(id).forEach((row, y) => row.forEach((c, x) => { if (c !== bare[y][x]) out[y][x] = c; }));
+  });
+  return out;
+}
+
 return {
   SPR_W, SPR_H, OUTLINE, SKINS, HAIR_COLORS, EYE_COLORS, HAIR_STYLES, FACES, GEAR, ALL_GEAR, DEFAULT_LOOK,
   RIDES, RIDER_W, RIDER_H, RIDER_OX, RIDER_OY,
-  composeSprite, paintRide,
+  composeSprite: composeLayered, paintRide,
 }
 }

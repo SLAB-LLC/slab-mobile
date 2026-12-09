@@ -44,6 +44,9 @@ export function cleanLook(raw: Partial<RepLook> | null | undefined): Partial<Rep
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (k === 'shout') {
       if (typeof v === 'string') out.shout = v.trim().slice(0, 60)
+    } else if (k === 'extras') {
+      // several extras worn at once (tools/game/extras.js)
+      if (Array.isArray(v)) out.extras = v.filter((x) => typeof x === 'string' && ID_RE.test(x)).slice(0, 12)
     } else if (k === 'limited') {
       if (Array.isArray(v)) out.limited = v.filter((x) => typeof x === 'string' && ID_RE.test(x)).slice(0, 100)
     } else if (k === 'gear' || k === 'goldenDoors') {
@@ -63,6 +66,10 @@ export function normalizeLook(engine: SpriteEngine, saved: Partial<RepLook> | nu
   const s = saved ?? {}
   const inList = (v: unknown, list: { id: string }[], fallback: string) =>
     typeof v === 'string' && (list.some((x) => x.id === v) || LIMITED_IDS.includes(v) || EXTRA_GEAR_IDS.includes(v)) ? v : fallback
+  // several extras: the ones this engine draws, kept only while the list still starts with the saved extra
+  const extras = Array.isArray(s.extras) && s.extras[0] === s.extra
+    ? s.extras.filter((x, i, a): x is string => typeof x === 'string' && x !== 'none' && a.indexOf(x) === i && inList(x, engine.GEAR.extra, '') === x)
+    : null
   const limited = Array.isArray(s.limited) ? s.limited.filter((x): x is string => typeof x === 'string' && LIMITED_IDS.includes(x)) : null
   const inRange = (v: unknown, len: number, fallback: number) =>
     typeof v === 'number' && v >= 0 && v < len ? v : fallback
@@ -77,7 +84,8 @@ export function normalizeLook(engine: SpriteEngine, saved: Partial<RepLook> | nu
     hat: inList(s.hat, engine.GEAR.hat, d.hat),
     pants: inList(s.pants, engine.GEAR.pants, d.pants),
     shoes: inList(s.shoes, engine.GEAR.shoes, d.shoes),
-    extra: inList(s.extra, engine.GEAR.extra, d.extra),
+    extra: extras ? extras[0] ?? d.extra : inList(s.extra, engine.GEAR.extra, d.extra),
+    ...(extras && extras.length > 1 ? { extras } : {}),
     ride: typeof s.ride === 'string' && EXTRA_RIDE_IDS.includes(s.ride) ? s.ride : inList(s.ride, engine.GEAR.ride, d.ride),
     ...(s.eyeStyle ? { eyeStyle: s.eyeStyle } : {}),
     ...(typeof s.shout === 'string' ? { shout: s.shout.trim().slice(0, 60) } : {}),

@@ -264,7 +264,7 @@ appSafe('zak gear', () => {
   // the locker's Extras tiles show the chest up; the cigar is down in the hand, so its tile shows the torso
   const baseDraw = drawSprite;
   drawSprite = function(canvas, look, opts){
-    if (look && look.extra === 'zkcigar' && opts && opts.crop === 'bust' && canvas && canvas.closest && canvas.closest('.cr-tile')) opts = { ...opts, crop:'torso' };
+    if (look && opts && opts.crop === 'bust' && canvas && canvas.closest && canvas.closest('.cr-tile') && canvas.closest('.cr-tile').dataset.v === 'zkcigar' && hasExtra(look, 'zkcigar')) opts = { ...opts, crop:'torso' };
     return baseDraw(canvas, look, opts);
   };
 
@@ -1138,7 +1138,8 @@ if (ZAK && typeof renderStreet === 'function' && typeof roadV === 'function') ap
 // skips the usual hand-in-the-air so the puff reads.
 appSafe('cigar smoke', () => {
   let ph = 0;
-  const withPhase = (look) => look && look.extra === 'zkcigar' && look._zp == null ? { ...look, _zp:ph } : look;
+  const withPhase = (look) => look && hasExtra(look, 'zkcigar') && look._zp == null ? { ...look, _zp:ph } : look;
+  window.zkSmokePhase = () => ph;   // the extras layering (extras.js) caches by it, so the smoke keeps moving
   const baseSC = spriteCanvas;
   spriteCanvas = function(look, pose, mood, flash){ return baseSC.call(this, withPhase(look), pose, mood, flash); };
   if (typeof riderCanvas === 'function') { const baseRC = riderCanvas; riderCanvas = function(look){ return baseRC.apply(this, [withPhase(look)].concat([].slice.call(arguments, 1))); }; }
@@ -1146,14 +1147,14 @@ appSafe('cigar smoke', () => {
   const smokers = new Map();
   const baseDraw = drawSprite;
   drawSprite = function(canvas, look, opts){
-    if (canvas && !(canvas.dataset && canvas.dataset.puff)) { if (look && look.extra === 'zkcigar' && !look._zpuff) smokers.set(canvas, { look, opts }); else smokers.delete(canvas); }
+    if (canvas && !(canvas.dataset && canvas.dataset.puff)) { if (look && hasExtra(look, 'zkcigar') && !look._zpuff) smokers.set(canvas, { look, opts }); else smokers.delete(canvas); }
     return baseDraw.apply(this, arguments);
   };
   if (!reduceMotion) setInterval(() => {
     if (document.hidden) return;
     ph = (ph + 1) % 8;
     smokers.forEach((e, c) => { if (!document.contains(c)) { smokers.delete(c); return; } baseDraw(c, e.look, e.opts); });
-    if (typeof street !== 'undefined' && street.el && street.me && document.contains(street.el) && ME.look && ME.look.extra === 'zkcigar') drawMe(0);
+    if (typeof street !== 'undefined' && street.el && street.me && document.contains(street.el) && ME.look && hasExtra(ME.look, 'zkcigar')) drawMe(0);
   }, 170);
 
   // ---- the podium: puff, then rings ----
@@ -1186,7 +1187,7 @@ appSafe('cigar smoke', () => {
     frame();
     const id = setInterval(frame, 70);
   };
-  const isPuffer = (canvas, look) => canvas && canvas.classList && canvas.classList.contains('pd-rep') && look && look.extra === 'zkcigar' && look.ride !== 'skateboard' && look.ride !== 'goat';
+  const isPuffer = (canvas, look) => canvas && canvas.classList && canvas.classList.contains('pd-rep') && look && hasExtra(look, 'zkcigar') && look.ride !== 'skateboard' && look.ride !== 'goat';
   const baseLive = liveSprite;
   liveSprite = function(canvas, lookFn, opts){
     if (isPuffer(canvas, lookFn())) { mountPuff(canvas, lookFn); return { canvas, look:lookFn, opts:opts || {} }; }
