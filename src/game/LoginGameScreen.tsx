@@ -100,7 +100,7 @@ export default function LoginGameScreen() {
         }
         case 'join':
           // New reps with no company make their free account on the website
-          await Linking.openURL(JOIN_URL)
+          await Linking.openURL(payload?.industry ? `${JOIN_URL}?industry=${encodeURIComponent(String(payload.industry))}` : JOIN_URL)
           return null
         case 'haptic':
           HAPTICS[payload]?.().catch(() => {})

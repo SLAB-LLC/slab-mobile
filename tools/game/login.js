@@ -104,13 +104,81 @@ $('bt-login').addEventListener('submit', async (e) => {
   appSend('enter');
 });
 
-// New reps with no company: the free account is made on the website (slabtraining.com/join)
-// Hidden until the Free and Pro plans open to everyone (src/game/boot.ts PLANS_LIVE): flip both together
+// ---- Login, or Join Free Version ----
+// A rep whose company uses SLAB already has an account (their company invited them), so the way in for
+// everyone else first makes sure they aren't one of those, then asks what they sell. Pest control is the
+// one industry open; the rest show locked. From there the free account is made (for now on the website,
+// slabtraining.com/join; the in-app intro takes over this step).
+// Hidden until the Free and Pro plans open to everyone (src/game/boot.ts PLANS_LIVE): flip both together.
+// Until then, tapping the build line at the bottom five times shows it on that phone, for testing.
 const JOIN_LIVE = false;
-if (JOIN_LIVE) {
-  $('bt-forgot').insertAdjacentHTML('afterend', '<button class="bt-forgot" id="bt-join" type="button">&gt; new here? make a free account</button>');
-  $('bt-join').addEventListener('click', () => { haptic('tap'); appCall('join').catch(() => {}); });
+const JOIN_INDUSTRIES = [['pest', 'PEST CONTROL', true], ['solar', 'SOLAR', false], ['fiber', 'FIBER', false], ['roofing', 'ROOFING', false], ['alarms', 'ALARMS', false]];
+document.querySelector('.bt-go').innerHTML = '&gt; LOGIN_';
+function joinSetup() {
+  if ($('bt-join')) return;
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .bt-join{ margin-top:10px; border:2px solid #F4711E; background:rgba(244,113,30,0.08); color:#ffb070; font:700 15px/1 'Courier Prime', ui-monospace, monospace; padding:12px 0; letter-spacing:0.1em; text-shadow:inherit; cursor:pointer; }
+    .bt-join:active{ transform:translateY(2px); }
+    .bt-jn{ position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; padding:calc(64px + env(safe-area-inset-top)) 26px calc(22px + env(safe-area-inset-bottom)); background:#0c0400; overflow-y:auto; color:#ffb070; font:400 14px/1.4 'Courier Prime', ui-monospace, monospace; text-shadow:0 0 8px rgba(244,113,30,0.7); }
+    .bt-jn[hidden]{ display:none; }
+    .bt-jn h2{ margin:0 0 6px; font:700 12px/1.3 'Courier Prime', ui-monospace, monospace; letter-spacing:0.24em; opacity:0.75; }
+    .bt-jn h3{ margin:0 0 10px; font:700 22px/1.2 'Courier Prime', ui-monospace, monospace; letter-spacing:0.02em; color:#ffd0a8; }
+    .bt-jn p{ margin:0 0 16px; font-size:14px; line-height:1.5; }
+    .bt-jn section{ display:flex; flex-direction:column; } .bt-jn section[hidden]{ display:none; }
+    .bt-jn .bt-go, .bt-jn .bt-join{ width:100%; padding-left:10px; padding-right:10px; line-height:1.25; }
+    .bt-jn .bt-back{ margin-top:16px; align-self:center; background:none; border:0; color:inherit; font:inherit; font-size:12px; text-decoration:underline; text-underline-offset:3px; text-shadow:inherit; cursor:pointer; }
+    .bt-jn .bt-note{ min-height:34px; margin-top:12px; font-size:12px; line-height:1.4; color:#ffd0a8; }
+    .bt-ind{ display:grid; gap:10px; }
+    .bt-ind button{ position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:16px 14px; border:2px solid rgba(255,138,42,0.35); background:rgba(244,113,30,0.04); color:rgba(255,176,112,0.5); font:700 15px/1 'Courier Prime', ui-monospace, monospace; letter-spacing:0.12em; text-shadow:none; cursor:pointer; }
+    .bt-ind button small{ font-size:10px; letter-spacing:0.16em; font-weight:400; }
+    .bt-ind button.open{ padding:26px 14px; border-color:#F4711E; background:rgba(244,113,30,0.14); color:#ffd0a8; box-shadow:0 0 16px rgba(244,113,30,0.45); text-shadow:0 0 8px rgba(244,113,30,0.9); font-size:19px; }
+    .bt-ind button.open small{ color:#150600; background:#F4711E; padding:5px 7px 4px; font-weight:700; text-shadow:none; }
+    .bt-ind button.no{ animation:bt-no 0.3s steps(4); }
+    @keyframes bt-no{ 25%{ transform:translateX(-5px); } 75%{ transform:translateX(5px); } }
+    .bt-bug{ position:absolute; left:0; width:4px; height:3px; scale:1.8; background:#ffb070; box-shadow:-2px -2px 0 -0.5px #ff8a2a, 2px -2px 0 -0.5px #ff8a2a, -2px 2px 0 -0.5px #ff8a2a, 2px 2px 0 -0.5px #ff8a2a, 4px 0 0 -0.5px #ffd0a8; opacity:0.85; animation:bt-crawl linear infinite; }
+    @keyframes bt-crawl{ from{ transform:translateX(-12px); } to{ transform:translateX(360px); } }
+    @media (prefers-reduced-motion: reduce){ .bt-bug{ animation:none; left:70%; } .bt-ind button.no{ animation:none; } }
+  </style>`);
+  document.querySelector('.bt-go').insertAdjacentHTML('afterend', '<button class="bt-join" id="bt-join" type="button">&gt; JOIN FREE VERSION_</button>');
+  const bugs = [[5, 7, 0], [18, 11, -3], [58, 9, -6], [74, 13, -1], [88, 8, -4]].map(([top, secs, delay]) => `<i class="bt-bug" style="top:${top}%; animation-duration:${secs}s; animation-delay:${delay}s"></i>`).join('');
+  $('boot').insertAdjacentHTML('beforeend', `<div class="bt-jn" id="bt-jn" hidden>
+    <section data-step="check"><h2>NEW RECRUIT CHECK</h2><h3>Does your company already use SLAB?</h3>
+      <p>If your company or your manager set you up with SLAB, you already have an account. The free version is for reps selling on their own.</p>
+      <button class="bt-join" type="button" data-go="company">&gt; YES, MY COMPANY USES SLAB</button>
+      <button class="bt-go" type="button" data-go="industry">&gt; NO, I'M ON MY OWN_</button></section>
+    <section data-step="company" hidden><h2>HOLD UP</h2><h3>Don't make a free account.</h3>
+      <p>Your company already made yours. Look for the SLAB invite in your email, or ask your manager to send it again. Then log in with that same email.</p>
+      <p>A free account would not have your team, your company's training or your leaderboard.</p>
+      <button class="bt-go" type="button" data-go="login">&gt; BACK TO LOGIN_</button></section>
+    <section data-step="industry" hidden><h2>STEP 1</h2><h3>What do you sell?</h3>
+      <div class="bt-ind">${JOIN_INDUSTRIES.map(([id, name, open]) => `<button type="button" data-ind="${id}" class="${open ? 'open' : ''}"><span>${name}</span><small>${open ? 'OPEN' : 'LOCKED · COMING SOON'}</small>${open ? bugs : ''}</button>`).join('')}</div>
+      <div class="bt-note" id="bt-jn-note" aria-live="polite"></div></section>
+    <button class="bt-back" type="button" data-go="login">&lt; back to login</button></div>`);
+  const jn = $('bt-jn');
+  const step = (name) => {
+    if (name === 'login') { jn.hidden = true; return; }
+    jn.querySelectorAll('section').forEach(s => { s.hidden = s.dataset.step !== name; });
+    $('bt-jn-note').textContent = '';
+    jn.hidden = false; jn.scrollTop = 0;
+  };
+  $('bt-join').addEventListener('click', () => { haptic('tap'); document.activeElement && document.activeElement.blur(); step('check'); });
+  jn.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]'), ind = e.target.closest('[data-ind]');
+    if (go) { haptic('tap'); step(go.dataset.go); return; }
+    if (!ind) return;
+    if (!ind.classList.contains('open')) {
+      haptic('wrong');
+      ind.classList.remove('no'); void ind.offsetWidth; ind.classList.add('no');
+      $('bt-jn-note').textContent = `> ${ind.querySelector('span').textContent} is coming soon. Pest control is open now.`;
+      return;
+    }
+    haptic('success');
+    $('bt-jn-note').textContent = '> opening sign-up...';
+    appCall('join', { industry: ind.dataset.ind }).then(() => { $('bt-jn-note').textContent = '> finish signing up, then come back and log in.'; }).catch(() => { $('bt-jn-note').textContent = 'ERR: could not open sign-up. Try again.'; });
+  });
 }
+if (JOIN_LIVE) joinSetup();
+else { let taps = 0; document.querySelector('.bt-foot').addEventListener('click', () => { if (++taps === 5) { haptic('success'); joinSetup(); } }); }
 
 $('bt-forgot').addEventListener('click', async () => {
   const email = $('bt-email').value.trim();
