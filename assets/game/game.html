@@ -15882,7 +15882,69 @@ if (APP && APP.features.throwdown) {
 // slabtech src/utils/solo/chad.ts and src/app/api/app/coach. The app only asks for him by name.
 // He is drawn with the same sprite engine as every rep, so he can walk into the intro and the lessons too.
 
-const CHAD_LOOK = { skin:2, eyes:1, hair:'short', hairColor:3, face:'stubble', top:'tank', hat:'back', pants:'shorts', shoes:'sneaker', extra:'none', ride:'none' };
+// His look (Duncan's references, 2026-12-11): a hat, long blond hair, a big dark-bearded jaw, an orange shirt
+// stretched over big arms, a chain and a watch. The engine draws the base; the rest is painted over it here.
+const CHAD_LOOK = { skin:2, eyes:1, hair:'bob', hairColor:3, face:'beard', top:'polo', hat:'cap', pants:'shorts', shoes:'sneaker', extra:'none', ride:'none', chad:true };
+const chadCache = new Map();
+const chadBaseSprite = spriteCanvas;
+spriteCanvas = function(look, pose, mood, flash){
+  if (!look || !look.chad) return chadBaseSprite(look, pose, mood, flash);
+  const key = JSON.stringify([look, pose, mood, !!flash]);
+  let c = chadCache.get(key); if (c) return c;
+  const plain = { ...look }; delete plain.chad;
+  const W = SPR_W, H = SPR_H;
+  const px = (cv) => cv.getContext('2d').getImageData(0, 0, W, H);
+  const full = px(chadBaseSprite(plain, pose, mood, false));
+  const noBeard = px(chadBaseSprite({ ...plain, face:'none' }, pose, mood, false)).data;
+  const noHat = px(chadBaseSprite({ ...plain, hat:'none' }, pose, mood, false)).data;
+  const d = full.data;
+  const at = (x, y) => (y * W + x) * 4;
+  const same = (A, i) => A[i] === d[i] && A[i + 1] === d[i + 1] && A[i + 2] === d[i + 2] && A[i + 3] === d[i + 3];
+  const set = (x, y, hex) => { if (x < 0 || x >= W || y < 0 || y >= H) return; const i = at(x, y), n = parseInt(hex.slice(1), 16); d[i] = n >> 16; d[i + 1] = (n >> 8) & 255; d[i + 2] = n & 255; d[i + 3] = 255; };
+  const lum = (i) => (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
+  const OUT = '#1a1420';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = at(x, y); if (!d[i + 3]) continue;
+    const l = lum(i);
+    // the beard goes dark (wherever the engine drew one, in every pose)
+    if (!same(noBeard, i) && l > 60) set(x, y, l > 170 ? '#5a3d28' : l > 130 ? '#4a3120' : '#3a2618');
+    // the cap goes camo with an orange front
+    else if (!same(noHat, i) && y < 12) {
+      if (l < 75 && !(d[i] === 0x1a && d[i + 1] === 0x14)) set(x, y, ['#56663a', '#3e4a2b', '#6f6443', '#4b5a33'][(x * 7 + y * 13 + (x >> 1)) % 4]);
+      else if (l >= 75 && d[i] > d[i + 2] + 40) set(x, y, '#F4711E');
+    }
+  }
+  const front = !/^(side|up|knock)/.test(pose || '');
+  if (front) {
+    let top = 0;
+    scan: for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[at(x, y) + 3]) { top = y; break scan; }
+    const dy = top;
+    // jacked: each arm one pixel thicker (the outline moves out, the arm fills in behind it)
+    for (let y = 22 + dy; y <= 35 + dy && y < H; y++) {
+      let l = 0; while (l < 17 && !d[at(l, y) + 3]) l++;
+      let r = W - 1; while (r > 19 && !d[at(r, y) + 3]) r--;
+      if (l > 0 && l < 12) { const a = at(l, y), b2 = at(l + 1, y), o = at(l - 1, y); for (let k = 0; k < 4; k++) { d[o + k] = d[a + k]; d[a + k] = d[b2 + k]; } }
+      if (r < W - 1 && r > 24) { const a = at(r, y), b2 = at(r - 1, y), o = at(r + 1, y); for (let k = 0; k < 4; k++) { d[o + k] = d[a + k]; d[a + k] = d[b2 + k]; } }
+    }
+    // the jaw: wide, square and bearded, with a grin
+    const B = '#4a3120', BD = '#3a2618';
+    for (let x = 12; x <= 25; x++) { if (x < 16 || x > 21) set(x, 18 + dy, B); set(x, 19 + dy, B); set(x, 20 + dy, B); set(x, 21 + dy, BD); }
+    set(11, 19 + dy, B); set(26, 19 + dy, B); set(11, 20 + dy, B); set(26, 20 + dy, B); set(10, 20 + dy, OUT); set(27, 20 + dy, OUT); set(11, 21 + dy, OUT); set(26, 21 + dy, OUT);
+    for (let x = 14; x <= 23; x++) set(x, 22 + dy, BD);
+    for (let x = 16; x <= 21; x++) set(x, 17 + dy, B);                       // mustache
+    const open = mood === 'shout';
+    for (let x = 16; x <= 21; x++) { set(x, 18 + dy, open ? '#2d1c1f' : '#ffffff'); set(x, 19 + dy, open ? '#a05a46' : B); }
+    // chain and watch
+    [[15, 23], [22, 23], [16, 24], [21, 24], [17, 25], [20, 25], [18, 26], [19, 26]].forEach(([x, y]) => set(x, y + dy, '#ffcf4a'));
+    set(18, 27 + dy, '#fff0b0'); set(19, 27 + dy, '#c8932a');
+  }
+  c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.putImageData(full, 0, 0);
+  if (flash) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); }
+  if (chadCache.size > 300) chadCache.clear();
+  chadCache.set(key, c);
+  return c;
+};
 const CHAD_HELLO = 'Yo. Chad. I work for SLAB. You get three questions a day, rook, so make them count. What’s going on out there?';
 function chadOn(){ return !!(APP && PLAN && PLAN.plan === 'free'); }
 
@@ -15916,6 +15978,22 @@ function chadFrames(){
   return chadFrameSet;
 }
 
+// Chad doesn't "chat". He texts: black screen, grey bubbles from him, blue from you.
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .chad-chat #page-chat{ background:#000; }
+  .chad-chat #page-chat .mascot-wrap{ padding-bottom:10px; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1); text-align:center; }
+  .chad-chat #page-chat .mascot-name{ font:600 16px/1.2 -apple-system, system-ui, 'Barlow', sans-serif; letter-spacing:0; }
+  .chad-chat #page-chat .chat-status{ font:400 11.5px/1.3 -apple-system, system-ui, 'Barlow', sans-serif; color:#8e8e93; }
+  .chad-chat #chat-bubbles::before{ content:'Text Message · Today'; display:block; margin:2px 0 10px; text-align:center; font:500 11px/1 -apple-system, system-ui, 'Barlow', sans-serif; color:#8e8e93; }
+  .chad-chat #chat-bubbles .bubble{ max-width:76%; padding:8px 13px; border:0; border-radius:19px; font:400 16px/1.32 -apple-system, system-ui, 'Barlow', sans-serif; box-shadow:none; }
+  .chad-chat #chat-bubbles .bubble.bot{ background:#26262a; color:#fff; border-bottom-left-radius:5px; }
+  .chad-chat #chat-bubbles .bubble.user{ position:relative; background:#0a84ff; color:#fff; border-bottom-right-radius:5px; }
+  .chad-chat #chat-bubbles .bubble.user:last-child{ margin-bottom:20px; }
+  .chad-chat #chat-bubbles .bubble.user:last-child::after{ content:'Delivered'; position:absolute; right:4px; bottom:-17px; font:500 10.5px/1 -apple-system, system-ui, 'Barlow', sans-serif; color:#8e8e93; }
+  .chad-chat #chat-send-btn:not(:disabled){ background:#0a84ff; color:#fff; box-shadow:none; }
+  .chad-chat #chat-text-input{ border-radius:20px; background:#000; border:1px solid #3a3a3e; }
+</style>`);
+
 let chadWas = null;      // the company coach's chat, kept while Chad has the tab
 function chadApply(){
   const r = typeof repsData !== 'undefined' && repsData.marshall;
@@ -15925,7 +16003,7 @@ function chadApply(){
   if (on) {
     chadWas = { chatTitle:r.chatTitle, status:r.status, name:r.name, photo:r.photo, conversation:r.conversation, frames:avatarFrames.marshall };
     r.chatTitle = 'Chad GeePT';
-    r.status = 'Works for SLAB. Knows the basics. Allegedly.';
+    r.status = 'SLAB · knows the basics, allegedly';
     r.name = 'Chad';
     r.conversation = [{ who:'bot', text:CHAD_HELLO }];
     try { avatarFrames.marshall = chadFrames(); r.photo = avatarFrames.marshall[0].toDataURL('image/png'); } catch (e) { console.warn('[SLAB] Chad could not be drawn', e); }
@@ -15935,6 +16013,8 @@ function chadApply(){
     chadWas = null;
   }
   appCoachHistory.length = 0;      // a new coach starts a new conversation
+  document.documentElement.classList.toggle('chad-chat', on);
+  const box = $('chat-text-input'); if (box) { if (on) { box.dataset.ph = box.placeholder; box.placeholder = 'Text Message'; } else if (box.dataset.ph) box.placeholder = box.dataset.ph; }
   try {
     if (typeof activeChatRep === 'undefined' || activeChatRep === 'marshall') switchChatRep('marshall');
     const nav = document.querySelector('.nav-marshall'); if (nav) nav.setAttribute('aria-label', `Chat with ${on ? 'Chad' : coachName()}`);
