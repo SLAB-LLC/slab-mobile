@@ -167,15 +167,15 @@ function adCoachOffer(adsLeft){
   const wrap = document.createElement('div');
   wrap.className = 'ss-wrap'; wrap.id = 'ad-wrap';
   wrap.innerHTML = `<div class="ss-backdrop" data-close></div><div class="streak-sheet" role="dialog" aria-modal="true"><div class="ss-grab" aria-hidden="true"></div>
-    <h2>That’s today’s question</h2>
-    <p class="ss-sub">The free plan gets one coach question a day. ${adsLeft > 0 ? `Watch a 15-second ad for one more (${adsLeft} left today), or go Pro and ask as much as you want.` : 'You’ve used today’s ad bonuses too. Pro reps ask as much as they want.'}</p>
+    <h2>${chadOn() ? 'Chad’s done for today' : 'That’s today’s question'}</h2>
+    <p class="ss-sub">The free plan gets ${chadOn() ? 'three questions with Chad' : 'one coach question'} a day. ${adsLeft > 0 ? `Watch a 15-second ad for one more (${adsLeft} left today), or go Pro and ask as much as you want.` : 'You’ve used today’s ad bonuses too. Pro reps ask as much as they want.'}</p>
     <div class="ad-row">${adsLeft > 0 ? '<button class="alt" id="ad-c-watch" type="button">Watch an ad for 1 more</button>' : ''}<button class="go" id="ad-c-pro" type="button">Try Pro free</button></div></div>`;
   $('phone').appendChild(wrap);
   requestAnimationFrame(() => wrap.classList.add('show'));
   const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 320); };
   wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
   const w = wrap.querySelector('#ad-c-watch'); if (w) w.onclick = () => { haptic('tap'); close(); adReward('coach'); };
-  wrap.querySelector('#ad-c-pro').onclick = () => { haptic('tap'); close(); setTimeout(() => openGoPro('Pro reps ask the coach as much as they want.'), 340); };
+  wrap.querySelector('#ad-c-pro').onclick = () => { haptic('tap'); close(); setTimeout(() => openGoPro(chadOn() ? 'Pro reps get Marshall, with no daily limit.' : 'Pro reps ask the coach as much as they want.'), 340); };
 }
 const adBaseCoach = appCoachReply;
 appCoachReply = function(text){

@@ -139,10 +139,12 @@ const lessonPassed = () => (APP && lesson.ref && lesson.ref.video && !(lesson.re
 
 // Ask the coach: the native shell forwards the conversation to the coach service
 const appCoachHistory = [];
+let appCoachWho = () => null;      // chad.js: 'Chad' while the rep is on the Free plan
 function appCoachReply(text){
   appCoachHistory.push({ role:'user', content:text });
-  return appCall('coach', { messages: appCoachHistory.slice(-40) }).then(r => {
-    const reply = (r && r.reply) || `${coachName()} could not answer right now. Try again in a minute.`;
+  const who = appCoachWho();
+  return appCall('coach', { messages: appCoachHistory.slice(-40), ...(who ? { coach:who } : {}) }).then(r => {
+    const reply = (r && r.reply) || `${who || coachName()} could not answer right now. Try again in a minute.`;
     appCoachHistory.push({ role:'assistant', content:reply });
     return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
   }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[] }));

@@ -756,10 +756,11 @@ appSafe('rep', initRep);
     pro = open(os.path.join(HERE, 'pro.js'), encoding='utf-8').read()
     ads = open(os.path.join(HERE, 'ads.js'), encoding='utf-8').read()
     throwdown = open(os.path.join(HERE, 'throwdown.js'), encoding='utf-8').read()
+    chad = open(os.path.join(HERE, 'chad.js'), encoding='utf-8').read()
     zak = open(os.path.join(HERE, 'zak.js'), encoding='utf-8').read()
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + zak + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + zak + '\n\n' + extras + '\n\n// ============ INIT ============')
 
     # ---- styles for the real lesson player ----
     css = """
