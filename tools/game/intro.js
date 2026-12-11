@@ -45,7 +45,14 @@ function introKit(g, T){
   };
   const walk = () => 'side-' + (Math.floor(T / 150) % 2);
   let rideCv = introKit.ride; if (!rideCv) { rideCv = introKit.ride = document.createElement('canvas'); rideCv.width = RIDER_W; rideCv.height = RIDER_H; }
-  const rider = (look, x, y, flip, moving) => {
+  const rider = (look, x, y, flip, moving, buddy) => {
+    if (look === CHAD_LOOK && chadBody) {           // his real art, with room for a passenger
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+      chadRide(g, Math.round(x) * 3, Math.round(y) * 3, 3, { dir: flip ? -1 : 1, moving, T, buddy: buddy && buddy.look ? buddy.look : buddy,
+        buddyOver: buddy && buddy.over ? (bx, fy) => { g.setTransform(3, 0, 0, 3, 0, 0); buddy.over(bx / 3, fy / 3); g.setTransform(1, 0, 0, 1, 0, 0); } : null });
+      g.restore(); return;
+    }
+    if (buddy) spr(buddy.look || buddy, x + (flip ? 20 : -20), y - 3, {});
     drawSprite(rideCv, { ...look, ride:'segway' }, { ride:true, pose: 'idle', flip:false });
     g.save(); g.translate(Math.round(x), Math.round(y) - RIDER_OY + (moving ? Math.round(Math.sin(T / 90)) : 0));
     if (flip) { g.scale(-1, 1); } g.drawImage(rideCv, -RIDER_OX, 0); g.restore();
@@ -55,6 +62,7 @@ function introKit(g, T){
   const house = (x, y, w, h, wall, roof) => { R(x, y, w, h, wall); R(x - 3, y - 6, w + 6, 7, roof); R(x + w / 2 - 5, y + h - 18, 10, 18, '#3b2a22'); R(x + 5, y + 8, 9, 9, '#ffd98a'); R(x + w - 14, y + 8, 9, 9, '#ffd98a'); };
   return { R, text, spr, walk, rider, lerp, ease, house, G:INTRO_GROUND };
 }
+const introSkin = () => SKINS[(ME.look && ME.look.skin)] || SKINS[2];
 const introMe = (o) => Object.assign({ ...DEFAULT_LOOK }, ME.look || {}, { ride:'none' }, o || {});
 const INTRO_MOM = { skin:1, hair:'bob', hairColor:2, face:'none', top:'cardigan', hat:'none', pants:'jeans', shoes:'loafers', extra:'none', ride:'none' };
 const INTRO_DAD = { skin:1, hair:'short', hairColor:5, face:'mustache', top:'flannel', hat:'none', pants:'khaki', shoes:'boots', extra:'none', ride:'none' };
@@ -65,22 +73,26 @@ const INTRO_BOSS = { skin:3, hair:'buzz', hairColor:0, face:'goatee', top:'oxfor
 const INTRO_DROP = [
   { who:'CHAD', say:'“First door’s right there. Hit me up in the chat if you get stuck. I will not be much help.”', ms:2600, draw:(k, p) => {
       introStreet(k);
-      const x = k.lerp(-40, 70, k.ease(p * 1.4));
-      k.rider(CHAD_LOOK, x, k.G, false, p < .7);
-      k.spr(introMe(), p < .75 ? x + 26 : k.lerp(x + 26, 122, (p - .75) * 4), k.G, { pose: p < .75 ? 'idle' : k.walk() });
+      const x = k.lerp(-50, 62, k.ease(p * 1.5)), on = p < .7;
+      k.rider(CHAD_LOOK, x, k.G, false, p < .66, on ? introMe() : null);
+      if (!on) k.spr(introMe(), k.lerp(x + 22, 122, (p - .7) * 3.4), k.G, { pose: p < .99 ? k.walk() : 'up-0' });
     } },
   { say:'He rode off before you could ask a single question. The door was still there.', ms:2400, draw:(k, p) => {
       introStreet(k);
-      k.rider(CHAD_LOOK, k.lerp(70, 230, k.ease(p)), k.G, false, true);
+      k.rider(CHAD_LOOK, k.lerp(62, 240, k.ease(p)), k.G, false, true);
       k.spr(introMe(), 122, k.G, { pose:'up-0' });
     } },
 ];
 function introStreet(k){
-  k.R(0, 0, 180, 150, '#1b2440'); for (let i = 0; i < 14; i++) k.R((i * 53) % 180, (i * 29) % 60, 1, 1, '#ffffff');
-  k.R(0, k.G - 4, 180, 30, '#27303a'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
-  k.house(8, k.G - 62, 52, 58, '#6d7f95', '#2b303b'); k.house(104, k.G - 70, 60, 66, '#b9a27c', '#5a3d26');
+  // broad daylight: blue sky, a sun, a couple of clouds, lawns
+  k.R(0, 0, 180, 150, '#8fd0f5'); k.R(0, 0, 180, 26, '#7cc4f0');
+  k.R(150, 10, 14, 14, '#ffe27a'); k.R(152, 8, 10, 18, '#ffe27a'); k.R(148, 12, 18, 10, '#ffe27a');
+  [[18, 18], [84, 30], [124, 12]].forEach(([cx, cy]) => { k.R(cx, cy, 26, 6, '#ffffff'); k.R(cx + 5, cy - 4, 14, 5, '#ffffff'); });
+  k.R(0, k.G - 12, 180, 10, '#6fb35a'); k.R(0, k.G - 4, 180, 30, '#5b6470'); k.R(0, k.G - 4, 180, 3, '#c9c9c4'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
+  k.R(68, k.G - 30, 5, 22, '#6b4a2e'); k.R(60, k.G - 46, 21, 20, '#3f8f4a'); k.R(64, k.G - 51, 13, 8, '#4fa85a');
+  k.house(8, k.G - 62, 52, 58, '#8ea3bb', '#3a4250'); k.house(104, k.G - 70, 60, 66, '#b9a27c', '#5a3d26');
   k.R(128, k.G - 22, 12, 22, '#F4711E'); k.R(137, k.G - 12, 2, 2, '#ffd98a');
-  k.text('SALES BASICS', 134, k.G - 80, 7, '#F4711E');
+  k.R(98, k.G - 87, 72, 13, '#141416'); k.text('SALES BASICS', 134, k.G - 80, 7, '#F4711E');
 }
 
 const INTRO_PATHS = {
@@ -96,15 +108,22 @@ const INTRO_PATHS = {
         if (p > .45 && p < .8) k.R(bx - 4, by, 9, 10, '#a6372d');
         k.spr(introMe(), x, k.G, { pose: p < 1 ? k.walk() : 'idle' });
       } },
-    { say:'Six months later. Paper hat, a fryer, and a paycheck for $312.', ms:2600, draw:(k, p, T) => {
+    { say:'Six months later. Paper hat, a fryer, and payday. Your manager counted it out in coins.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f0e4c8'); k.R(0, 0, 180, 30, '#c8402c'); k.text('BURGER  BARN', 90, 15, 11, '#ffe9b0');
         k.R(0, k.G - 2, 180, 30, '#8f8f8f'); for (let i = 0; i < 9; i++) k.R(i * 20, k.G + 6, 10, 10, '#a9a9a9');
         k.R(128, 46, 40, 46, '#9aa3ad'); k.R(132, 50, 32, 14, '#3a3d46'); k.R(134, 70 + Math.round(Math.sin(T / 120)), 28, 3, '#f4c44e');
         k.spr(INTRO_BOSS, 34, k.G, { mood: Math.floor(T / 300) % 2 ? 'shout' : 'grumpy' });
         k.spr(introMe({ top:'polo', hat:'cap' }), 92, k.G, { mood:'grumpy' });
         k.R(0, k.G - 30, 180, 9, '#d8cfbd'); k.R(0, k.G - 21, 180, 21, '#b84f0e');
-        const y = k.lerp(-30, 52, k.ease(p * 1.6));
-        k.R(58, y, 64, 30, '#ffffff'); k.R(58, y, 64, 6, '#2e7d4f'); k.text('PAY  $312.00', 90, y + 18, 9, '#141416');
+        // the manager drops a handful of coins across the counter, then we see what payday came to
+        const coin = (x, y, s) => { k.R(x - s, y - s + 1, s * 2, s * 2 - 2, '#b8860b'); k.R(x - s + 1, y - s, s * 2 - 2, s * 2, '#b8860b'); k.R(x - s + 1, y - s + 1, s * 2 - 2, s * 2 - 2, '#f4c44e'); k.R(x - s + 1, y - s + 1, Math.max(1, s - 1), 1, '#fff1b8'); };
+        for (let i = 0; i < 6; i++) { const q = Math.max(0, Math.min(1, p * 2.6 - i * .12)); if (q > 0 && q < 1) coin(k.lerp(46, 78 + i * 2, q), k.G - 40 - Math.sin(q * Math.PI) * (14 + i * 2), 2); }
+        const y = k.lerp(-52, 40, k.ease((p - .45) * 2.2));
+        if (p > .45) {
+          k.R(52, y, 76, 48, '#141416'); k.R(54, y + 2, 72, 44, '#2b303b'); k.text('PAYDAY', 90, y + 9, 7, '#f4c44e');
+          k.R(66, y + 24, 48, 16, '#8a5a3c'); k.R(68, y + 22, 44, 16, introSkin()); k.R(62, y + 26, 8, 10, introSkin()); k.R(74, y + 36, 34, 2, '#8a5a3c');
+          [[76, 28, 4], [87, 25, 4], [98, 29, 4], [82, 33, 3], [93, 34, 3], [105, 27, 3]].forEach(([cx, cy, s]) => coin(cx, y + cy, s));
+        }
       } },
     { say:'A guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, 0, 180, 54, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
@@ -125,7 +144,7 @@ const INTRO_PATHS = {
         k.R(-10, 30, 70, k.G - 34, '#f0e4c8'); k.R(-10, 26, 70, 8, '#c8402c');
         k.R(40, k.G - 3, 14, 3, '#c8402c');
         const x = k.lerp(70, 240, k.ease(p));
-        k.spr(introMe(), x - 20, k.G - 3, {}); k.rider(CHAD_LOOK, x, k.G, false, true);
+        k.rider(CHAD_LOOK, x, k.G, false, true, introMe());
       } },
   ] },
   college: { name:'Go to college', icon:'ph-graduation-cap', blurb:'Four years and a diploma.', shots:[
@@ -161,7 +180,7 @@ const INTRO_PATHS = {
         k.text('S', 70, y, 30, '#F4711E', 'center', "'Anton', 'Barlow', sans-serif");
         if (p > .42 && p < .6) { for (let i = 0; i < 6; i++) k.R(52 + i * 7, 74 + (i % 2) * 3, 3, 3, '#f3f2ee'); }
         const x = k.lerp(40, 250, k.ease((p - .55) * 2.4));
-        k.spr(introMe(), x - 20, k.G - 3, {}); k.rider(CHAD_LOOK, x, k.G, false, p > .55);
+        k.rider(CHAD_LOOK, x, k.G, false, p > .55, p > .5 ? introMe() : null); if (p <= .5) k.spr(introMe(), 24, k.G, {});
       } },
   ] },
   mission: { name:'Serve a mission', icon:'ph-airplane-tilt', blurb:'Two years, far from home.', shots:[
@@ -199,8 +218,8 @@ const INTRO_PATHS = {
     { say:'Mom was still holding the sign when the Segway left.', ms:2800, draw:(k, p) => {
         introAirport(k, true);
         k.spr(INTRO_MOM, 120, k.G, { mood:'grumpy' }); k.spr(INTRO_DAD, 150, k.G, { mood:'grumpy' });
-        const x = k.lerp(54, -60, k.ease(p));
-        introPoncho(k, x + 22, false, 3); k.rider(CHAD_LOOK, x, k.G, true, true);
+        const x = k.lerp(54, -70, k.ease(p));
+        k.rider(CHAD_LOOK, x, k.G, true, true, { look: introPonchoLook(), over: (bx, fy) => introPonchoStripes(k, bx, fy - 30) }); if (!chadBody) introPonchoStripes(k, x + 20, k.G - 33);
       } },
   ] },
 };
@@ -220,10 +239,14 @@ function introAirport(k, home){
   k.R(6, 78, 44, 14, '#27406a'); k.text(home ? 'ARRIVALS' : 'DEPARTURES', 28, 85, 6, '#f4c44e');
   if (home) { k.R(108, k.G - 74, 56, 20, '#ffffff'); k.R(108, k.G - 74, 56, 2, '#F4711E'); k.text('WELCOME HOME', 136, k.G - 63, 6.5, '#c8402c'); k.R(118, k.G - 54, 2, 12, '#8a6b45'); k.R(152, k.G - 54, 2, 12, '#8a6b45'); }
 }
+const introPonchoLook = () => introMe({ top:'oxford', pants:'slacks', hat:'none', shoes:'boots', skin: Math.min(5, ((ME.look && ME.look.skin) || 2) + 1) });
 function introPoncho(k, x, walking, sink){
   const me = introMe({ top:'oxford', pants:'slacks', hat:'none', shoes:'boots', skin: Math.min(5, ((ME.look && ME.look.skin) || 2) + 1) });
   k.spr(me, x, k.G - (sink || 0), { pose: walking ? k.walk() : 'idle' });
   const y = k.G - (sink || 0) - 30;
+  introPonchoStripes(k, x, y);
+}
+function introPonchoStripes(k, x, y){
   for (let i = 0; i < 13; i++) { const w = 12 + i * 1.3; k.R(x - w / 2, y + i, Math.round(w), 1, ['#c8402c', '#f4c44e', '#2e7d4f', '#c8402c', '#27406a'][Math.floor(i / 3) % 5]); }
 }
 

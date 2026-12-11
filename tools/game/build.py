@@ -761,6 +761,9 @@ appSafe('rep', initRep);
     chad_sheet = os.path.join(HERE, 'chad-sprite.webp')
     if os.path.exists(chad_sheet):
         chad = chad.replace('/*CHAD_SHEET*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_sheet, 'rb').read()).decode() + "'")
+    chad_body = os.path.join(HERE, 'chad-body.webp')
+    if os.path.exists(chad_body):
+        chad = chad.replace('/*CHAD_BODY*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_body, 'rb').read()).decode() + "'")
     basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
     intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
     zak = open(os.path.join(HERE, 'zak.js'), encoding='utf-8').read()

@@ -84,6 +84,45 @@ function chadCan(g, x, y, u){
 const CHAD_SHEET = /*CHAD_SHEET*/null;
 let chadFrameSet = null;
 if (CHAD_SHEET) buildAvatarFrames(CHAD_SHEET).then(f => { chadFrameSet = f; if (chadWas) { avatarFrames.marshall = f; repsData.marshall.photo = f[0].toDataURL('image/png'); avatar.draw(avatar.frame); } }).catch(e => console.warn('[SLAB] Chad sheet', e));
+// His full-body art (tools/game/chad-body.webp, put here by build.py), used wherever he rides: the trainings and the intro.
+const CHAD_BODY = /*CHAD_BODY*/null;
+let chadBody = null;
+if (CHAD_BODY) { const im = new Image(); im.onload = () => { chadBody = im; }; im.src = CHAD_BODY; }
+// Chad on his Segway. g is in real canvas pixels and u is how many of them make one stage pixel. (x, y) is where
+// the wheel meets the ground. o.dir 1 rolls right, -1 left; o.buddy is a look that rides along behind him;
+// o.T is the clock (wheel spin and bounce), o.moving turns those on. Returns false until the art has loaded.
+function chadRide(g, x, y, u, o){
+  if (!chadBody) return false;
+  o = o || {};
+  const dir = o.dir === -1 ? -1 : 1, T = o.T || 0, mv = !!o.moving;
+  const by = y + (mv ? Math.round(Math.sin(T / 90)) * u : 0);
+  const R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x + a * u), Math.round(by + b * u), Math.round(w * u), Math.round(h * u)); };
+  const back = o.buddy ? 25 : 12;
+  g.save();
+  if (o.buddy) {                                  // the passenger stands behind him and hangs on
+    const c = spriteCanvas(o.buddy, 'idle', mv ? 'shout' : 'happy');
+    g.imageSmoothingEnabled = false;
+    const bx = x - dir * 18 * u, lean = mv ? -dir * u : 0;
+    g.drawImage(c, Math.round(bx - SPR_W * u / 2 + lean), Math.round(by - (SPR_H + 10) * u), SPR_W * u, SPR_H * u);
+    if (o.buddyOver) o.buddyOver(bx + lean, by - 10 * u);
+  }
+  const h = 76 * u, w = h * chadBody.naturalWidth / chadBody.naturalHeight;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(chadBody, Math.round(x - w / 2 + dir * 1 * u), Math.round(by - 10 * u - h + 2 * u), w, h);
+  // deck, fender, wheel, post and bars go in front of his shoes
+  const x0 = dir === 1 ? -back : -13, len = back + 13;
+  R(x0, -12, len, 3, '#1b1b20'); R(x0, -12, len, 1, '#F4711E');
+  g.fillStyle = '#0e0e11'; g.beginPath(); g.arc(x, by - 7 * u, 7.5 * u, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#3a3d46'; g.beginPath(); g.arc(x, by - 7 * u, 4.5 * u, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#c9c9c4'; g.lineWidth = Math.max(1, u * .8);
+  for (let i = 0; i < 3; i++) { const a = (mv ? T / 70 * dir : 0) + i * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 4 * u, by - 7 * u - Math.sin(a) * 4 * u); g.lineTo(x + Math.cos(a) * 4 * u, by - 7 * u + Math.sin(a) * 4 * u); g.stroke(); }
+  g.fillStyle = '#F4711E'; g.beginPath(); g.arc(x, by - 7 * u, 1.4 * u, 0, Math.PI * 2); g.fill();
+  const px = dir === 1 ? 11 : -13;
+  R(px, -50, 2, 39, '#8a929c'); R(px, -50, 1, 39, '#c9c9c4'); R(px - 3, -52, 8, 2, '#141416');
+  if (mv) { R(dir === 1 ? -back - 7 : 15, -9, 5, 1, 'rgba(255,255,255,.55)'); R(dir === 1 ? -back - 11 : 17, -5, 7, 1, 'rgba(255,255,255,.4)'); }
+  g.restore();
+  return true;
+}
 function chadFrames(){
   if (chadFrameSet) return chadFrameSet;
   const mk = (mood, bob, can, lift) => {

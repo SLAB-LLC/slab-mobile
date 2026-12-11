@@ -176,6 +176,12 @@ function basicsPlay(host, ref, onDone){
   const draw = () => {
     if (dead) return;
     const mood = talking && tick % 2 ? 'shout' : 'happy';
+    if (chadBody) {
+      if (cv.width !== 336) { cv.width = 336; cv.height = 272; cv.style.imageRendering = 'auto'; cv.style.width = '180px'; cv.style.height = '146px'; }
+      const g = cv.getContext('2d'); g.clearRect(0, 0, 336, 272);
+      chadRide(g, 168, 268 + (!moving && talking && tick % 2 ? -3 : 0), 3.05, { dir: flip ? -1 : 1, moving, T: tick * 170 });
+      return;
+    }
     try { drawSprite(cv, look, { pose: moving ? 'side-' + (tick % 2) : 'idle', mood, flip: moving && flip, ride:true, bob: moving ? 0 : (tick % 4 === 0 ? 1 : 0) }); } catch (e) { drawSprite(cv, CHAD_LOOK, { mood }); }
   };
   const loop = setInterval(() => { if (!document.contains(host) || !host.classList.contains('ct')) { dead = true; clearInterval(loop); clearInterval(typing); return; } tick++; draw(); }, 170);
