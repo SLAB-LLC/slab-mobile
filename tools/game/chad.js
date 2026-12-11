@@ -79,15 +79,19 @@ function chadCan(g, x, y, u){
   r('#F4711E', 1, 3, 1, 3); r('#141416', 2, 3, 1, 1); r('#F4711E', 2, 4, 1, 2); r('#141416', 1, 6, 1, 1);
 }
 // The chat avatar wants 8 frames: idle, blink, thinking x2, mouth closed, talking x3
+// When tools/game/chad-sprite.webp exists, build.py puts it here: a portrait sheet like Marshall's (4 x 2 poses on
+// magenta: idle, blink, can raised, sipping, mouth closed, then three talking mouths). It replaces the drawn frames.
+const CHAD_SHEET = /*CHAD_SHEET*/null;
 let chadFrameSet = null;
+if (CHAD_SHEET) buildAvatarFrames(CHAD_SHEET).then(f => { chadFrameSet = f; if (chadWas) { avatarFrames.marshall = f; repsData.marshall.photo = f[0].toDataURL('image/png'); avatar.draw(avatar.frame); } }).catch(e => console.warn('[SLAB] Chad sheet', e));
 function chadFrames(){
   if (chadFrameSet) return chadFrameSet;
-  const mk = (mood, bob, can) => {
+  const mk = (mood, bob, can, lift) => {
     const c = document.createElement('canvas'); c.width = AVATAR_W; c.height = AVATAR_H;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const u = 6, w = 28 * u, h = 26 * u, dx = Math.round((AVATAR_W - w) / 2), dy = AVATAR_H - h + bob * u;
     g.drawImage(spriteCanvas(CHAD_LOOK, 'idle', mood), 4, 0, 28, 26, dx, dy, w, h);
-    chadCan(g, dx + 22 * u, AVATAR_H - (9 + can) * u, u);
+    chadCan(g, dx + (22 - (lift || 0)) * u, AVATAR_H - (9 + can) * u, u);
     return c;
   };
   const idle = mk('happy', 0, 0), blink = mk('happy', 0, 0);
@@ -98,7 +102,8 @@ function chadFrames(){
     g.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`;
     [10, 11, 15, 16].forEach(x => { for (let y = 9; y <= 12; y++) { const p = g.getImageData(dx + x * u + 2, dy + y * u + 2, 1, 1).data; if (p[0] + p[1] + p[2] < 150 || p[0] + p[1] + p[2] > 700) g.fillRect(dx + x * u, dy + y * u, u, u); } });
   } catch (e) {}
-  chadFrameSet = [idle, blink, mk('happy', 0, 2), mk('happy', 1, 3), idle, mk('shout', 0, 0), mk('happy', -1, 1), mk('shout', -1, 1)];
+  // frames 2 and 3 are "thinking": he takes a sip while he works out an answer
+  chadFrameSet = [idle, blink, mk('happy', 0, 5, 6), mk('shout', 1, 8, 9), idle, mk('shout', 0, 0), mk('happy', -1, 1), mk('shout', -1, 1)];
   return chadFrameSet;
 }
 
@@ -145,6 +150,11 @@ function chadApply(){
     if (typeof navHead !== 'undefined' && navHead.draw && !$('phone').classList.contains('chat-open')) navHead.draw(0);
   } catch (e) { console.warn('[SLAB] chat could not switch coach', e); }
 }
+// Every so often, while nothing else is happening in the chat, he takes a sip
+setInterval(() => {
+  if (!chadWas || reduceMotion || avatar.state !== 'idle' || !$('phone').classList.contains('chat-open')) return;
+  [2, 3, 3, 3, 2, 0].forEach((f, i) => setTimeout(() => { if (chadWas && avatar.state === 'idle') avatar.draw(f); }, i * 260));
+}, 9000);
 // who the app asks the coach service for (bridge.js appCoachReply)
 appCoachWho = () => (chadOn() ? 'Chad' : null);
 

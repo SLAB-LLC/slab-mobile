@@ -757,6 +757,10 @@ appSafe('rep', initRep);
     ads = open(os.path.join(HERE, 'ads.js'), encoding='utf-8').read()
     throwdown = open(os.path.join(HERE, 'throwdown.js'), encoding='utf-8').read()
     chad = open(os.path.join(HERE, 'chad.js'), encoding='utf-8').read()
+    # Chad's portrait sheet, once there is one (the same kind of sheet as rylan-sprite.webp)
+    chad_sheet = os.path.join(HERE, 'chad-sprite.webp')
+    if os.path.exists(chad_sheet):
+        chad = chad.replace('/*CHAD_SHEET*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_sheet, 'rb').read()).decode() + "'")
     basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
     intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
     zak = open(os.path.join(HERE, 'zak.js'), encoding='utf-8').read()
