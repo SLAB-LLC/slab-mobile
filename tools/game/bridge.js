@@ -100,7 +100,7 @@ function appShowWatch(){
         <button class="btn ${ready ? 'btn-primary' : 'btn-disabled'}" id="lv-to-quiz" ${ready && !(lesson.review && !hasQuiz) ? '' : 'disabled'}>
           <i class="ph${ready ? '-fill' : ''} ${ready ? 'ph-play' : 'ph-lock-simple'}" aria-hidden="true"></i>${cta}
         </button>
-        <div class="lv-hint" id="lv-hint">${ready ? (hasQuiz ? `${passMark()} of ${ref.quiz.length} correct to pass` : '') : 'Watch the video to unlock ' + (hasQuiz ? 'the quiz' : 'the next lesson')}</div>
+        <div class="lv-hint" id="lv-hint">${ready ? (hasQuiz ? `${passMark()} of ${ref.quiz.length} correct to pass` : '') : (v.type === 'chad' ? 'Finish the training' : 'Watch the video') + ' to unlock ' + (hasQuiz ? 'the quiz' : 'the next lesson')}</div>
       </div>
     </div>`;
   const unlock = () => {
@@ -126,7 +126,9 @@ function appShowWatch(){
       el.addEventListener('ended', unlock);
     }
   };
-  if (v.url) mount(v.url);
+  // a Chad training is drawn by the page (tools/game/basics.js), not played from a file
+  if (v.type === 'chad') basicsPlay(host, ref, unlock);
+  else if (v.url) mount(v.url);
   else appCall('videoUrl', { id: ref.id }).then(mount).catch(() => { if (host) host.innerHTML = '<div class="lv-real-wait">Video could not load. Check your connection.</div>'; });
   $('lv-to-quiz').addEventListener('click', () => {
     if (!hasQuiz) { if (!lesson.review) { lesson.score = 0; showResult(); } return; }
