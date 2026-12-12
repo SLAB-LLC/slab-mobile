@@ -1097,7 +1097,7 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
     el.className = 'st-yell st-carsay ' + (cls || ''); el.setAttribute('role', 'status'); el.textContent = text;
     el.style.left = Math.round(Math.max(80, Math.min(street.WW - 80, pc.x)) * S) + 'px'; el.style.top = Math.round((pc.y - 36) * S) + 'px';
     wrap.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
-    return wait(ms).then(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 300); });
+    return skWait(ms).then(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 300); });
   };
   const newCar = () => { const c = document.createElement('canvas'); c.className = 'st-car'; c.setAttribute('aria-hidden', 'true'); $('path-wrap').appendChild(c); return c; };
 
@@ -1105,9 +1105,9 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
     const next = SOLO_COURSES.find(c => c.id === id); if (!next) return;
     if (reduceMotion || !street.el) { swapTo(id); showPicked(null); return; }
     if (next.theme === 'beach' || SO_TK === 'beach') return seaRide(next);
-    riding = true; dropoffRunning = true; street.busy = true; setBubble(''); showPicked(id);
+    riding = true; dropoffRunning = true; street.busy = true; setBubble(''); showPicked(id); sea.skip = false;
     const traffic = document.querySelector('.so-car'); if (traffic) traffic.style.display = 'none';
-    let car = null;
+    let car = null; const skipBtn = skipButton();
     try {
       // up the walk to the curb as he pulls up
       $('screen').scrollTo({ top:0, behavior:'smooth' });
@@ -1115,29 +1115,29 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
       const out = curb(), from = street.stops[street.at];
       const back = [from ? from.stand : out]; for (let k = Math.max(0, street.at); k >= 0; k--) back.push(isoPt(street.verts[k].u, street.verts[k].v)); back.push(out);
       car = newCar();
-      await Promise.all([walkPoints(back), wait(450).then(() => driveCar(car, -300, STOP, 2300, easeOut))]);
+      await Promise.all([walk(back, true), skWait(450).then(() => drive(car, -300, STOP, 2300, easeOut))]);
       placeMe(out, 'side-0', true);
-      haptic('wrong');
-      await say('GET IN ROOKIE!', 'so-getin', 1700);
+      if (!sea.skip) { haptic('wrong'); await say('GET IN ROOKIE!', 'so-getin', 1700); }
       // in he goes
       const G = SO_ROAD.geo(), door = SO_ROAD.roadAt(STOP + 4, ROAD_HALF / 2 + 5, G);
-      await walkPoints([out, isoPt(door.u, door.v)]);
+      await walk([out, isoPt(door.u, door.v)], true);
       street.el.style.opacity = '0'; haptic('tap');
-      await wait(350);
+      await skWait(350);
       car = await trip(car, next);
       // out they hop, he says his piece and he's gone
       const out2 = curb();
-      await wait(250);
+      await skWait(250);
       street.el.style.opacity = ''; placeMe(out2, 'down-0', false); haptic('tap');
-      await say('Go get ’em.', '', 1500);
-      await driveCar(car, STOP, 360, 1800, easeIn);
+      if (!sea.skip) await say('Go get ’em.', '', 1500);
+      await drive(car, STOP, 360, 1800, easeIn);
       car.remove(); car = null;
       const target = street.at, pts = [out2];
       for (let k = 0; k <= target; k++) pts.push(isoPt(street.verts[k].u, street.verts[k].v));
       if (street.stops[target]) pts.push(street.stops[target].stand);
-      await walkPoints(pts);
+      await walk(pts, true);
     } catch (e) { appReportError('course ride', e); }
     finally {
+      skipBtn.remove(); sea.skip = false;
       if (car) car.remove();
       if (tripDone) tripDone();
       if (soloCourse.id !== id) swapTo(id);
@@ -1272,7 +1272,7 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
       const frame = (now) => {
         if (done) return;
         if (!t0) t0 = now;
-        const t = (now - t0 - paused) / 1000, dd = skip ? L : dist(t);
+        const t = (now - t0 - paused) / 1000, dd = skip || sea.skip ? L : dist(t);
         draw(dd);
         if (dd >= L) { finish(); return; }
         raf = requestAnimationFrame(frame);
@@ -1312,6 +1312,31 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
   };
   const PL_BODY = [buildPlane(0), buildPlane(1)], PL_SHADE = buildPlane(0, true);
   const sea = { skip:false, junk:[] };
+  // Alston 2026-12-12: a Skip button pops up on every trip between neighborhoods; it lands the rep at their spot
+  // on the new street. (Tapping anywhere on the seaplane ride still skips too.)
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .so-skipbtn{ position:absolute; right:14px; z-index:2147483600; display:inline-flex; align-items:center; gap:6px; height:44px; padding:0 14px 0 18px;
+      border-radius:22px; cursor:pointer; background:linear-gradient(#24211c, #141311); border:1px solid rgba(218,174,93,.55); color:#fff;
+      font:800 14px/1 'Barlow', sans-serif; letter-spacing:.04em; box-shadow:0 8px 24px rgba(0,0,0,.5);
+      opacity:0; transform:translateY(10px) scale(.92); transition:opacity .25s ease, transform .3s cubic-bezier(.2,1.4,.4,1); pointer-events:none; }
+    .so-skipbtn.on{ opacity:1; transform:none; pointer-events:auto; }
+    .so-skipbtn svg{ width:18px; height:18px; color:var(--amber, #daae5d); }
+    .so-skipbtn:active{ transform:scale(.96); }
+    #phone.so-riding .hb-btn{ display:none !important; }
+  </style>`);
+  const skipButton = () => {
+    const phone = $('phone') || document.body, b = document.createElement('button');
+    b.type = 'button'; b.className = 'so-skipbtn';
+    b.innerHTML = 'Skip<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l8 7-8 7zM13 5l8 7-8 7z" fill="currentColor"/></svg>';
+    b.setAttribute('aria-label', 'Skip the trip');
+    const nav = phone.querySelector('.navbar');
+    const gap = nav ? Math.max(nav.offsetHeight, Math.round(phone.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)) : 76;
+    b.style.bottom = (gap + 28) + 'px';
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (sea.skip) return; sea.skip = true; haptic('tap'); b.classList.remove('on'); });
+    phone.appendChild(b); phone.classList.add('so-riding');
+    const t = setTimeout(() => b.classList.add('on'), 500);
+    return { remove: () => { clearTimeout(t); b.remove(); phone.classList.remove('so-riding'); } };
+  };
   const tween = (ms, fn) => new Promise(res => {
     if (sea.skip) { fn(1); res(); return; }
     const t0 = performance.now();
@@ -1320,17 +1345,41 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
   });
   // a walk during the ride: the ride's own camera is in charge, so the screen doesn't scroll to follow the rep (it did,
   // on the dock, and the whole view lurched); only the last walk up to the door follows, as it does after any ride
+  const skWait = (ms) => new Promise(r => { const t0 = performance.now(); const tk = () => { if (sea.skip || performance.now() - t0 >= ms) r(); else setTimeout(tk, 40); }; tk(); });
+  const walkSk = (pts, follow) => new Promise(resolve => {
+    const segs = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) { const dd = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); if (dd > 0) { segs.push({ a:pts[i - 1], b:pts[i], d:dd, t0:total }); total += dd; } }
+    if (!segs.length || reduceMotion) { resolve(); return; }
+    const speed = Math.max(90, total / 3.2), el = street.el;
+    let t0 = 0, last = 0;
+    const tick = (now) => {
+      if (sea.skip || !document.contains(el)) { resolve(); return; }
+      if (!t0) t0 = now;
+      const dist = Math.min(total, (now - t0) / 1000 * speed);
+      const seg = segs.find(q => dist <= q.t0 + q.d) || segs[segs.length - 1];
+      const f = Math.min(1, (dist - seg.t0) / seg.d), dx = seg.b.x - seg.a.x, dy = seg.b.y - seg.a.y;
+      const dir = Math.abs(dx) < 0.5 ? (dy > 0 ? 'down' : 'up') : 'side', step = Math.floor(dist / 5) % 4;
+      placeMe({ x:seg.a.x + dx * f, y:seg.a.y + dy * f }, `${dir}-${step}`, dir === 'side' && dx < 0);
+      if (step !== last && step % 2 === 1) haptic('tap');
+      last = step; if (follow && typeof followMe === 'function') followMe(seg.a.y + dy * f);
+      if (dist < total) requestAnimationFrame(tick); else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
   const walk = (pts, follow) => { if (sea.skip || !street.el) { if (street.el) placeMe(pts[pts.length - 1], 'down-0', false); return Promise.resolve(); }
-    if (follow || typeof followMe !== 'function') return walkPoints(pts);
-    const keep = followMe; followMe = () => {}; return walkPoints(pts).finally(() => { if (followMe !== keep) followMe = keep; }); };
-  const drive = (car, a, b, ms, e) => driveCar(car, sea.skip ? b : a, b, sea.skip ? 1 : ms, e);
+    return walkSk(pts, follow); };
+  // a drive already under way when Skip is tapped stops being waited on (the car is about to be taken away anyway)
+  const drive = (car, a, b, ms, e) => sea.skip ? driveCar(car, b, b, 1, e) : new Promise(r => {
+    let over = false; const end = () => { if (!over) { over = true; r(); } };
+    driveCar(car, a, b, ms, e).then(end);
+    const tk = () => { if (over) return; if (sea.skip) end(); else setTimeout(tk, 40); }; tk(); });
   const sayAt = (X, Y, text, cls, ms) => {
     if (sea.skip) return Promise.resolve();
     const S = street.S, el = document.createElement('div');
     el.className = 'st-yell st-carsay ' + (cls || ''); el.setAttribute('role', 'status'); el.textContent = text;
     el.style.left = Math.round(X * S) + 'px'; el.style.top = Math.round((Y - 40) * S) + 'px'; el.style.zIndex = 2100000;
     $('path-wrap').appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
-    return wait(ms).then(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 300); });
+    return skWait(ms).then(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 300); });
   };
 
   // the plane, its shadow, and the foam it leaves on the water (a canvas over [wx0, wx0 + ww] of the street's pixels)
@@ -1612,7 +1661,7 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
     street.el.style.opacity = ''; placeMe(start, 'down-0', false); haptic('tap');
     await walk([start, base, end, hop]);
     street.el.style.opacity = '0'; haptic('tap');
-    await wait(sea.skip ? 0 : 300);
+    await skWait(300);
     // down the lake, up, and on up into the sky, the camera keeping up
     P.spin = true;
     const fp = [];
@@ -1633,7 +1682,7 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
     riding = true; dropoffRunning = true; street.busy = true; setBubble(''); showPicked(id); sea.skip = false;
     document.querySelectorAll('.so-car').forEach(c => { c.style.display = 'none'; });
     const skipper = document.createElement('div'); skipper.className = 'so-skip'; skipper.setAttribute('role', 'button'); skipper.setAttribute('aria-label', 'Skip the ride');
-    skipper.addEventListener('click', () => { sea.skip = true; }); document.body.appendChild(skipper);
+    skipper.addEventListener('click', () => { sea.skip = true; }); document.body.appendChild(skipper); const skipBtn = skipButton();
     let car = null, P = null;
     try {
       // the ride gets the whole screen: scroll the progress card and the course tabs away, the sky at the top
@@ -1654,13 +1703,13 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
       if (!fromBeach) {
         // the manager picks them up as usual, then heads for the lake
         car = newCar();
-        await Promise.all([walk(back), wait(sea.skip ? 0 : 450).then(() => drive(car, -300, STOP, 2300, easeOut))]);
+        await Promise.all([walk(back), skWait(450).then(() => drive(car, -300, STOP, 2300, easeOut))]);
         placeMe(out, 'side-0', true); haptic('wrong');
         if (!sea.skip) await say('GET IN ROOKIE!', 'so-getin', 1700);
         const G = SO_ROAD.geo(), door = SO_ROAD.roadAt(STOP + 4, ROAD_HALF / 2 + 5, G);
         await walk([out, isoPt(door.u, door.v)]);
         street.el.style.opacity = '0'; haptic('tap');
-        await wait(sea.skip ? 0 : 350);
+        await skWait(350);
         goUp(); sky.add(WW * 0.5, WW * 6, -D.H - 260, -90, 11, SO_TK);
         P = await lakeLeg(car, rig, D); car = null;
       } else {
@@ -1728,7 +1777,7 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
         street.el.style.opacity = ''; placeMe(hop, 'down-0', false); haptic('tap');
         await walk([hop, end, base, door]);
         street.el.style.opacity = '0'; haptic('tap');
-        await wait(sea.skip ? 0 : 300);
+        await skWait(300);
         // and the manager drives them the rest of the way in, the camera riding along
         const crt = route(cpts), c0 = cpts[0].X - rig.cam, cE = cpts[cpts.length - 1].X;
         await runRoute(crt, { a:1.0, d:1.5, v:150 }, (p, k) => { drawCar(p); rig.set(Math.max(0, p.X - lerp(c0, cE, smooth(k)))); });
@@ -1744,7 +1793,7 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
       }
     } catch (e) { appReportError('seaplane ride', e); }
     finally {
-      skipper.remove(); if (P) P.remove(); if (car) car.remove();
+      skipper.remove(); skipBtn.remove(); if (P) P.remove(); if (car) car.remove();
       sea.junk.forEach(e => e.remove()); sea.junk = [];
       if (soloCourse.id !== id) swapTo(id);
       const w = $('path-wrap'); if (w) { w.style.transform = ''; w.style.overflow = ''; }
