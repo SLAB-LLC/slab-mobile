@@ -204,6 +204,13 @@ def reels_no_fake(html):
     return html[:i] + 'const VX_FAKE_CM = [];' + html[j:]
 
 
+def hat_outline(html):
+    """Duncan 2026-12-12: the top of a hat looked cut off (clearest in Home Base, where the rep is big). A hat that
+    reaches the sprite's top row had no room for its outline, so the top row now closes the shape."""
+    return rep(html, '    if ((col[y - 1] && col[y - 1][x]) || (col[y + 1] && col[y + 1][x]) || col[y][x - 1] || col[y][x + 1]) res[y][x] = OUTLINE;\n  }\n  return res;',
+               '    if ((col[y - 1] && col[y - 1][x]) || (col[y + 1] && col[y + 1][x]) || col[y][x - 1] || col[y][x + 1]) res[y][x] = OUTLINE;\n  }\n  // a hat or hair that reaches the very top row has no room for its outline, so that row closes the shape itself\n  for (let x = 0; x < W; x++) if (res[0][x]) res[0][x] = OUTLINE;\n  return res;')
+
+
 def marshall_titles(html):
     """Marshall's feedback via Duncan (2026-11-24): he still holds several pest records, so his Vault tag isn't
     "Previous", his rep page lists his records, and Ace's locked Vault drops the Cade record-holder line
@@ -211,7 +218,7 @@ def marshall_titles(html):
     html = html.replace('Marshall Hawks', 'Marshall Hawkes')   # his name is spelled Hawkes (contract, 2026-11-25)
     html = rep(html, "m:'Previous Pest Record Holder'", "m:'Pest Industry Record Holder'")
     html = rep(html, '<li>Media from other top industry reps, incl. current record holder Cade Sunderland</li>',
-               '<li class="vx-cade">Media from other top industry reps, incl. current record holder Cade Sunderland</li>')
+               '<li class="vx-cade">Media from other top industry reps, incl. current record holder Marshall Hawkes</li>')
     html = rep(html, 'VX.people = VX.people || VX.reps;\n',
                'VX.people = VX.people || VX.reps;\n'
                "if (!APP || (APP.brand && APP.brand.isAce)) document.querySelectorAll('.vx-cade').forEach(e => e.remove());\n")
@@ -738,6 +745,7 @@ appSafe('rep', initRep);
     html = lighter_lab(html)
     html = reels_no_fake(html)
     html = marshall_titles(html)
+    html = hat_outline(html)
     html = door_key(html)
     html = reels_gameplay(html)
     html = support_icons(html)
