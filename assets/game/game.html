@@ -20041,11 +20041,10 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
 // only place to change your look: the profile points here.
 if (SOLO_HOOD && typeof mountCreator === 'function' && typeof drawSprite === 'function') appSafe('home base', () => {
   document.head.insertAdjacentHTML('beforeend', `<style>
-    .hb-btn{ position:absolute; right:14px; z-index:40; display:none; align-items:center; gap:8px; height:44px; padding:0 16px 0 12px; border-radius:22px; cursor:pointer;
+    .hb-btn{ position:absolute; right:14px; z-index:40; display:none; align-items:center; justify-content:center; width:52px; height:52px; padding:0; border-radius:50%; cursor:pointer;
       background:linear-gradient(#24211c, #141311); border:1px solid rgba(218,174,93,.55); color:#fff; font:800 13.5px/1 'Barlow', sans-serif; letter-spacing:.03em;
       box-shadow:0 8px 24px rgba(0,0,0,.5), 0 0 18px rgba(255,150,50,.16); }
-    .hb-btn .hb-ico{ width:20px; height:20px; color:var(--amber, #daae5d); flex:none; }
-    #me-hb-go .hb-ico{ width:18px; height:18px; margin-right:6px; }
+    .hb-btn .hb-ico{ width:26px; height:26px; color:var(--amber, #daae5d); flex:none; }
     .hb-btn:active{ transform:scale(.96); }
     #phone.hb-lab .hb-btn{ display:inline-flex; }
     .hb{ position:absolute; inset:0; z-index:86; background:#060608; overflow:hidden; animation:hbIn .45s var(--ease-out, ease-out); }
@@ -20091,9 +20090,6 @@ if (SOLO_HOOD && typeof mountCreator === 'function' && typeof drawSprite === 'fu
     .hb-done{ flex:none; height:36px; padding:0 16px; border-radius:18px; border:0; cursor:pointer; background:var(--amber, #daae5d); color:#0b0b0d; font:800 13.5px/1 'Barlow', sans-serif; }
     .hb-creator{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
     .hb-creator::-webkit-scrollbar{ display:none; }
-    .me-hb-card{ display:flex; align-items:center; gap:12px; }
-    .me-hb-card p{ flex:1; margin:0; color:var(--text-dim); font-size:13.5px; line-height:1.35; }
-    .me-hb-card p b{ display:block; color:var(--text); font-size:15px; margin-bottom:2px; }
   </style>`);
 
   // ---- the button: bottom right, over the Lab ----
@@ -20101,12 +20097,12 @@ if (SOLO_HOOD && typeof mountCreator === 'function' && typeof drawSprite === 'fu
   const phone = $('phone'); if (!phone) return;
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'hb-btn'; btn.id = 'hb-btn';
-  btn.innerHTML = ICON + 'Home base';
+  btn.innerHTML = ICON; btn.setAttribute('aria-label', 'Home base'); btn.title = 'Home base';
   phone.appendChild(btn);
-  const place = () => { const nav = phone.querySelector('.navbar'); btn.style.bottom = ((nav ? nav.offsetHeight : 76) + 14) + 'px'; };
+  const place = () => { const nav = phone.querySelector('.navbar'); const gap = nav ? Math.max(nav.offsetHeight, Math.round(phone.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)) : 76; btn.style.bottom = (gap + 28) + 'px'; };
   const onLab = () => { const pg = $('page-courses'); phone.classList.toggle('hb-lab', !!(pg && pg.classList.contains('visible'))); place(); };
   const pgc = $('page-courses'); if (pgc) new MutationObserver(onLab).observe(pgc, { attributes:true, attributeFilter:['class'] });
-  onLab(); window.addEventListener('resize', place);
+  onLab(); window.addEventListener('resize', place); setTimeout(place, 600); setTimeout(place, 2000);
   btn.addEventListener('click', () => { haptic('tap'); openHomeBase(); });
 
   // ---- the room: one pixel picture, 192 wide, in true perspective, seen from a little above head height ----
@@ -20551,16 +20547,14 @@ if (SOLO_HOOD && typeof mountCreator === 'function' && typeof drawSprite === 'fu
   }
   window.openHomeBase = openHomeBase; window.closeHomeBase = closeHomeBase;
 
-  // ---- the profile's locker now lives here ----
+  // ---- the locker lives only here: the profile drops it ----
   if (typeof renderProfile === 'function') {
     const baseProfile = renderProfile;
     renderProfile = function(){
       baseProfile.apply(this, arguments);
       const cr = $('me-creator'); if (!cr) return;
       const h = cr.previousElementSibling; if (h && h.classList.contains('me-h')) h.remove();
-      cr.outerHTML = `<div class="me-card me-hb-card" id="me-creator"><p><b>Your locker is at Home base</b>Change your fit on the rack in your warehouse.</p>
-        <button class="btn btn-primary" type="button" id="me-hb-go">${ICON}Go</button></div>`;
-      $('me-hb-go').addEventListener('click', () => openHomeBase({ dress:true }));
+      cr.remove();
     };
   }
 });
