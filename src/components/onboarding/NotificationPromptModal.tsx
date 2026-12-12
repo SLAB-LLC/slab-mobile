@@ -7,10 +7,9 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import { registerPushToken } from '../../services/notifications.service'
 import { useAuth } from '../../context/AuthContext'
-import { colors } from '../../theme/tokens'
+import { CRT, PixelText, crtStyles } from './crt'
 
 interface NotificationPromptModalProps {
   visible: boolean
@@ -19,10 +18,10 @@ interface NotificationPromptModalProps {
 }
 
 const BENEFITS = [
-  { icon: '🔥', title: 'Big Day Alerts', desc: 'When teammates close massive sales' },
-  { icon: '💬', title: 'Chat Messages', desc: 'New messages from your team' },
-  { icon: '✨', title: 'Updates', desc: 'New training content and features' },
-  { icon: '🏆', title: 'Streak Reminders', desc: 'Keep your daily streak alive' },
+  { tag: 'BIG DAYS', desc: 'Know the second someone drops a monster day.' },
+  { tag: 'UPDATES', desc: 'New trainings, pitches and features as they land.' },
+  { tag: 'RANK', desc: 'Find out when someone takes your spot on the board.' },
+  { tag: 'STREAK', desc: 'A nudge before your streak dies.' },
 ]
 
 export default function NotificationPromptModal({
@@ -56,173 +55,51 @@ export default function NotificationPromptModal({
       statusBarTranslucent
     >
       <View style={styles.backdrop}>
-        <LinearGradient
-          colors={['#141414', '#000000']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.card}
-        >
-          {/* Hero icon */}
-          <View style={styles.iconWrap}>
-            <Text style={styles.icon}>🔔</Text>
+        <View style={[crtStyles.box, styles.card]}>
+          <Text style={crtStyles.kicker}>INCOMING SIGNAL</Text>
+          <View style={styles.title}>
+            <PixelText text="TURN ON" px={5} />
+            <View style={{ height: 8 }} />
+            <PixelText text="NOTIFICATIONS" px={5} color={CRT.bright} />
           </View>
-
-          <Text style={styles.title}>Stay in the loop</Text>
-          <Text style={styles.subtitle}>
-            Turn on notifications so you don't miss what matters.
+          <Text style={[crtStyles.body, styles.subtitle]}>
+            &gt; Allow all of them, so you never miss what the team is doing.
           </Text>
 
-          {/* Benefits list */}
           <View style={styles.benefits}>
             {BENEFITS.map((b) => (
-              <View key={b.title} style={styles.benefit}>
-                <Text style={styles.benefitIcon}>{b.icon}</Text>
-                <View style={styles.benefitText}>
-                  <Text style={styles.benefitTitle}>{b.title}</Text>
-                  <Text style={styles.benefitDesc}>{b.desc}</Text>
-                </View>
+              <View key={b.tag} style={styles.benefit}>
+                <Text style={styles.benefitTag}>[{b.tag}]</Text>
+                <Text style={styles.benefitDesc}>{b.desc}</Text>
               </View>
             ))}
           </View>
 
-          {/* Buttons */}
-          <TouchableOpacity
-            style={styles.enableBtn}
-            onPress={handleEnable}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={colors.midnightBlue} />
-            ) : (
-              <Text style={styles.enableBtnText}>Enable Notifications</Text>
-            )}
+          <TouchableOpacity style={crtStyles.go} onPress={handleEnable} disabled={loading}>
+            {loading ? <ActivityIndicator color={CRT.ink} /> : <Text style={crtStyles.goText}>&gt; TURN THEM ON_</Text>}
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.laterBtn} onPress={onDismiss} disabled={loading}>
-            <Text style={styles.laterBtnText}>Maybe Later</Text>
+            <Text style={styles.laterBtnText}>&lt; not now</Text>
           </TouchableOpacity>
 
-          <Text style={styles.fineprint}>
-            You can change this anytime in Settings.
-          </Text>
-        </LinearGradient>
+          <Text style={styles.fineprint}>Tap Allow on the next box. You can change this in Settings.</Text>
+        </View>
       </View>
     </Modal>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 15, 0.78)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 380,
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    elevation: 12,
-  },
-  iconWrap: {
-    alignSelf: 'center',
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: 'rgba(243, 156, 18, 0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(243, 156, 18, 0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  icon: {
-    fontSize: 38,
-  },
-  title: {
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  subtitle: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 20,
-    lineHeight: 20,
-  },
-  benefits: {
-    gap: 10,
-    marginBottom: 22,
-  },
-  benefit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-  },
-  benefitIcon: {
-    fontSize: 22,
-  },
-  benefitText: {
-    flex: 1,
-  },
-  benefitTitle: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  benefitDesc: {
-    color: 'rgba(255,255,255,0.55)',
-    fontSize: 12,
-    marginTop: 1,
-  },
-  enableBtn: {
-    backgroundColor: colors.successGold,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-    shadowColor: colors.successGold,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  enableBtnText: {
-    color: colors.midnightBlue,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  laterBtn: {
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  laterBtnText: {
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  fineprint: {
-    color: 'rgba(255,255,255,0.35)',
-    fontSize: 11,
-    textAlign: 'center',
-    marginTop: 4,
-  },
+  backdrop: { flex: 1, backgroundColor: 'rgba(6,2,0,0.92)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 380, padding: 20, backgroundColor: CRT.bg },
+  title: { marginTop: 14, marginBottom: 14 },
+  subtitle: { color: CRT.bright, marginBottom: 14 },
+  benefits: { marginBottom: 18 },
+  benefit: { flexDirection: 'row', marginBottom: 9 },
+  benefitTag: { width: 96, color: CRT.line, fontFamily: CRT.mono, fontSize: 12, fontWeight: '700' },
+  benefitDesc: { flex: 1, color: CRT.text, fontFamily: CRT.mono, fontSize: 12, lineHeight: 17 },
+  laterBtn: { alignSelf: 'center', paddingVertical: 14 },
+  laterBtnText: { color: CRT.text, fontFamily: CRT.mono, fontSize: 12, textDecorationLine: 'underline' },
+  fineprint: { color: CRT.text, fontFamily: CRT.mono, fontSize: 10.5, textAlign: 'center', opacity: 0.6 },
 })
