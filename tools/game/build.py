@@ -764,6 +764,11 @@ appSafe('rep', initRep);
     chad_body = os.path.join(HERE, 'chad-body.webp')
     if os.path.exists(chad_body):
         chad = chad.replace('/*CHAD_BODY*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_body, 'rb').read()).decode() + "'")
+    chad_seg = {p: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(HERE, 'chad-seg-' + p + '.webp'), 'rb').read()).decode()
+                for p in ('front', 'side', 'back') if os.path.exists(os.path.join(HERE, 'chad-seg-' + p + '.webp'))}
+    if chad_seg:
+        import json as _json
+        chad = chad.replace('/*CHAD_SEG*/null', _json.dumps(chad_seg))
     basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
     intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
     # the intro's first-person pictures: tools/game/intro-art/<CODE>.webp (see intro.js)
