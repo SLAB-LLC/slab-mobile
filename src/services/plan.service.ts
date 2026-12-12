@@ -9,6 +9,16 @@ const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://www.slabtraining.
 
 export const JOIN_URL = `${SITE_URL}/join`
 
+/** Sign-up inside the app (nobody is signed in yet): make the account, then confirm the emailed code */
+async function open(path: string, body: unknown): Promise<void> {
+  const res = await fetch(`${SITE_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const json = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(json?.error || 'Something went wrong. Try again.')
+}
+export const soloSignup = (p: { email: string; password: string; displayName: string; industry?: string }) =>
+  open('/api/solo/signup', { ...p, via: 'code' })
+export const soloVerifyCode = (p: { email: string; code: string }) => open('/api/solo/verify-code', p)
+
 async function post(path: string, body?: unknown): Promise<any> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
