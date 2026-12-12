@@ -14,26 +14,134 @@ const INTRO_W = 180, INTRO_H = 150, INTRO_GROUND = 132;
 // picture per scene, seen through the rep's own eyes. A scene with its picture shows that, with a slow push-in and
 // whatever its `over` adds on top; a scene without one falls back to the side-view scene drawn in code below.
 const INTRO_ART = /*INTRO_ART*/{};
-const introImgs = {};
-Object.keys(INTRO_ART).forEach(k => { const im = new Image(); im.onload = () => { introImgs[k] = im; }; im.src = INTRO_ART[k]; });
+const introImgs = {}, introSmall = {};
+Object.keys(INTRO_ART).forEach(k => { const im = new Image(); im.onload = () => {
+  introImgs[k] = im;
+  // a tiny copy, stretched back up, is the blur for focus pulls, whip pans and speed
+  const c = document.createElement('canvas'); c.width = 128; c.height = Math.round(128 * im.naturalHeight / im.naturalWidth);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); introSmall[k] = c;
+}; im.src = INTRO_ART[k]; });
 const introHasArt = (s) => !!s.art && [].concat(s.art).every(a => introImgs[a]);
-// fx: 'ride' bounces like the back of a Segway and streaks the edges; 'in' slides the picture in from the side
-function introArtDraw(g, S, s, p, t){
-  const arts = [].concat(s.art), im = introImgs[s.cut != null && p >= s.cut ? arts[arts.length - 1] : arts[0]];
-  const W = INTRO_W * S, H = INTRO_H * S, z0 = Math.max(W / im.naturalWidth, H / im.naturalHeight);
-  const z = z0 * (1.02 + .06 * Math.min(1, t / 9000) + (s.fx === 'ride' ? .03 : 0));
-  let ox = 0, oy = 0;
-  if (s.fx === 'ride') { oy = Math.sin(t / 110) * 1.2 * S; ox = Math.sin(t / 370) * 1.5 * S; }
-  if (s.fx === 'in') ox = (1 - Math.min(1, p * 1.6)) ** 2 * -18 * S;
+
+// ---- the camera: every picture is filmed, not just shown ----
+// Points are in a 1024x768 picture (the size every intro picture is saved at). A shot's `cam` is a list of
+// [p, x, y, zoom, tilt] keys the camera eases through over the shot (p 0..1); `move` is how the rep's head moves
+// on top of that ('still' breathing, 'walk' steps, 'ride' Segway bumps, or [[p, kind], ...] to change mid-shot);
+// `blur` is [[p, x, y, radius, amount], ...] for a focus pull (sharp inside the radius); `fxo(g, p, t, st)` draws
+// on the picture in picture pixels, so whatever it draws moves with the camera; `beats` fire once at a point
+// in the shot ({p}) or when the caption reaches a word ({word}).
+const INTRO_REF_W = 1024;
+const INTRO_CAM_DEFAULT = [[0, 512, 384, 1.04, 0], [1, 512, 384, 1.14, 0]];
+const introSmooth = (p) => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
+function introKey(keys, p){
+  if (!keys || !keys.length) return null;
+  if (p <= keys[0][0]) return keys[0].slice(1);
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1], b = keys[i];
+    if (p <= b[0]) { const q = introSmooth((p - a[0]) / ((b[0] - a[0]) || 1)); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * q); }
+  }
+  return keys[keys.length - 1].slice(1);
+}
+function introHead(kind, t, W, H){
+  if (kind === 'walk') return [Math.sin(t / 620) * W * .012, (.5 - Math.abs(Math.sin(t / 310))) * H * .03, Math.sin(t / 620) * .008];
+  if (kind === 'ride') return [Math.sin(t / 370) * W * .009, (Math.sin(t / 105) * .006 + Math.sin(t / 47) * .0025) * H, Math.sin(t / 1150) * .016];
+  if (kind === 'none') return [0, 0, 0];
+  return [(Math.sin(t / 1900) * .004 + Math.sin(t / 730) * .0012) * W, Math.sin(t / 1400) * H * .005, Math.sin(t / 2600) * .004];
+}
+function introMove(s, p, t, W, H){
+  if (reduceMotion) return [0, 0, 0];
+  const m = typeof s.move === 'string' || !s.move ? [[0, s.move || 'still']] : s.move;
+  let i = 0; while (i + 1 < m.length && p >= m[i + 1][0]) i++;
+  const cur = introHead(m[i][1], t, W, H);
+  if (!i) return cur;
+  const prev = introHead(m[i - 1][1], t, W, H), w = introSmooth((p - m[i][0]) / .12);
+  return cur.map((v, j) => prev[j] + (v - prev[j]) * w);
+}
+function introBlurOver(g, key, iw, ih, fx, fy, rad, amt, W, H){
+  const off = introBlurOver.c || (introBlurOver.c = document.createElement('canvas'));
+  if (off.width !== W || off.height !== H) { off.width = W; off.height = H; }
+  const o = off.getContext('2d');
+  o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H);
+  o.setTransform(g.getTransform()); o.imageSmoothingEnabled = true; o.drawImage(introSmall[key], 0, 0, iw, ih);
+  if (rad > 0) {
+    o.globalCompositeOperation = 'destination-out';
+    const gr = o.createRadialGradient(fx, fy, rad * .35, fx, fy, rad); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    o.fillStyle = gr; o.fillRect(0, 0, iw, ih); o.globalCompositeOperation = 'source-over';
+  }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha *= amt; g.drawImage(off, 0, 0); g.restore();
+}
+function introArtDraw(g, S, s, p, t, st){
+  st = st || {};
+  const W = INTRO_W * S, H = INTRO_H * S, arts = [].concat(s.art);
+  const key = s.cut != null && p >= s.cut ? arts[arts.length - 1] : arts[0], im = introImgs[key];
+  const iw = im.naturalWidth, ih = im.naturalHeight, k = iw / INTRO_REF_W;
+  const [fx, fy, z, tilt] = introKey(reduceMotion ? [[0].concat(introKey(s.cam || INTRO_CAM_DEFAULT, 1))] : (s.cam || INTRO_CAM_DEFAULT), p);
+  const [ox, oy, r] = introMove(s, p, t, W, H);
+  const kick = st.kick ? st.kick(t) : 0, talk = st.talking && !reduceMotion ? Math.sin(t / 65) * .004 + Math.sin(t / 41) * .002 : 0;
+  const zz = Math.max(W / iw, H / ih) * Math.max(1.04, z) * (1 + kick + talk);
+  // keep the picture covering the whole stage, wherever the camera points
+  const hw = (W / 2 + Math.abs(ox)) / zz + 4, hh = (H / 2 + Math.abs(oy)) / zz + 4;
+  const cx = Math.max(hw, Math.min(iw - hw, fx * k)), cy = Math.max(hh, Math.min(ih - hh, fy * k));
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const w = im.naturalWidth * z, h = im.naturalHeight * z;
-  g.drawImage(im, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h);
-  if (s.fx === 'ride') { g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 10; i++) { const q = ((t / 420 + i * .37) % 1), side = i % 2 ? 1 : -1, y = H * (.2 + (i * .13) % .6); g.fillRect(W / 2 + side * W * (.3 + q * .25), y, W * .05 * (1 + q), Math.max(1, S * .5)); } }
-  if (s.cut != null && p >= s.cut && p < s.cut + .08) { g.fillStyle = `rgba(255,255,255,${1 - (p - s.cut) / .08})`; g.fillRect(0, 0, W, H); }
+  g.translate(W / 2 + ox, H / 2 + oy); g.rotate((tilt || 0) + r); g.scale(zz, zz); g.translate(-cx, -cy);
+  g.drawImage(im, 0, 0);
+  const bl = s.blur && !reduceMotion ? introKey(s.blur, p) : null;
+  if (bl && bl[3] > .01 && introSmall[key]) introBlurOver(g, key, iw, ih, bl[0] * k, bl[1] * k, bl[2] * k, bl[3], W, H);
+  if (s.fxo) { g.save(); g.scale(k, k); try { s.fxo(g, p, t, st); } catch (e) { console.warn('[SLAB] intro fx', e); } g.restore(); }
+  g.restore();
+  if (s.cut != null && p >= s.cut && p < s.cut + .06) { g.fillStyle = `rgba(255,255,255,${1 - (p - s.cut) / .06})`; g.fillRect(0, 0, W, H); }
   // soft dark edges so the caption box and the picture sit together
   const v = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * .95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-  g.imageSmoothingEnabled = false; g.restore();
+  g.imageSmoothingEnabled = false;
+}
+// eyelids, for a blink between shots (a = 0 open, 1 shut)
+function introLids(g, W, H, a){
+  if (a <= 0) return;
+  a = Math.min(1, a);
+  // at a = 1 each lid passes the middle at its corners too, so the picture is fully covered
+  const Y = H * .62 * a, b = H * .14 * a;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const lid = (top) => {
+    const gr = g.createLinearGradient(0, top ? 0 : H, 0, top ? Y + b : H - Y - b);
+    gr.addColorStop(0, '#000'); gr.addColorStop(.85, '#140806'); gr.addColorStop(1, '#2a100b');
+    g.fillStyle = gr; g.beginPath();
+    if (top) { g.moveTo(-10, -10); g.lineTo(W + 10, -10); g.lineTo(W + 10, Y - b); g.quadraticCurveTo(W / 2, Y + b, -10, Y - b); }
+    else { g.moveTo(-10, H + 10); g.lineTo(W + 10, H + 10); g.lineTo(W + 10, H - Y + b); g.quadraticCurveTo(W / 2, H - Y - b, -10, H - Y + b); }
+    g.closePath(); g.fill();
+  };
+  lid(true); lid(false);
+  if (a >= 1) { g.fillStyle = '#0c0504'; g.fillRect(0, 0, W, H); }
+  g.restore();
+}
+// little sounds, made here (no audio files): Chad's talking blips, coins, a clock, knocks, a whoosh
+const introSound = { on: (() => { try { return localStorage.getItem('slab.intro.sound') !== '0'; } catch (e) { return true; } })(), ac: null };
+function introSfx(kind, n){
+  if (!introSound.on) return;
+  try {
+    const ac = introSound.ac || (introSound.ac = new (window.AudioContext || window.webkitAudioContext)());
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime, out = ac.createGain(); out.connect(ac.destination);
+    const tone = (type, f0, f1, dur, vol, at) => {
+      const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.connect(gn); gn.connect(out);
+      o.frequency.setValueAtTime(f0, t + (at || 0)); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + (at || 0) + dur);
+      gn.gain.setValueAtTime(0, t + (at || 0)); gn.gain.linearRampToValueAtTime(vol, t + (at || 0) + .005); gn.gain.exponentialRampToValueAtTime(.0001, t + (at || 0) + dur);
+      o.start(t + (at || 0)); o.stop(t + (at || 0) + dur + .02);
+    };
+    const noise = (dur, vol, f, q, at) => {
+      const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), gn = ac.createGain(); src.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q || 1;
+      src.connect(bp); bp.connect(gn); gn.connect(out); gn.gain.value = vol; src.start(t + (at || 0));
+    };
+    if (kind === 'blip') tone('square', 150 + ((n || 0) * 37) % 90, 0, .045, .025);
+    else if (kind === 'coin') { tone('sine', 1500 + Math.random() * 300, 0, .12, .05); tone('sine', 2300, 0, .09, .025, .03); }
+    else if (kind === 'tick') tone('square', 2400, 0, .012, .012);
+    else if (kind === 'knock') { tone('sine', 140, 55, .16, .5); noise(.06, .35, 900, .8); }
+    else if (kind === 'whoosh') noise(.35, .12, 700, .6);
+    else if (kind === 'cash') { tone('sine', 1320, 0, .18, .05); tone('sine', 1760, 0, .3, .05, .08); noise(.08, .05, 5000, 1); }
+    else if (kind === 'pop') tone('sine', 520, 880, .07, .05);
+  } catch (e) {}
 }
 const introCoin = (k, x, y, s) => { k.R(x - s, y - s + 1, s * 2, s * 2 - 2, '#b8860b'); k.R(x - s + 1, y - s, s * 2 - 2, s * 2, '#b8860b'); k.R(x - s + 1, y - s + 1, s * 2 - 2, s * 2 - 2, '#f4c44e'); k.R(x - s + 1, y - s + 1, Math.max(1, s - 1), 1, '#fff1b8'); };
 
@@ -54,7 +162,18 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .in-cap{ margin:14px 16px 0; min-height:118px; padding:14px 16px; border-radius:14px; background:#131317; border:1px solid rgba(255,255,255,.1); font:500 16px/1.4 'Barlow', sans-serif; }
   .in-cap b{ display:block; margin-bottom:5px; font:700 11px/1 'Courier Prime', monospace; letter-spacing:.18em; color:#F4711E; }
   .in-next{ margin:12px 16px calc(18px + env(safe-area-inset-bottom)); border:0; border-radius:14px; padding:16px; background:#F4711E; color:#0b0b0d; font:700 16px/1 'Barlow', sans-serif; cursor:pointer; }
-  .in-dots{ display:flex; gap:5px; margin:12px 16px 0; } .in-dots i{ flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14); } .in-dots i.on{ background:#F4711E; }
+  .in-dots{ display:flex; gap:5px; margin:12px 16px 0; } .in-dots i{ position:relative; flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14); overflow:hidden; }
+  .in-dots s{ position:absolute; left:0; top:0; bottom:0; width:0; background:#F4711E; text-decoration:none; }
+  .in-tr{ display:flex; gap:8px; }
+  .in-card i{ font-style:normal; }
+  .in-cap{ cursor:pointer; transition:background .25s, border-color .25s; }
+  .in-cap.chad{ background:#0a84ff; border-color:#0a84ff; color:#fff; border-radius:20px 20px 20px 6px; }
+  .in-cap.chad b{ color:rgba(255,255,255,.75); }
+  .in-caret{ display:inline-block; width:2px; height:1em; margin-left:2px; vertical-align:-2px; background:currentColor; animation:in-caret 1s steps(2) infinite; }
+  @keyframes in-caret{ 50%{ opacity:0; } }
+  .in-hint{ margin:10px 16px 0; text-align:center; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.2em; color:#55554f; cursor:pointer; }
+  .in-hint[hidden], .in-next[hidden]{ display:none; }
+  .in-next{ animation:in-rise .35s ease-out; } @keyframes in-rise{ from{ transform:translateY(12px); opacity:0; } }
   .in-shake{ animation:in-shake .35s steps(5); } @keyframes in-shake{ 20%{ transform:translate(-4px, 2px); } 40%{ transform:translate(4px, -2px); } 60%{ transform:translate(-3px, -1px); } 80%{ transform:translate(3px, 2px); } }
 </style>`);
 
@@ -97,14 +216,73 @@ const INTRO_BOSS = { skin:3, hair:'buzz', hairColor:0, face:'goatee', top:'oxfor
 
 // Each shot: who (the speaker, optional), say (the caption), ms (how long its motion runs), draw(kit, p, T)
 // with p the shot's progress 0..1 and T the clock for idle motion.
+// ---- what moves on top of each picture (picture pixels, 1024x768) ----
+const introOnce = (st, key, fn) => { if (!st[key]) { st[key] = 1; fn(); } };
+const INTRO_FX = {
+  // the classroom clock keeps ticking; somebody in the middle row is asleep
+  clock: (g, p, t, st) => {
+    const sec = Math.floor(t / 1000);
+    if (st.sec !== sec) { st.sec = sec; if (t > 200) introSfx('tick'); }
+    const a = (sec * 6 + 90) * Math.PI / 180;
+    g.strokeStyle = '#c8402c'; g.lineWidth = 2.5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(512, 96); g.lineTo(512 - Math.cos(a) * 19, 96 - Math.sin(a) * 19); g.stroke();
+    g.font = "700 22px 'Courier Prime', monospace"; g.textAlign = 'center';
+    for (let i = 0; i < 3; i++) { const q = ((t / 1800) + i / 3) % 1; g.fillStyle = `rgba(255,255,255,${Math.sin(q * Math.PI) * .9})`; g.fillText('z', 530 + q * 40 + Math.sin(q * 9) * 6, 330 - q * 70); }
+  },
+  // the fryers steam behind him; coins clink into your hands
+  coins: (g, p, t, st) => {
+    for (let i = 0; i < 3; i++) {
+      const q = ((t / 2600) + i / 3) % 1, x = 160 + i * 42 + Math.sin(q * 6 + i) * 10, y = 330 - q * 120;
+      g.fillStyle = `rgba(255,255,255,${Math.sin(q * Math.PI) * .22})`; g.beginPath(); g.ellipse(x, y, 16 + q * 20, 10 + q * 12, 0, 0, Math.PI * 2); g.fill();
+    }
+    // the coins are already in your hands in the picture: each one you hear land nudges your hands down a touch
+    for (let i = 0; i < 5; i++) if (p >= .5 + i * .06) introOnce(st, 'c' + i, () => { introSfx('coin'); haptic('tap'); st.kicks && st.kicks.push({ t, a: .006 }); });
+  },
+  // light slides across the drive-thru glass; his can catches the sun
+  glass: (g, p, t) => {
+    g.save(); g.beginPath(); g.rect(140, 40, 820, 640); g.clip();
+    const x = -300 + ((t / 3200) % 1.4) * 1500;
+    const gr = g.createLinearGradient(x, 0, x + 220, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.transform(1, 0, -.35, 1, 0, 0); g.fillRect(x, 0, 220, 800); g.restore();
+    if (p > .6) { const s = Math.max(0, Math.sin(t / 240)) * 10; g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(493 - s, 186, s * 2, 2.5); g.fillRect(492, 187 - s, 2.5, s * 2); }
+  },
+  // money signs float off him once he says it
+  cash: (g, p, t, st) => {
+    if (st.cashAt == null) return;
+    const e = t - st.cashAt; g.font = "700 34px 'Anton', 'Barlow', sans-serif"; g.textAlign = 'center';
+    for (let i = 0; i < 9; i++) {
+      const q = (e / 1400 - i * .12); if (q < 0 || q > 1) continue;
+      const x = (i % 2 ? 690 : 230) + ((i * 97) % 120) + Math.sin(q * 5 + i) * 14, y = 420 - q * 260;
+      g.fillStyle = `rgba(74,222,128,${Math.sin(q * Math.PI)})`; g.strokeStyle = `rgba(10,40,20,${Math.sin(q * Math.PI)})`; g.lineWidth = 4;
+      g.strokeText('$', x, y); g.fillText('$', x, y);
+    }
+  },
+  // wind lines stream past from the end of the road
+  speed: (g, p, t) => {
+    g.lineCap = 'round';
+    for (let i = 0; i < 22; i++) {
+      const side = i % 2 ? 1 : -1, ang = (side > 0 ? -.55 : Math.PI + .55) + side * (((i * 53) % 100) / 100) * .95;
+      const q = ((t / 520) + i * .173) % 1, r0 = 70 + q * q * 760, len = 30 + q * 170;
+      g.strokeStyle = `rgba(255,255,255,${q * .55})`; g.lineWidth = 1.5 + q * 3;
+      g.beginPath(); g.moveTo(512 + Math.cos(ang) * r0, 330 + Math.sin(ang) * r0); g.lineTo(512 + Math.cos(ang) * (r0 + len), 330 + Math.sin(ang) * (r0 + len)); g.stroke();
+    }
+  },
+};
+// the back of the Segway, the same in every path
+const INTRO_RIDE = { art:'RIDE', move:'ride', tin:'whip', cam:[[0, 512, 620, 1.22, 0], [.5, 512, 430, 1.12, -.012], [1, 512, 360, 1.1, .016]],
+  blur:[[0, 512, 380, 470, .6]], fxo: INTRO_FX.speed, beats:[{ p:0, run:() => introSfx('whoosh') }] };
+const introName = () => (String((typeof meName === 'function' ? meName() : ME.name) || '').trim().split(/\s+/)[0]) || 'rookie';
+
 const INTRO_DROP = [
-  { who:'CHAD', art:'DROP1', fx:'in', say:'“First door’s right there. Hit me up in the chat if you get stuck. I will not be much help.”', ms:2600, draw:(k, p) => {
+  { who:'CHAD', art:'DROP1', tin:'fade', move:[[0, 'ride'], [.14, 'still']], cam:[[0, 300, 420, 1.3, 0], [.4, 300, 400, 1.36, 0], [.72, 860, 340, 1.5, 0], [1, 880, 340, 1.55, 0]],
+    beats:[{ word:'right there', run:(a) => { a.kick(.02); haptic('tap'); } }],
+    say:(n) => `“First door’s right there, ${n}. Hit me up in the chat if you get stuck. I will not be much help.”`, ms:2600, draw:(k, p) => {
       introStreet(k);
       const x = k.lerp(-50, 62, k.ease(p * 1.5)), on = p < .7;
       k.rider(CHAD_LOOK, x, k.G, false, p < .66, on ? introMe() : null);
       if (!on) k.spr(introMe(), k.lerp(x + 22, 122, (p - .7) * 3.4), k.G, { pose: p < .99 ? k.walk() : 'up-0' });
     } },
-  { art:'DROP2', say:'He rode off before you could ask a single question. The door was still there.', ms:2400, draw:(k, p) => {
+  { art:'DROP2', tin:'blink', move:[[0, 'walk'], [.6, 'still']], cam:[[0, 512, 440, 1.04, 0], [.6, 512, 392, 1.42, 0], [1, 512, 384, 1.46, 0]], say:'He rode off before you could ask a single question. The door was still there.', ms:2400, draw:(k, p) => {
       introStreet(k);
       k.rider(CHAD_LOOK, k.lerp(62, 240, k.ease(p)), k.G, false, true);
       k.spr(introMe(), 122, k.G, { pose:'up-0' });
@@ -123,8 +301,10 @@ function introStreet(k){
 }
 
 const INTRO_PATHS = {
-  dropout: { name:'Drop out', icon:'ph-door-open', blurb:'School was never the plan.', shots:[
-    { art:'D1', say:'One more lecture on something you would never use. You stood up in the middle of it.', ms:3000, draw:(k, p) => {
+  dropout: { name:'Drop out', emoji:'🚪', blurb:'School was never the plan.', shots:[
+    { art:'D1', move:[[0, 'still'], [.8, 'walk']], fxo: INTRO_FX.clock, cam:[[0, 512, 560, 1.3, 0], [.28, 520, 330, 1.25, 0], [.55, 590, 290, 1.55, 0], [.78, 590, 290, 1.5, 0], [1, 620, 220, 1.18, -.02]],
+      beats:[{ word:'stood up', run:(a) => { a.kick(.03); introSfx('whoosh'); haptic('tap'); } }],
+      say:'One more lecture on something you would never use. You stood up in the middle of it.', ms:3000, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#3b4a3f'); k.R(0, k.G - 2, 180, 30, '#6b5a45');
         k.R(20, 22, 96, 44, '#22302a'); k.R(18, 20, 100, 2, '#8a6b45'); k.R(18, 66, 100, 3, '#8a6b45'); k.text('x = ?', 68, 44, 12, '#cfe3d4');
         k.R(150, 40, 24, k.G - 42, '#2a2017'); k.R(153, 44, 18, k.G - 46, '#0c0c0f');
@@ -135,7 +315,8 @@ const INTRO_PATHS = {
         if (p > .45 && p < .8) k.R(bx - 4, by, 9, 10, '#a6372d');
         k.spr(introMe(), x, k.G, { pose: p < 1 ? k.walk() : 'idle' });
       } },
-    { art:'D2', over:(k, p) => { for (let i = 0; i < 7; i++) { const q = Math.max(0, Math.min(1, p * 2.2 - i * .13)); if (q > 0 && q < 1) introCoin(k, 78 + (i * 11) % 26, k.lerp(34, 112, q * q), 3); } }, say:'Six months later. Paper hat, a fryer, and payday. Your manager counted it out in coins.', ms:2600, draw:(k, p, T) => {
+    { art:'D2', tin:'blink', fxo: INTRO_FX.coins, cam:[[0, 502, 290, 1.6, 0], [.36, 505, 320, 1.48, 0], [.55, 530, 560, 1.36, 0], [1, 530, 585, 1.44, 0]],
+      beats:[{ word:'coins', run:(a) => a.kick(.025) }], say:'Six months later. Paper hat, a fryer, and payday. Your manager counted it out in coins.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f0e4c8'); k.R(0, 0, 180, 30, '#c8402c'); k.text('BURGER  BARN', 90, 15, 11, '#ffe9b0');
         k.R(0, k.G - 2, 180, 30, '#8f8f8f'); for (let i = 0; i < 9; i++) k.R(i * 20, k.G + 6, 10, 10, '#a9a9a9');
         k.R(128, 46, 40, 46, '#9aa3ad'); k.R(132, 50, 32, 14, '#3a3d46'); k.R(134, 70 + Math.round(Math.sin(T / 120)), 28, 3, '#f4c44e');
@@ -152,21 +333,25 @@ const INTRO_PATHS = {
           [[76, 28, 4], [87, 25, 4], [98, 29, 4], [82, 33, 3], [93, 34, 3], [105, 27, 3]].forEach(([cx, cy, s]) => coin(cx, y + cy, s));
         }
       } },
-    { art:'D3', fx:'in', say:'A guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
+    { art:'D3', tin:'fade', fxo: INTRO_FX.glass, cam:[[0, 640, 560, 1.35, 0], [.35, 625, 545, 1.38, 0], [.62, 445, 320, 1.62, 0], [1, 445, 300, 1.76, 0]],
+      blur:[[0, 640, 580, 240, .9], [.35, 640, 580, 240, .9], [.62, 445, 320, 210, .85], [1, 445, 300, 210, .85]],
+      beats:[{ word:'nothing', run:(a) => { a.kick(.03); introSfx('pop'); } }], say:'A guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, 0, 180, 54, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(96, 30, 84, k.G - 34, '#f0e4c8'); k.R(96, 26, 84, 8, '#c8402c'); k.R(118, 62, 34, 30, '#2b303b'); k.R(116, 92, 38, 4, '#d8cfbd');
         k.text('DRIVE THRU', 138, 46, 8, '#c8402c');
         g2: { const c = spriteCanvas(introMe({ top:'polo', hat:'cap' }), 'idle', 'grumpy'); k.R(0, 0, 0, 0, '#000'); introBlit(k, c, 135, 97, 30); }
         k.rider(CHAD_LOOK, k.lerp(-40, 84, k.ease(p)), k.G, false, p < 1);
       } },
-    { who:'CHAD', art:'D4', say:'“Bro. You smell like fries and you make eleven bucks an hour. Want to make six figures in four months?”', ms:1600, draw:(k, p, T) => {
+    { who:'CHAD', art:'D4', tin:'whip', fxo: INTRO_FX.cash, cam:[[0, 512, 384, 1.1, 0], [.5, 505, 300, 1.28, 0], [1, 502, 270, 1.4, 0]],
+      beats:[{ word:'six figures', run:(a) => { a.kick(.08); a.st.cashAt = a.t; introSfx('cash'); haptic('big'); } }],
+      say:(n) => `“Bro. ${n}, right? It’s on your name tag. You smell like fries and you make eleven bucks an hour. Want to make six figures in four months?”`, ms:1600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46');
         k.R(100, 20, 80, k.G - 24, '#f0e4c8'); k.R(112, 52, 50, 44, '#2b303b'); k.R(108, 96, 58, 5, '#d8cfbd');
         introBlit(k, spriteCanvas(introMe({ top:'polo', hat:'cap' }), 'idle', 'happy'), 137, 101, 34);
         k.rider(CHAD_LOOK, 62, k.G, false, false);
         if (Math.floor(T / 260) % 2) k.text('$$$', 62, 50, 12, '#2e7d4f');
       } },
-    { art:'RIDE', fx:'ride', say:'You did not clock out. The apron is probably still on the floor.', ms:2600, draw:(k, p) => {
+    { ...INTRO_RIDE, say:'You did not clock out. The apron is probably still on the floor.', ms:2600, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(-10, 30, 70, k.G - 34, '#f0e4c8'); k.R(-10, 26, 70, 8, '#c8402c');
         k.R(40, k.G - 3, 14, 3, '#c8402c');
@@ -174,7 +359,7 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, x, k.G, false, true, introMe());
       } },
   ] },
-  college: { name:'Go to college', icon:'ph-graduation-cap', blurb:'Four years and a diploma.', shots:[
+  college: { name:'Go to college', emoji:'🎓', blurb:'Four years and a diploma.', shots:[
     { art:'C1', say:'You did everything right. Four years. One diploma.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#274060'); k.R(0, k.G - 2, 180, 30, '#5a3d26'); k.R(10, 14, 160, 16, '#F4711E'); k.text('CONGRATS  GRADS', 90, 22, 9, '#141416');
         for (let i = 0; i < 7; i++) k.R(14 + i * 24, 30, 2, 10 + (i % 2) * 6, '#f4c44e');
@@ -194,7 +379,7 @@ const INTRO_PATHS = {
         introLab(k, T);
         k.spr(introMe({ top:'labcoat', extra:'goggles', hat:'none' }), 62, k.G, { mood:'grumpy' });
       } },
-    { who:'CHAD', art:'C4', fx:'in', say:'“Nice degree, nerd. What’s it pay?”', ms:1500, draw:(k, p, T) => {
+    { who:'CHAD', art:'C4', say:(n) => `“Nice degree, ${n}. What’s it pay?”`, ms:1500, draw:(k, p, T) => {
         introLab(k, T, Math.min(1, p * 3));
         k.spr(introMe({ top:'labcoat', extra:'goggles', hat:'none' }), 62, k.G, { mood:'happy' });
         k.rider(CHAD_LOOK, k.lerp(200, 132, k.ease(p * 1.5)), k.G, true, p < .66);
@@ -209,9 +394,9 @@ const INTRO_PATHS = {
         const x = k.lerp(40, 250, k.ease((p - .55) * 2.4));
         k.rider(CHAD_LOOK, x, k.G, false, p > .55, p > .5 ? introMe() : null); if (p <= .5) k.spr(introMe(), 24, k.G, {});
       } },
-    { artOnly:true, art:'RIDE', fx:'ride', say:'You left the lab coat on the bench and got on the back.', ms:2600, draw:() => {} },
+    { ...INTRO_RIDE, artOnly:true, say:'You left the lab coat on the bench and got on the back.', ms:2600, draw:() => {} },
   ] },
-  mission: { name:'Serve a mission', icon:'ph-airplane-tilt', blurb:'Two years, far from home.', shots:[
+  mission: { name:'Serve a mission', emoji:'✈️', blurb:'Two years, far from home.', shots:[
     { art:'M1', say:'White shirt, name tag, two suitcases. You said goodbye for two years.', ms:3000, draw:(k, p) => {
         introAirport(k);
         k.spr(INTRO_MOM, 28, k.G, { mood:'happy' }); k.spr(INTRO_DAD, 52, k.G, { mood:'happy' });
@@ -235,7 +420,7 @@ const INTRO_PATHS = {
         const x = k.lerp(-10, 84, k.ease(p));
         introPoncho(k, x, p < 1);
       } },
-    { who:'CHAD', art:['M3', 'M4'], cut:.3, say:'“Two years knocking doors for free. Want to get paid for it?”', ms:1800, draw:(k, p) => {
+    { who:'CHAD', art:['M3', 'M4'], cut:.3, say:(n) => `“Elder ${n}! Two years knocking doors for free. Want to get paid for it?”`, ms:1800, draw:(k, p) => {
         introAirport(k, true);
         k.spr(INTRO_MOM, 120, k.G, { mood:'grumpy' }); k.spr(INTRO_DAD, 150, k.G, { mood:'grumpy' });
         introPoncho(k, 84, false);
@@ -243,7 +428,7 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, x, k.G, false, p < .7);
         if (p > .75) { k.R(70, k.G - 30, 8, 3, '#cf946b'); }
       } },
-    { art:'RIDE', fx:'ride', say:'Mom was still holding the sign when the Segway left.', ms:2800, draw:(k, p) => {
+    { ...INTRO_RIDE, say:'Mom was still holding the sign when the Segway left.', ms:2800, draw:(k, p) => {
         introAirport(k, true);
         k.spr(INTRO_MOM, 120, k.G, { mood:'grumpy' }); k.spr(INTRO_DAD, 150, k.G, { mood:'grumpy' });
         const x = k.lerp(54, -70, k.ease(p));
@@ -279,6 +464,11 @@ function introPonchoStripes(k, x, y){
 }
 
 // ---- the player ----
+// Shots run on their own: the caption types itself out (Chad's lines with his talking blips), the camera keeps
+// moving, and the next shot blends in (a blink, a whip pan or a fade) once there has been time to read. A tap
+// finishes the line or moves on; a tap on the left quarter of the picture goes back. The last shot waits for
+// the rep to knock.
+const INTRO_TIN_MS = { fade:500, blink:1100, whip:460 };
 function introOpen(done){
   if ($('intro')) return;
   const wrap = document.createElement('div'); wrap.id = 'intro';
@@ -290,47 +480,124 @@ function introOpen(done){
     cancelAnimationFrame(raf);
     try { localStorage.setItem(INTRO_KEY(), path || 'skipped'); } catch (e) {}
     wrap.classList.remove('show');
-    setTimeout(() => { wrap.remove(); if (typeof done === 'function') done(); else showToast('Knock on your first door', 'ph-door-open'); }, 360);
+    setTimeout(() => { wrap.remove(); if (typeof done === 'function') done(); else showToast('Knock on your first door', 'ph-door'); }, 360);
+  };
+  const soundBtn = () => `<button class="in-skip in-snd" type="button" aria-pressed="${introSound.on}">${introSound.on ? 'SOUND ON' : 'SOUND OFF'}</button>`;
+  const wireTop = (path) => {
+    wrap.querySelector('.in-skip:not(.in-snd)').onclick = () => finish(path);
+    const sb = wrap.querySelector('.in-snd');
+    sb.onclick = () => { introSound.on = !introSound.on; try { localStorage.setItem('slab.intro.sound', introSound.on ? '1' : '0'); } catch (e) {} sb.outerHTML = soundBtn(); wireTop(path); if (introSound.on) introSfx('pop'); };
   };
   const pick = () => {
-    wrap.innerHTML = `<div class="in-top"><span>YOUR STORY</span><button class="in-skip" type="button">SKIP</button></div>
-      <div class="in-pick"><h2>CHOOSE YOUR PATH</h2><p>How did you end up here? Every road ends at a door.</p>
-      ${Object.entries(INTRO_PATHS).map(([id, p]) => `<button class="in-card" type="button" data-path="${id}"><i class="ph-fill ${p.icon}" aria-hidden="true"></i><span><b>${p.name}</b><span>${p.blurb}</span></span></button>`).join('')}</div>`;
-    wrap.querySelector('.in-skip').onclick = () => finish();
-    wrap.querySelectorAll('[data-path]').forEach(b => b.onclick = () => { haptic('tap'); play(b.dataset.path); });
+    wrap.innerHTML = `<div class="in-top"><span>YOUR STORY</span><span class="in-tr">${soundBtn()}<button class="in-skip" type="button">SKIP</button></span></div>
+      <div class="in-pick"><h2>CHOOSE YOUR PATH</h2><p>How did you end up here, ${esc(introName())}? Every road ends at a door.</p>
+      ${Object.entries(INTRO_PATHS).map(([id, p]) => `<button class="in-card" type="button" data-path="${id}"><i aria-hidden="true">${p.emoji}</i><span><b>${p.name}</b><span>${p.blurb}</span></span></button>`).join('')}</div>`;
+    wireTop();
+    wrap.querySelectorAll('[data-path]').forEach(b => b.onclick = () => { haptic('tap'); introSfx('pop'); play(b.dataset.path); });
   };
   const play = (path) => {
     const shots = INTRO_PATHS[path].shots.concat(INTRO_DROP).filter(s => !s.artOnly || introHasArt(s));
     const S = Object.keys(introImgs).length ? 6 : 3;          // real pictures want a sharper canvas
-    wrap.innerHTML = `<div class="in-top"><span>${INTRO_PATHS[path].name.toUpperCase()}</span><button class="in-skip" type="button">SKIP</button></div>
+    wrap.innerHTML = `<div class="in-top"><span>${INTRO_PATHS[path].name.toUpperCase()}</span><span class="in-tr">${soundBtn()}<button class="in-skip" type="button">SKIP</button></span></div>
       <div class="in-stage"><canvas width="${INTRO_W * S}" height="${INTRO_H * S}"${S > 3 ? ' style="image-rendering:auto"' : ''}></canvas></div>
-      <div class="in-dots">${shots.map(() => '<i></i>').join('')}</div>
-      <div class="in-cap" aria-live="polite"></div><div style="flex:1"></div><button class="in-next" type="button">Next</button>`;
-    const cv = wrap.querySelector('canvas'), g = cv.getContext('2d'), cap = wrap.querySelector('.in-cap'), next = wrap.querySelector('.in-next');
-    g.imageSmoothingEnabled = false; introKit.g = g; introKit.S = S;
-    let i = -1, t0 = 0, shook = false;
-    const show = (n) => {
-      i = n; t0 = performance.now(); shook = false;
-      const s = shots[i];
-      cap.innerHTML = (s.who ? `<b>${s.who}</b>` : '') + esc(s.say);
-      wrap.querySelectorAll('.in-dots i').forEach((d, k2) => d.classList.toggle('on', k2 <= i));
-      next.textContent = i === shots.length - 1 ? 'Start knocking' : 'Next';
-      if (s.who) haptic('tap');
+      <div class="in-dots">${shots.map(() => '<i><s></s></i>').join('')}</div>
+      <div class="in-cap" aria-live="polite"></div><div class="in-hint">TAP TO CONTINUE</div><div style="flex:1"></div>
+      <button class="in-next" type="button" hidden>Knock on the door</button>`;
+    wireTop(path);
+    const stage = wrap.querySelector('.in-stage'), cv = wrap.querySelector('canvas'), g = cv.getContext('2d'), cap = wrap.querySelector('.in-cap'), next = wrap.querySelector('.in-next'), hint = wrap.querySelector('.in-hint');
+    const bars = [...wrap.querySelectorAll('.in-dots s')];
+    const buf = document.createElement('canvas'); buf.width = cv.width; buf.height = cv.height; const bg = buf.getContext('2d');
+    const W = cv.width, H = cv.height;
+    introKit.S = S;
+    let i = -1, prev = -1, trans = null, knocking = false;
+    const st = [];                                   // per shot: start time, typing, beats fired, kicks
+    const textOf = (s) => typeof s.say === 'function' ? s.say(introName()) : s.say;
+    const cps = (s) => s.who ? 30 : 26;              // ms per letter
+    const lenOf = (n) => { const s = shots[n], L = textOf(s).length; return Math.max(s.ms || 0, 250 + L * cps(s) + 1000 + L * 14); };
+    const kickFn = (o) => (t) => o.kicks.reduce((a, k) => { const d = t - k.t; return d < 0 ? a : a + k.a * Math.min(1, d / 50) * Math.exp(-d / 240); }, 0);
+    const shake = () => { stage.classList.remove('in-shake'); void stage.offsetWidth; stage.classList.add('in-shake'); };
+    const show = (n, how) => {
+      const now = performance.now();
+      if (i >= 0 && n !== i) { prev = i; trans = { t0: now, type: reduceMotion ? 'fade' : (how || shots[n].tin || 'fade') }; trans.ms = reduceMotion ? 200 : INTRO_TIN_MS[trans.type] || 500; if (trans.type === 'whip') introSfx('whoosh'); }
+      i = n;
+      const s = shots[i], o = st[i] = { t0: now, kicks: [], fired: {}, typed: reduceMotion ? 1e9 : 0, L: lenOf(i) };
+      o.kick = kickFn(o);
+      o.text = textOf(s);
+      cap.classList.toggle('chad', !!s.who);
+      cap.innerHTML = (s.who ? `<b>${s.who}</b>` : '') + `<span class="in-say"></span><span class="in-caret"></span>`;
+      cap.setAttribute('aria-label', (s.who ? s.who + ': ' : '') + o.text);
+      o.say = cap.querySelector('.in-say');
+      bars.forEach((d, k2) => { d.style.width = k2 < i ? '100%' : '0%'; });
+      next.hidden = true; hint.hidden = false;
+      if (s.who) { haptic('tap'); introSfx('pop'); }
+    };
+    const beat = (o, s, b, k, t) => {
+      if (o.fired[k]) return; o.fired[k] = 1;
+      try { b.run({ kick: (a) => o.kicks.push({ t, a }), shake, st: o, t }); } catch (e) {}
+    };
+    // one frame of shot n into ctx (its own clock keeps running while it blends out)
+    const paint = (ctx, n, now) => {
+      const s = shots[n], o = st[n], t = now - o.t0, p = reduceMotion ? 1 : Math.min(1, t / o.L);
+      introKit.g = ctx;
+      try {
+        if (introHasArt(s)) { introArtDraw(ctx, S, s, p, t, o); if (s.over) { ctx.setTransform(S, 0, 0, S, 0, 0); s.over(introKit(ctx, now), p, now); } }
+        else { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, INTRO_W, INTRO_H); s.draw(introKit(ctx, now), Math.min(1, t / s.ms), now); }
+      } catch (e) { console.warn('[SLAB] intro shot', n, e); }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return p;
     };
     const frame = (now) => {
       if (closed) return;
-      const s = shots[i], p = reduceMotion ? 1 : Math.min(1, (now - t0) / s.ms);
-      g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, INTRO_W, INTRO_H);
-      try {
-        if (introHasArt(s)) { introArtDraw(g, S, s, p, now - t0); if (s.over) s.over(introKit(g, now), p, now); }
-        else s.draw(introKit(g, now), p, now);
-      } catch (e) { console.warn('[SLAB] intro shot', i, e); }
-      if (s.cut != null && introHasArt(s) && p >= s.cut && !shook) { shook = true; haptic('big'); const st = wrap.querySelector('.in-stage'); st.classList.remove('in-shake'); void st.offsetWidth; st.classList.add('in-shake'); }
-      if (s.shake && p >= s.shake && !shook) { shook = true; haptic('big'); const st = wrap.querySelector('.in-stage'); st.classList.remove('in-shake'); void st.offsetWidth; st.classList.add('in-shake'); }
+      const s = shots[i], o = st[i], t = now - o.t0;
+      // the caption types itself out
+      if (o.typed < o.text.length) {
+        const n = Math.max(0, Math.floor((t - 250) / cps(s)));
+        if (n > o.typed) {
+          for (let c = o.typed; c < Math.min(n, o.text.length); c++) if (s.who && c % 2 === 0 && /\w/.test(o.text[c])) introSfx('blip', c);
+          o.typed = Math.min(n, o.text.length); o.say.textContent = o.text.slice(0, o.typed);
+        }
+      } else if (o.say.textContent.length !== o.text.length) o.say.textContent = o.text;
+      o.talking = !!s.who && o.typed < o.text.length;
+      const said = o.text.slice(0, o.typed).toLowerCase();
+      (s.beats || []).forEach((b, k) => { if (b.word ? said.includes(b.word) : t / o.L >= b.p) beat(o, s, b, k, t); });
+      // the picture, blended with the last one while a transition runs
+      if (trans && prev >= 0) {
+        const q = Math.min(1, (now - trans.t0) / trans.ms);
+        if (trans.type === 'blink') {
+          if (q < .5) { paint(g, prev, now); introLids(g, W, H, introSmooth(q / .32)); }
+          else { paint(g, i, now); introLids(g, W, H, 1 - introSmooth((q - .68) / .32)); }
+        } else if (trans.type === 'whip') {
+          const m = 1 - Math.abs(q - .5) * 2, n = q < .5 ? prev : i;
+          paint(g, n, now);
+          g.save(); g.globalAlpha = .28; for (let k = 1; k <= 5; k++) g.drawImage(cv, (q < .5 ? -1 : 1) * k * m * W * .05, 0); g.restore();
+        } else {
+          paint(g, prev, now); paint(bg, i, now);
+          g.save(); g.globalAlpha = introSmooth(q); g.drawImage(buf, 0, 0); g.restore();
+        }
+        if (q >= 1) trans = null;
+      } else paint(g, i, now);
+      const p = Math.min(1, t / o.L);
+      bars[i].style.width = (p * 100).toFixed(1) + '%';
+      const last = i === shots.length - 1, read = o.typed >= o.text.length;
+      if (last && read && next.hidden && !knocking) { next.hidden = false; hint.hidden = true; }
+      if (!last && read && t >= o.L && !trans) show(i + 1);
       raf = requestAnimationFrame(frame);
     };
-    next.onclick = () => { haptic('tap'); if (i >= shots.length - 1) finish(path); else show(i + 1); };
-    wrap.querySelector('.in-skip').onclick = () => finish(path);
+    const tap = (e) => {
+      if (knocking || closed) return;
+      const o = st[i], r = stage.getBoundingClientRect();
+      if (o.typed < o.text.length) { o.typed = o.text.length; return; }
+      if (e.currentTarget === stage && e.clientX < r.left + r.width / 4 && i > 0) { show(i - 1, 'fade'); return; }
+      if (i < shots.length - 1) { haptic('tap'); show(i + 1); }
+    };
+    stage.addEventListener('click', tap); cap.addEventListener('click', tap); hint.addEventListener('click', tap);
+    // the last tap is the rep's own: three knocks, then the door is theirs
+    next.onclick = () => {
+      if (knocking) return; knocking = true; next.disabled = true;
+      const o = st[i];
+      [0, 260, 520].forEach((d, k) => setTimeout(() => { o.kicks.push({ t: performance.now() - o.t0, a: .035 }); shake(); introSfx('knock'); haptic('hit'); }, d));
+      setTimeout(() => finish(path), 1200);
+    };
     show(0); raf = requestAnimationFrame(frame);
   };
   pick();
