@@ -100,7 +100,7 @@ function appShowWatch(){
         <button class="btn ${ready ? 'btn-primary' : 'btn-disabled'}" id="lv-to-quiz" ${ready && !(lesson.review && !hasQuiz) ? '' : 'disabled'}>
           <i class="ph${ready ? '-fill' : ''} ${ready ? 'ph-play' : 'ph-lock-simple'}" aria-hidden="true"></i>${cta}
         </button>
-        <div class="lv-hint" id="lv-hint">${ready ? (hasQuiz ? `${passMark()} of ${ref.quiz.length} correct to pass` : '') : 'Watch the video to unlock ' + (hasQuiz ? 'the quiz' : 'the next lesson')}</div>
+        <div class="lv-hint" id="lv-hint">${ready ? (hasQuiz ? `${passMark()} of ${ref.quiz.length} correct to pass` : '') : (v.type === 'chad' ? 'Finish the training' : 'Watch the video') + ' to unlock ' + (hasQuiz ? 'the quiz' : 'the next lesson')}</div>
       </div>
     </div>`;
   const unlock = () => {
@@ -126,7 +126,9 @@ function appShowWatch(){
       el.addEventListener('ended', unlock);
     }
   };
-  if (v.url) mount(v.url);
+  // a Chad training is drawn by the page (tools/game/basics.js), not played from a file
+  if (v.type === 'chad') basicsPlay(host, ref, unlock);
+  else if (v.url) mount(v.url);
   else appCall('videoUrl', { id: ref.id }).then(mount).catch(() => { if (host) host.innerHTML = '<div class="lv-real-wait">Video could not load. Check your connection.</div>'; });
   $('lv-to-quiz').addEventListener('click', () => {
     if (!hasQuiz) { if (!lesson.review) { lesson.score = 0; showResult(); } return; }
@@ -139,10 +141,12 @@ const lessonPassed = () => (APP && lesson.ref && lesson.ref.video && !(lesson.re
 
 // Ask the coach: the native shell forwards the conversation to the coach service
 const appCoachHistory = [];
+let appCoachWho = () => null;      // chad.js: 'Chad' while the rep is on the Free plan
 function appCoachReply(text){
   appCoachHistory.push({ role:'user', content:text });
-  return appCall('coach', { messages: appCoachHistory.slice(-40) }).then(r => {
-    const reply = (r && r.reply) || `${coachName()} could not answer right now. Try again in a minute.`;
+  const who = appCoachWho();
+  return appCall('coach', { messages: appCoachHistory.slice(-40), ...(who ? { coach:who } : {}) }).then(r => {
+    const reply = (r && r.reply) || `${who || coachName()} could not answer right now. Try again in a minute.`;
     appCoachHistory.push({ role:'assistant', content:reply });
     return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
   }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[] }));

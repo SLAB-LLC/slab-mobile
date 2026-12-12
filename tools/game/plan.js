@@ -74,6 +74,7 @@ function planRefresh(){
     if (!p) return;
     const was = PLAN.plan;
     APP.plan = p; PLAN = planWithTest(p);
+    chadApply();
     if (was !== 'pro' && p.plan === 'pro') { haptic('success'); showToast('You have Pro', 'ph-crown-simple'); }
     if ($('phone').classList.contains('me-open')) renderProfile(true);
   }).catch(() => {});
@@ -170,6 +171,7 @@ if (APP) {
       haptic('tap');
       try { if (b.dataset.planTest === 'admin') localStorage.removeItem('slab.planTest'); else localStorage.setItem('slab.planTest', b.dataset.planTest); } catch (e) {}
       PLAN = planWithTest(APP.plan);
+      chadApply();
       renderProfile(true);
       if ($('leaderboard') && $('leaderboard').children.length) renderLeaderboard();
       if (typeof vxRenderDays === 'function' && $('vx-days')) vxRenderDays();
