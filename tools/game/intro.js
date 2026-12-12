@@ -70,14 +70,35 @@ function introBlurOver(g, key, iw, ih, fx, fy, rad, amt, W, H){
   }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha *= amt; g.drawImage(off, 0, 0); g.restore();
 }
+// Layered shots: `layers:{ plate, parts:[...] }` draws a plate (the picture with the moving piece taken out) and then
+// each part on top, in picture pixels: { art, x, y, w, h, pick(st, t, p) -> which art, par (how much closer than the
+// plate it sits), enter (ms to lean into frame), bob (px of sway) }. Until every piece has loaded the shot shows `art`.
+const introLayered = (s) => !!s.layers && !!introImgs[s.layers.plate] && s.layers.parts.every(pt => [].concat(pt.art).every(a => introImgs[a]));
+function introPart(g, pt, p, t, st, camX){
+  const a = pt.pick ? pt.pick(st, t, p) : [].concat(pt.art)[0], im = introImgs[a];
+  if (!im) return;
+  const w = pt.w || im.naturalWidth, h = pt.h || im.naturalHeight;
+  let x = pt.x - (camX - 512) * (pt.par || 0), y = pt.y, sc = 1;
+  if (pt.enter && !reduceMotion) { const e = introSmooth(t / pt.enter); y += (1 - e) * 70; sc = .95 + .05 * e; }
+  if (pt.bob && !reduceMotion) y += Math.sin(t / 820) * pt.bob;
+  g.save(); g.translate(x + w / 2, y + h); g.scale(sc, sc); g.drawImage(im, -w / 2, -h, w, h); g.restore();
+}
+// Chad at the drive-thru window: grins, blinks, flaps his mouth while his line types out, points on "six figures"
+function introChadPick(st, t){
+  if (st.pointAt != null && t - st.pointAt < 1200) return 'D4-chad7';
+  if (t > 700 && t % 2900 < 150) return 'D4-chad1';
+  if (st.talking) return (Math.floor(t / 110) + (Math.floor(t / 530) % 2)) % 2 ? 'D4-chad4' : 'D4-chad0';
+  return 'D4-chad0';
+}
 function introArtDraw(g, S, s, p, t, st){
   st = st || {};
   const W = INTRO_W * S, H = INTRO_H * S, arts = [].concat(s.art);
-  const key = s.cut != null && p >= s.cut ? arts[arts.length - 1] : arts[0], im = introImgs[key];
+  const lay = introLayered(s) && !(s.cut != null && p >= s.cut);
+  const key = lay ? s.layers.plate : s.cut != null && p >= s.cut ? arts[arts.length - 1] : arts[0], im = introImgs[key];
   const iw = im.naturalWidth, ih = im.naturalHeight, k = iw / INTRO_REF_W;
   const [fx, fy, z, tilt] = introKey(reduceMotion ? [[0].concat(introKey(s.cam || INTRO_CAM_DEFAULT, 1))] : (s.cam || INTRO_CAM_DEFAULT), p);
   const [ox, oy, r] = introMove(s, p, t, W, H);
-  const kick = st.kick ? st.kick(t) : 0, talk = st.talking && !reduceMotion ? Math.sin(t / 65) * .004 + Math.sin(t / 41) * .002 : 0;
+  const kick = st.kick ? st.kick(t) : 0, talk = st.talking && !lay && !reduceMotion ? Math.sin(t / 65) * .004 + Math.sin(t / 41) * .002 : 0;
   const zz = Math.max(W / iw, H / ih) * Math.max(1.04, z) * (1 + kick + talk);
   // keep the picture covering the whole stage, wherever the camera points
   const hw = (W / 2 + Math.abs(ox)) / zz + 4, hh = (H / 2 + Math.abs(oy)) / zz + 4;
@@ -86,6 +107,7 @@ function introArtDraw(g, S, s, p, t, st){
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   g.translate(W / 2 + ox, H / 2 + oy); g.rotate((tilt || 0) + r); g.scale(zz, zz); g.translate(-cx, -cy);
   g.drawImage(im, 0, 0);
+  if (lay) { g.save(); g.scale(k, k); s.layers.parts.forEach(pt => introPart(g, pt, p, t, st, cx / k)); g.restore(); }
   const bl = s.blur && !reduceMotion ? introKey(s.blur, p) : null;
   if (bl && bl[3] > .01 && introSmall[key]) introBlurOver(g, key, iw, ih, bl[0] * k, bl[1] * k, bl[2] * k, bl[3], W, H);
   if (s.fxo) { g.save(); g.scale(k, k); try { s.fxo(g, p, t, st); } catch (e) { console.warn('[SLAB] intro fx', e); } g.restore(); }
@@ -343,7 +365,8 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, k.lerp(-40, 84, k.ease(p)), k.G, false, p < 1);
       } },
     { who:'CHAD', art:'D4', tin:'whip', fxo: INTRO_FX.cash, cam:[[0, 512, 384, 1.1, 0], [.5, 505, 300, 1.28, 0], [1, 502, 270, 1.4, 0]],
-      beats:[{ word:'six figures', run:(a) => { a.kick(.08); a.st.cashAt = a.t; introSfx('cash'); haptic('big'); } }],
+      layers:{ plate:'D4-plate', parts:[{ art:['D4-chad0', 'D4-chad1', 'D4-chad4', 'D4-chad7'], pick:introChadPick, x:216, y:80, w:598, h:602, par:.06, enter:450, bob:3 }, { art:'D4-sill', x:0, y:632 }] },
+      beats:[{ word:'six figures', run:(a) => { a.kick(.08); a.st.cashAt = a.t; a.st.pointAt = a.t; introSfx('cash'); haptic('big'); } }],
       say:(n) => `“Bro. ${n}, right? It’s on your name tag. You smell like fries and you make eleven bucks an hour. Want to make six figures in four months?”`, ms:1600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46');
         k.R(100, 20, 80, k.G - 24, '#f0e4c8'); k.R(112, 52, 50, 44, '#2b303b'); k.R(108, 96, 58, 5, '#d8cfbd');
