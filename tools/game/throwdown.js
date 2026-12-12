@@ -19,7 +19,7 @@ const tdLeft = (iso) => {
 
 document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap">');
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .td-strip{ position:relative; display:block; width:100%; margin:0 0 14px; padding:14px 14px 13px; border-radius:16px; border:1px solid rgba(244,113,30,.55); overflow:hidden;
+  .td-strip{ position:relative; display:block; width:100%; margin:0 0 14px; padding:11px 14px 11px; border-radius:16px; border:1px solid rgba(244,113,30,.55); overflow:hidden;
     background:radial-gradient(120% 90% at 50% 0%, rgba(244,113,30,.20), transparent 62%), linear-gradient(180deg, #1c1410, #121214); color:var(--text); text-align:center; cursor:pointer;
     box-shadow:0 5px 0 #5c240a, 0 10px 24px rgba(244,113,30,.16); transition:transform .12s, box-shadow .12s; -webkit-tap-highlight-color:transparent; }
   .td-strip::after{ content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, transparent 38%, rgba(255,220,180,.13) 49%, transparent 58%) no-repeat; background-size:250% 100%; animation:prize-sweep 4.5s ease-in-out infinite; }
@@ -27,13 +27,13 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .td-strip.live{ border-color:#e0432c; animation:tdPulse 1.6s ease-in-out infinite; }
   @keyframes tdPulse{ 50%{ box-shadow:0 5px 0 #5c240a, 0 0 0 4px rgba(224,67,44,.2); } }
   .td-strip.deny{ animation:claim-deny .5s ease-in-out; border-color:#e8413a; background:radial-gradient(120% 90% at 50% 0%, rgba(232,65,58,.34), transparent 62%), linear-gradient(180deg, #2a1210, #141012); box-shadow:0 5px 0 #5a1512; }
-  .td-strip .td-ttl{ display:block; font:900 25px/1.02 'Orbitron', 'Barlow Condensed', 'Barlow', sans-serif; font-style:italic; letter-spacing:.04em; text-transform:uppercase; transform:skewX(-9deg) scaleX(1.08);
+  .td-strip .td-ttl{ display:block; font:900 17px/1.1 'Orbitron', 'Barlow Condensed', 'Barlow', sans-serif; font-style:italic; letter-spacing:.04em; text-transform:uppercase; transform:skewX(-9deg) scaleX(1.08);
     background:linear-gradient(180deg, #ffd27a 8%, #ff9a2e 48%, #f0561a 92%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)); }
-  .td-strip .td-rule{ display:block; width:62%; height:2px; margin:8px auto 9px; background:linear-gradient(90deg, transparent, #f0561a 18% 82%, transparent); }
-  .td-strip .td-count{ display:block; font:400 10px/1.5 'Press Start 2P', ui-monospace, monospace; color:#ffd9b8; letter-spacing:0; }
+  .td-strip .td-rule{ display:block; width:62%; height:2px; margin:6px auto 7px; background:linear-gradient(90deg, transparent, #f0561a 18% 82%, transparent); }
+  .td-strip .td-count{ display:block; font:400 9px/1.5 'Press Start 2P', ui-monospace, monospace; color:#ffd9b8; letter-spacing:0; }
   .td-strip .td-count b{ color:#fff; font-weight:400; }
   .td-strip .t{ display:block; margin-top:9px; font:700 15px/1.25 'Barlow', sans-serif; }
-  .td-strip .s{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:9px; font:600 13px/1.3 'Barlow', sans-serif; color:var(--text-dim); }
+  .td-strip .s{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:7px; font:600 12.5px/1.3 'Barlow', sans-serif; color:var(--text-dim); }
   .td-strip .s svg{ flex:none; width:18px; height:18px; image-rendering:pixelated; shape-rendering:crispEdges; }
   .td-strip .td-go{ display:inline-block; margin-top:10px; padding:8px 16px; border-radius:10px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; }
   .td-strip .td-deny{ display:flex; align-items:center; justify-content:center; gap:7px; font-size:12.5px; color:#ffb3a8; max-height:0; opacity:0; overflow:hidden; transition:max-height .3s, opacity .3s, margin .3s; }
@@ -185,7 +185,7 @@ const TD_STAKES = 'Most XP by midnight wins, the Loser will pay';
 function tdStripHTML(){
   if (!APP || !TD) return '';
   const c = TD.current, l = TD.last;
-  const strip = (cls, t, b) => `<button class="td-strip ${cls}" id="td-strip" type="button"><span class="td-ttl">Throwdown<br>Thursday</span><span class="td-rule"></span><span class="td-count" id="td-count">${tdClockHTML()}</span>${t ? `<span class="t">${t}</span>` : ''}<span class="s">${TD_SKULL}<span>${TD_STAKES}</span></span>${b ? `<span class="td-go">${b}</span>` : ''}<span class="td-deny" id="td-deny" aria-live="polite"></span></button>`;
+  const strip = (cls, t, b) => `<button class="td-strip ${cls}" id="td-strip" type="button"><span class="td-ttl">Throwdown Thursday</span><span class="td-rule"></span><span class="td-count" id="td-count">${tdClockHTML()}</span>${t ? `<span class="t">${t}</span>` : ''}<span class="s">${TD_SKULL}<span>${TD_STAKES}</span></span>${b ? `<span class="td-go">${b}</span>` : ''}<span class="td-deny" id="td-deny" aria-live="polite"></span></button>`;
   if (c && c.status === 'active') return strip('live', `Live: you ${c.me.xp} · ${esc(tdFirst(c.them.name))} ${c.them.xp}`, 'Fight');
   if (c && c.status === 'pending' && !c.iStarted) return strip('live', `${esc(tdFirst(c.them.name))} called you out. Answer before midnight.`, 'Answer');
   if (c && c.status === 'pending') return strip('off', `Waiting on ${esc(tdFirst(c.them.name))}. They have until midnight.`, '');
