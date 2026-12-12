@@ -766,6 +766,11 @@ appSafe('rep', initRep);
         chad = chad.replace('/*CHAD_BODY*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_body, 'rb').read()).decode() + "'")
     basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
     intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
+    # the intro's first-person pictures: tools/game/intro-art/<CODE>.webp (see intro.js)
+    import glob, json
+    intro_art = {os.path.splitext(os.path.basename(f))[0]: 'data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+                 for f in sorted(glob.glob(os.path.join(HERE, 'intro-art', '*.webp')))}
+    intro = intro.replace('/*INTRO_ART*/{}', json.dumps(intro_art))
     zak = open(os.path.join(HERE, 'zak.js'), encoding='utf-8').read()
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
