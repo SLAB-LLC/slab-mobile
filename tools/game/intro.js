@@ -300,8 +300,8 @@ const introName = () => (String((typeof meName === 'function' ? meName() : ME.na
 
 const INTRO_DROP = [
   { who:'CHAD', art:'DROP1', tin:'fade', move:[[0, 'ride'], [.14, 'still']], cam:[[0, 300, 420, 1.3, 0], [.4, 300, 400, 1.36, 0], [.72, 860, 340, 1.5, 0], [1, 880, 340, 1.55, 0]],
-    beats:[{ word:'right there', run:(a) => { a.kick(.02); haptic('tap'); } }],
-    say:(n) => `“First door’s right there, ${n}. Hit me up in the chat if you get stuck. I will not be much help.”`, ms:2600, draw:(k, p) => {
+    beats:[{ word:'right here', run:(a) => { a.kick(.02); haptic('tap'); } }],
+    say:'“First door’s right here. Text me if you get stuck or get the cops called.”', ms:2600, draw:(k, p) => {
       introStreet(k);
       const x = k.lerp(-50, 62, k.ease(p * 1.5)), on = p < .7;
       k.rider(CHAD_LOOK, x, k.G, false, p < .66, on ? introMe() : null);
@@ -328,8 +328,8 @@ function introStreet(k){
 const INTRO_PATHS = {
   dropout: { name:'Drop out', pick:'PICK-dropout', focus:'52%', blurb:'School was never the plan.', shots:[
     { art:'D1', move:[[0, 'still'], [.8, 'walk']], fxo: INTRO_FX.clock, cam:[[0, 512, 560, 1.3, 0], [.28, 520, 330, 1.25, 0], [.55, 590, 290, 1.55, 0], [.78, 590, 290, 1.5, 0], [1, 620, 220, 1.18, -.02]],
-      beats:[{ word:'stood up', run:(a) => { a.kick(.03); introSfx('whoosh'); haptic('tap'); } }],
-      say:'One more lecture on something you would never use. You stood up in the middle of it.', ms:3000, draw:(k, p) => {
+      beats:[{ word:'walk out', run:(a) => { a.kick(.03); introSfx('whoosh'); haptic('tap'); } }],
+      say:'One more lecture on something you’d never use. You decide that’s the last straw, so you get up and walk out of class.', ms:3000, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#3b4a3f'); k.R(0, k.G - 2, 180, 30, '#6b5a45');
         k.R(20, 22, 96, 44, '#22302a'); k.R(18, 20, 100, 2, '#8a6b45'); k.R(18, 66, 100, 3, '#8a6b45'); k.text('x = ?', 68, 44, 12, '#cfe3d4');
         k.R(150, 40, 24, k.G - 42, '#2a2017'); k.R(153, 44, 18, k.G - 46, '#0c0c0f');
@@ -341,7 +341,7 @@ const INTRO_PATHS = {
         k.spr(introMe(), x, k.G, { pose: p < 1 ? k.walk() : 'idle' });
       } },
     { art:'D2', tin:'blink', fxo: INTRO_FX.coins, cam:[[0, 502, 290, 1.6, 0], [.36, 505, 320, 1.48, 0], [.55, 530, 560, 1.36, 0], [1, 530, 585, 1.44, 0]],
-      beats:[{ word:'coins', run:(a) => a.kick(.025) }], say:'Six months later. Paper hat, a fryer, and payday. Your manager counted it out in coins.', ms:2600, draw:(k, p, T) => {
+      beats:[{ word:'coins', run:(a) => a.kick(.025) }], say:'Six months later, you’ve traded the pencil for a potato peeler. You make $10 an hour and your manager counts it out in coins.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f0e4c8'); k.R(0, 0, 180, 30, '#c8402c'); k.text('BURGER  BARN', 90, 15, 11, '#ffe9b0');
         k.R(0, k.G - 2, 180, 30, '#8f8f8f'); for (let i = 0; i < 9; i++) k.R(i * 20, k.G + 6, 10, 10, '#a9a9a9');
         k.R(128, 46, 40, 46, '#9aa3ad'); k.R(132, 50, 32, 14, '#3a3d46'); k.R(134, 70 + Math.round(Math.sin(T / 120)), 28, 3, '#f4c44e');
@@ -360,7 +360,7 @@ const INTRO_PATHS = {
       } },
     { art:'D3', tin:'fade', fxo: INTRO_FX.glass, cam:[[0, 640, 560, 1.35, 0], [.35, 625, 545, 1.38, 0], [.62, 445, 320, 1.62, 0], [1, 445, 300, 1.76, 0]],
       blur:[[0, 640, 580, 240, .9], [.35, 640, 580, 240, .9], [.62, 445, 320, 210, .85], [1, 445, 300, 210, .85]],
-      beats:[{ word:'nothing', run:(a) => { a.kick(.03); introSfx('pop'); } }], say:'A guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
+      beats:[{ word:'nothing', run:(a) => { a.kick(.03); introSfx('pop'); } }], say:'Until one day, a guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, 0, 180, 54, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(96, 30, 84, k.G - 34, '#f0e4c8'); k.R(96, 26, 84, 8, '#c8402c'); k.R(118, 62, 34, 30, '#2b303b'); k.R(116, 92, 38, 4, '#d8cfbd');
         k.text('DRIVE THRU', 138, 46, 8, '#c8402c');
@@ -370,14 +370,14 @@ const INTRO_PATHS = {
     { who:'CHAD', art:'D4', tin:'whip', fxo: INTRO_FX.cash, cam:[[0, 512, 384, 1.1, 0], [.5, 505, 300, 1.28, 0], [1, 502, 270, 1.4, 0]],
       layers:{ plate:'D4-plate', parts:[{ art:['D4-chad0', 'D4-chad1', 'D4-chad4', 'D4-chad7'], pick:introChadPick, x:216, y:80, w:598, h:602, par:.06, enter:450, bob:3 }, { art:'D4-sill', x:0, y:632 }] },
       beats:[{ word:'six figures', run:(a) => { a.kick(.08); a.st.cashAt = a.t; a.st.pointAt = a.t; introSfx('cash'); haptic('big'); } }],
-      say:(n) => `“Bro. ${n}, right? It’s on your name tag. You smell like fries and you make eleven bucks an hour. Want to make six figures in four months?”`, ms:1600, draw:(k, p, T) => {
+      say:'“Bro, how would you like to make six figures in four months?”', ms:1600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46');
         k.R(100, 20, 80, k.G - 24, '#f0e4c8'); k.R(112, 52, 50, 44, '#2b303b'); k.R(108, 96, 58, 5, '#d8cfbd');
         introBlit(k, spriteCanvas(introMe({ top:'polo', hat:'cap' }), 'idle', 'happy'), 137, 101, 34);
         k.rider(CHAD_LOOK, 62, k.G, false, false);
         if (Math.floor(T / 260) % 2) k.text('$$$', 62, 50, 12, '#2e7d4f');
       } },
-    { ...INTRO_RIDE, say:'You did not clock out. The apron is probably still on the floor.', ms:2600, draw:(k, p) => {
+    { ...INTRO_RIDE, say:'Before you knew it, you crawled through the window and were on the back of his Segway. You didn’t even bother to clock out.', ms:2600, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(-10, 30, 70, k.G - 34, '#f0e4c8'); k.R(-10, 26, 70, 8, '#c8402c');
         k.R(40, k.G - 3, 14, 3, '#c8402c');
