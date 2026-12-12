@@ -16517,10 +16517,20 @@ function introArtDraw(g, S, s, p, t, st){
 // eyelids, for a blink between shots (a = 0 open, 1 shut)
 function introLids(g, W, H, a){
   if (a <= 0) return;
-  const y = H / 2 * Math.min(1, a) * 1.08;
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = H * .08;
-  g.beginPath(); g.moveTo(-10, -10); g.lineTo(W + 10, -10); g.lineTo(W + 10, y * .7); g.quadraticCurveTo(W / 2, y * 1.35, -10, y * .7); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(-10, H + 10); g.lineTo(W + 10, H + 10); g.lineTo(W + 10, H - y * .7); g.quadraticCurveTo(W / 2, H - y * 1.35, -10, H - y * .7); g.closePath(); g.fill();
+  a = Math.min(1, a);
+  // at a = 1 each lid passes the middle at its corners too, so the picture is fully covered
+  const Y = H * .62 * a, b = H * .14 * a;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const lid = (top) => {
+    const gr = g.createLinearGradient(0, top ? 0 : H, 0, top ? Y + b : H - Y - b);
+    gr.addColorStop(0, '#000'); gr.addColorStop(.85, '#140806'); gr.addColorStop(1, '#2a100b');
+    g.fillStyle = gr; g.beginPath();
+    if (top) { g.moveTo(-10, -10); g.lineTo(W + 10, -10); g.lineTo(W + 10, Y - b); g.quadraticCurveTo(W / 2, Y + b, -10, Y - b); }
+    else { g.moveTo(-10, H + 10); g.lineTo(W + 10, H + 10); g.lineTo(W + 10, H - Y + b); g.quadraticCurveTo(W / 2, H - Y - b, -10, H - Y + b); }
+    g.closePath(); g.fill();
+  };
+  lid(true); lid(false);
+  if (a >= 1) { g.fillStyle = '#0c0504'; g.fillRect(0, 0, W, H); }
   g.restore();
 }
 // little sounds, made here (no audio files): Chad's talking blips, coins, a clock, knocks, a whoosh
@@ -16638,19 +16648,14 @@ const INTRO_FX = {
     g.font = "700 22px 'Courier Prime', monospace"; g.textAlign = 'center';
     for (let i = 0; i < 3; i++) { const q = ((t / 1800) + i / 3) % 1; g.fillStyle = `rgba(255,255,255,${Math.sin(q * Math.PI) * .9})`; g.fillText('z', 530 + q * 40 + Math.sin(q * 9) * 6, 330 - q * 70); }
   },
-  // coins drop from his fingers into your hands, one at a time; the fryers steam behind him
+  // the fryers steam behind him; coins clink into your hands
   coins: (g, p, t, st) => {
     for (let i = 0; i < 3; i++) {
       const q = ((t / 2600) + i / 3) % 1, x = 160 + i * 42 + Math.sin(q * 6 + i) * 10, y = 330 - q * 120;
       g.fillStyle = `rgba(255,255,255,${Math.sin(q * Math.PI) * .22})`; g.beginPath(); g.ellipse(x, y, 16 + q * 20, 10 + q * 12, 0, 0, Math.PI * 2); g.fill();
     }
-    for (let i = 0; i < 6; i++) {
-      const q = Math.max(0, Math.min(1, (p - .42 - i * .055) / .07)); if (q <= 0) continue;
-      if (q >= 1) { introOnce(st, 'c' + i, () => { introSfx('coin'); haptic('tap'); }); continue; }
-      const x = 508 + (i % 3) * 14, y = 488 + q * q * 100;
-      g.fillStyle = '#b8860b'; g.beginPath(); g.ellipse(x, y, 11, 6 + Math.abs(Math.sin(q * 9)) * 5, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#f4c44e'; g.beginPath(); g.ellipse(x, y - 1, 9, 4 + Math.abs(Math.sin(q * 9)) * 4, 0, 0, Math.PI * 2); g.fill();
-    }
+    // the coins are already in your hands in the picture: each one you hear land nudges your hands down a touch
+    for (let i = 0; i < 5; i++) if (p >= .5 + i * .06) introOnce(st, 'c' + i, () => { introSfx('coin'); haptic('tap'); st.kicks && st.kicks.push({ t, a: .006 }); });
   },
   // light slides across the drive-thru glass; his can catches the sun
   glass: (g, p, t) => {
@@ -16882,7 +16887,7 @@ function introPonchoStripes(k, x, y){
 // moving, and the next shot blends in (a blink, a whip pan or a fade) once there has been time to read. A tap
 // finishes the line or moves on; a tap on the left quarter of the picture goes back. The last shot waits for
 // the rep to knock.
-const INTRO_TIN_MS = { fade:500, blink:900, whip:460 };
+const INTRO_TIN_MS = { fade:500, blink:1100, whip:460 };
 function introOpen(done){
   if ($('intro')) return;
   const wrap = document.createElement('div'); wrap.id = 'intro';
@@ -16978,8 +16983,8 @@ function introOpen(done){
       if (trans && prev >= 0) {
         const q = Math.min(1, (now - trans.t0) / trans.ms);
         if (trans.type === 'blink') {
-          if (q < .5) { paint(g, prev, now); introLids(g, W, H, introSmooth(q / .42)); }
-          else { paint(g, i, now); introLids(g, W, H, 1 - introSmooth((q - .58) / .42)); }
+          if (q < .5) { paint(g, prev, now); introLids(g, W, H, introSmooth(q / .32)); }
+          else { paint(g, i, now); introLids(g, W, H, 1 - introSmooth((q - .68) / .32)); }
         } else if (trans.type === 'whip') {
           const m = 1 - Math.abs(q - .5) * 2, n = q < .5 ? prev : i;
           paint(g, n, now);
