@@ -47,7 +47,7 @@ def build_login(html):
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -209,6 +209,13 @@ def hat_outline(html):
     reaches the sprite's top row had no room for its outline, so the top row now closes the shape."""
     return rep(html, '    if ((col[y - 1] && col[y - 1][x]) || (col[y + 1] && col[y + 1][x]) || col[y][x - 1] || col[y][x + 1]) res[y][x] = OUTLINE;\n  }\n  return res;',
                '    if ((col[y - 1] && col[y - 1][x]) || (col[y + 1] && col[y + 1][x]) || col[y][x - 1] || col[y][x + 1]) res[y][x] = OUTLINE;\n  }\n  // a hat or hair that reaches the very top row has no room for its outline, so that row closes the shape itself\n  for (let x = 0; x < W; x++) if (res[0][x]) res[0][x] = OUTLINE;\n  return res;')
+
+
+def no_zoom(html):
+    """Duncan 2026-12-12: the app never zooms (pinch, double tap, or a text box taking focus). The viewport
+    locks the scale; bridge.js adds the touch guards."""
+    return rep(html, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+               '<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">')
 
 
 def marshall_titles(html):
@@ -745,6 +752,7 @@ appSafe('rep', initRep);
     html = lighter_lab(html)
     html = reels_no_fake(html)
     html = marshall_titles(html)
+    html = no_zoom(html)
     html = hat_outline(html)
     html = door_key(html)
     html = reels_gameplay(html)

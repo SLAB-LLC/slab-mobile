@@ -1719,3 +1719,14 @@ if (typeof RIDES !== 'undefined' && RIDES.skateboard) appSafe('podium tricks', (
     return baseLeader(canvas, look);
   };
 });
+
+// ---- no zoom, anywhere (Duncan 2026-12-12) ----
+// The page never zooms: not by pinch, not by double tap, not when a text box takes focus. The viewport and
+// touch-action cover pinch and double tap; the listeners catch the iOS pinch gesture where those are ignored.
+(function noZoom(){
+  document.head.insertAdjacentHTML('beforeend', '<style>html{ touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; text-size-adjust:100%; }</style>');
+  const stop = (e) => { e.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, stop, { passive:false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive:false });
+  document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive:false });
+})();
