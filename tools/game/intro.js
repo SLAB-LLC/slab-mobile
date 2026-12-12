@@ -172,13 +172,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #intro.show{ opacity:1; }
   .in-top{ display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top)) 16px 10px; font:700 11px/1 'Courier Prime', monospace; letter-spacing:.2em; color:#8a8a86; }
   .in-skip{ border:1px solid rgba(255,255,255,.2); border-radius:8px; background:none; color:#c9c9c4; padding:8px 12px; font:700 11px/1 'Courier Prime', monospace; letter-spacing:.14em; cursor:pointer; }
-  .in-pick{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:12px; padding:0 20px 40px; }
-  .in-pick h2{ margin:0; font:400 34px/1 'Anton', 'Barlow', sans-serif; letter-spacing:.02em; }
-  .in-pick p{ margin:0 0 8px; font:500 14.5px/1.4 'Barlow', sans-serif; color:#a9a9a4; }
-  .in-card{ display:flex; align-items:center; gap:14px; width:100%; padding:16px; border:2px solid rgba(255,255,255,.14); border-radius:16px; background:#131317; color:#f3f2ee; text-align:left; cursor:pointer; }
+  .in-pick{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; padding:0 18px 40px; transition:opacity .3s; }
+  .in-pick h2{ margin:0; text-align:center; font:400 20px/1.5 'Press Start 2P', 'Courier Prime', monospace; letter-spacing:.02em; color:#f3f2ee; text-shadow:3px 3px 0 #F4711E; }
+  .in-pick p{ margin:0 0 10px; text-align:center; font:500 15px/1.45 'Barlow', sans-serif; color:#a9a9a4; }
+  .in-card{ display:flex; align-items:center; gap:16px; width:100%; min-height:112px; padding:14px; border:2px solid rgba(255,255,255,.14); border-radius:18px; background:#131317; color:#f3f2ee; text-align:left; cursor:pointer; transition:opacity .3s, transform .15s; }
   .in-card:active{ transform:scale(.98); border-color:#F4711E; }
-  .in-card i{ flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:12px; background:rgba(244,113,30,.16); color:#F4711E; font-size:28px; }
-  .in-card b{ display:block; font:700 17px/1.2 'Barlow', sans-serif; } .in-card span span{ display:block; margin-top:3px; font:400 13px/1.35 'Barlow', sans-serif; color:#a9a9a4; }
+  .in-thumb{ flex:none; width:112px; height:82px; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:inset 0 0 0 2px rgba(255,255,255,.08); }
+  .in-card b{ display:block; font:700 19px/1.2 'Barlow', sans-serif; } .in-card span span{ display:block; margin-top:4px; font:400 14px/1.35 'Barlow', sans-serif; color:#a9a9a4; }
+  .in-zoom{ position:absolute; z-index:5; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:0 20px 60px rgba(0,0,0,.6);
+    transition:left .55s cubic-bezier(.2,.8,.2,1), top .55s cubic-bezier(.2,.8,.2,1), width .55s cubic-bezier(.2,.8,.2,1), height .55s cubic-bezier(.2,.8,.2,1), background-position .55s cubic-bezier(.2,.8,.2,1), border-radius .55s, opacity .4s; }
+  .in-zoom-t{ position:absolute; z-index:5; left:0; right:0; text-align:center; font:400 15px/1.5 'Press Start 2P', monospace; color:#f3f2ee; text-shadow:2px 2px 0 #F4711E; opacity:0; transform:translateY(8px); transition:opacity .4s .35s, transform .4s .35s; }
+  .in-zoom-t.on{ opacity:1; transform:none; }
   .in-stage{ position:relative; margin:0 12px; border-radius:10px; overflow:hidden; background:#000; box-shadow:0 0 0 2px #26262c; }
   .in-stage canvas{ display:block; width:100%; height:auto; image-rendering:pixelated; }
   .in-cap{ margin:14px 16px 0; min-height:118px; padding:14px 16px; border-radius:14px; background:#131317; border:1px solid rgba(255,255,255,.1); font:500 16px/1.4 'Barlow', sans-serif; }
@@ -187,10 +191,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .in-dots{ display:flex; gap:5px; margin:12px 16px 0; } .in-dots i{ position:relative; flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14); overflow:hidden; }
   .in-dots s{ position:absolute; left:0; top:0; bottom:0; width:0; background:#F4711E; text-decoration:none; }
   .in-tr{ display:flex; gap:8px; }
-  .in-card i{ font-style:normal; }
   .in-cap{ cursor:pointer; transition:background .25s, border-color .25s; }
-  .in-cap.chad{ background:#0a84ff; border-color:#0a84ff; color:#fff; border-radius:20px 20px 20px 6px; }
-  .in-cap.chad b{ color:rgba(255,255,255,.75); }
   .in-caret{ display:inline-block; width:2px; height:1em; margin-left:2px; vertical-align:-2px; background:currentColor; animation:in-caret 1s steps(2) infinite; }
   @keyframes in-caret{ 50%{ opacity:0; } }
   .in-hint{ margin:10px 16px 0; text-align:center; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.2em; color:#55554f; cursor:pointer; }
@@ -337,8 +338,8 @@ const introName = () => (String((typeof meName === 'function' ? meName() : ME.na
 
 const INTRO_DROP = [
   { who:'CHAD', art:'DROP1', tin:'fade', move:[[0, 'ride'], [.14, 'still']], cam:[[0, 300, 420, 1.3, 0], [.4, 300, 400, 1.36, 0], [.72, 860, 340, 1.5, 0], [1, 880, 340, 1.55, 0]],
-    beats:[{ word:'right there', run:(a) => { a.kick(.02); haptic('tap'); } }],
-    say:(n) => `“First door’s right there, ${n}. Hit me up in the chat if you get stuck. I will not be much help.”`, ms:2600, draw:(k, p) => {
+    beats:[{ word:'right here', run:(a) => { a.kick(.02); haptic('tap'); } }],
+    say:'“First door’s right here. Text me if you get stuck or get the cops called.”', ms:2600, draw:(k, p) => {
       introStreet(k);
       const x = k.lerp(-50, 62, k.ease(p * 1.5)), on = p < .7;
       k.rider(CHAD_LOOK, x, k.G, false, p < .66, on ? introMe() : null);
@@ -363,10 +364,10 @@ function introStreet(k){
 }
 
 const INTRO_PATHS = {
-  dropout: { name:'Drop out', emoji:'🚪', blurb:'School was never the plan.', shots:[
+  dropout: { name:'Drop out', pick:'PICK-dropout', focus:'52%', blurb:'School was never the plan.', shots:[
     { art:'D1', move:[[0, 'still'], [.8, 'walk']], fxo: INTRO_FX.clock, cam:[[0, 512, 560, 1.3, 0], [.28, 520, 330, 1.25, 0], [.55, 590, 290, 1.55, 0], [.78, 590, 290, 1.5, 0], [1, 620, 220, 1.18, -.02]],
-      beats:[{ word:'stood up', run:(a) => { a.kick(.03); introSfx('whoosh'); haptic('tap'); } }],
-      say:'One more lecture on something you would never use. You stood up in the middle of it.', ms:3000, draw:(k, p) => {
+      beats:[{ word:'walk out', run:(a) => { a.kick(.03); introSfx('whoosh'); haptic('tap'); } }],
+      say:'One more lecture on something you’d never use. You decide that’s the last straw, so you get up and walk out of class.', ms:3000, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#3b4a3f'); k.R(0, k.G - 2, 180, 30, '#6b5a45');
         k.R(20, 22, 96, 44, '#22302a'); k.R(18, 20, 100, 2, '#8a6b45'); k.R(18, 66, 100, 3, '#8a6b45'); k.text('x = ?', 68, 44, 12, '#cfe3d4');
         k.R(150, 40, 24, k.G - 42, '#2a2017'); k.R(153, 44, 18, k.G - 46, '#0c0c0f');
@@ -378,7 +379,7 @@ const INTRO_PATHS = {
         k.spr(introMe(), x, k.G, { pose: p < 1 ? k.walk() : 'idle' });
       } },
     { art:'D2', tin:'blink', fxo: INTRO_FX.coins, cam:[[0, 502, 290, 1.6, 0], [.36, 505, 320, 1.48, 0], [.55, 530, 560, 1.36, 0], [1, 530, 585, 1.44, 0]],
-      beats:[{ word:'coins', run:(a) => a.kick(.025) }], say:'Six months later. Paper hat, a fryer, and payday. Your manager counted it out in coins.', ms:2600, draw:(k, p, T) => {
+      beats:[{ word:'coins', run:(a) => a.kick(.025) }], say:'Six months later, you’ve traded the pencil for a potato peeler. You make $10 an hour and your manager counts it out in coins.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f0e4c8'); k.R(0, 0, 180, 30, '#c8402c'); k.text('BURGER  BARN', 90, 15, 11, '#ffe9b0');
         k.R(0, k.G - 2, 180, 30, '#8f8f8f'); for (let i = 0; i < 9; i++) k.R(i * 20, k.G + 6, 10, 10, '#a9a9a9');
         k.R(128, 46, 40, 46, '#9aa3ad'); k.R(132, 50, 32, 14, '#3a3d46'); k.R(134, 70 + Math.round(Math.sin(T / 120)), 28, 3, '#f4c44e');
@@ -397,7 +398,7 @@ const INTRO_PATHS = {
       } },
     { art:'D3', tin:'fade', fxo: INTRO_FX.glass, cam:[[0, 640, 560, 1.35, 0], [.35, 625, 545, 1.38, 0], [.62, 445, 320, 1.62, 0], [1, 445, 300, 1.76, 0]],
       blur:[[0, 640, 580, 240, .9], [.35, 640, 580, 240, .9], [.62, 445, 320, 210, .85], [1, 445, 300, 210, .85]],
-      beats:[{ word:'nothing', run:(a) => { a.kick(.03); introSfx('pop'); } }], say:'A guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
+      beats:[{ word:'nothing', run:(a) => { a.kick(.03); introSfx('pop'); } }], say:'Until one day, a guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, 0, 180, 54, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(96, 30, 84, k.G - 34, '#f0e4c8'); k.R(96, 26, 84, 8, '#c8402c'); k.R(118, 62, 34, 30, '#2b303b'); k.R(116, 92, 38, 4, '#d8cfbd');
         k.text('DRIVE THRU', 138, 46, 8, '#c8402c');
@@ -407,14 +408,14 @@ const INTRO_PATHS = {
     { who:'CHAD', art:'D4', tin:'whip', fxo: INTRO_FX.cash, cam:[[0, 512, 384, 1.1, 0], [.5, 505, 300, 1.28, 0], [1, 502, 270, 1.4, 0]],
       layers:{ plate:'D4-plate', parts:[{ art:['D4-chad0', 'D4-chad1', 'D4-chad4', 'D4-chad7'], pick:introChadPick, x:216, y:80, w:598, h:602, par:.06, enter:450, bob:3 }, { art:'D4-sill', x:0, y:632 }] },
       beats:[{ word:'six figures', run:(a) => { a.kick(.08); a.st.cashAt = a.t; a.st.pointAt = a.t; introSfx('cash'); haptic('big'); } }],
-      say:(n) => `“Bro. ${n}, right? It’s on your name tag. You smell like fries and you make eleven bucks an hour. Want to make six figures in four months?”`, ms:1600, draw:(k, p, T) => {
+      say:'“Bro, how would you like to make six figures in four months?”', ms:1600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46');
         k.R(100, 20, 80, k.G - 24, '#f0e4c8'); k.R(112, 52, 50, 44, '#2b303b'); k.R(108, 96, 58, 5, '#d8cfbd');
         introBlit(k, spriteCanvas(introMe({ top:'polo', hat:'cap' }), 'idle', 'happy'), 137, 101, 34);
         k.rider(CHAD_LOOK, 62, k.G, false, false);
         if (Math.floor(T / 260) % 2) k.text('$$$', 62, 50, 12, '#2e7d4f');
       } },
-    { ...INTRO_RIDE, say:'You did not clock out. The apron is probably still on the floor.', ms:2600, draw:(k, p) => {
+    { ...INTRO_RIDE, say:'Before you knew it, you crawled through the window and were on the back of his Segway. You didn’t even bother to clock out.', ms:2600, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(-10, 30, 70, k.G - 34, '#f0e4c8'); k.R(-10, 26, 70, 8, '#c8402c');
         k.R(40, k.G - 3, 14, 3, '#c8402c');
@@ -422,7 +423,7 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, x, k.G, false, true, introMe());
       } },
   ] },
-  college: { name:'Go to college', emoji:'🎓', blurb:'Four years and a diploma.', shots:[
+  college: { name:'Go to college', pick:'PICK-college', focus:'36%', blurb:'Four years and a diploma.', shots:[
     { art:'C1', say:'You did everything right. Four years. One diploma.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#274060'); k.R(0, k.G - 2, 180, 30, '#5a3d26'); k.R(10, 14, 160, 16, '#F4711E'); k.text('CONGRATS  GRADS', 90, 22, 9, '#141416');
         for (let i = 0; i < 7; i++) k.R(14 + i * 24, 30, 2, 10 + (i % 2) * 6, '#f4c44e');
@@ -459,7 +460,7 @@ const INTRO_PATHS = {
       } },
     { ...INTRO_RIDE, artOnly:true, say:'You left the lab coat on the bench and got on the back.', ms:2600, draw:() => {} },
   ] },
-  mission: { name:'Serve a mission', emoji:'✈️', blurb:'Two years, far from home.', shots:[
+  mission: { name:'Serve a mission', pick:'PICK-mission', focus:'68%', blurb:'Two years, far from home.', shots:[
     { art:'M1', tin:'fade', move:'still',
       cam:[[0, 512, 600, 1.16, 0], [.42, 512, 340, 1.3, 0], [1, 500, 320, 1.42, 0]], blur:[[0, 512, 620, 300, .55], [.42, 512, 330, 280, .7], [1, 500, 320, 260, .75]],
       beats:[{ p:0, run:() => introMissionSfx('chime') }, { word:'goodbye', run:(a) => { a.kick(.025); haptic('tap'); } }],
@@ -571,20 +572,42 @@ function introOpen(done){
   const soundBtn = () => `<button class="in-skip in-snd" type="button" aria-pressed="${introSound.on}">${introSound.on ? 'SOUND ON' : 'SOUND OFF'}</button>`;
   const wireTop = (path) => {
     wrap.querySelector('.in-skip:not(.in-snd)').onclick = () => finish(path);
-    const sb = wrap.querySelector('.in-snd');
+    const sb = wrap.querySelector('.in-snd'); if (!sb) return;
     sb.onclick = () => { introSound.on = !introSound.on; try { localStorage.setItem('slab.intro.sound', introSound.on ? '1' : '0'); } catch (e) {} sb.outerHTML = soundBtn(); wireTop(path); if (introSound.on) introSfx('pop'); };
   };
   const pick = () => {
-    wrap.innerHTML = `<div class="in-top"><span>YOUR STORY</span><span class="in-tr">${soundBtn()}<button class="in-skip" type="button">SKIP</button></span></div>
+    wrap.innerHTML = `<div class="in-top"><span>YOUR STORY</span><span class="in-tr"><button class="in-skip" type="button">SKIP</button></span></div>
       <div class="in-pick"><h2>CHOOSE YOUR PATH</h2><p>How did you end up here, ${esc(introName())}? Every road ends at a door.</p>
-      ${Object.entries(INTRO_PATHS).map(([id, p]) => `<button class="in-card" type="button" data-path="${id}"><i aria-hidden="true">${p.emoji}</i><span><b>${p.name}</b><span>${p.blurb}</span></span></button>`).join('')}</div>`;
+      ${Object.entries(INTRO_PATHS).map(([id, p]) => `<button class="in-card" type="button" data-path="${id}"><i class="in-thumb" aria-hidden="true" style="${INTRO_ART[p.pick] ? `background-image:url(${INTRO_ART[p.pick]});` : ''}background-position:${p.focus} 50%"></i><span><b>${p.name}</b><span>${p.blurb}</span></span></button>`).join('')}</div>`;
     wireTop();
-    wrap.querySelectorAll('[data-path]').forEach(b => b.onclick = () => { haptic('tap'); introSfx('pop'); play(b.dataset.path); });
+    let chosen = false;
+    wrap.querySelectorAll('[data-path]').forEach(b => b.onclick = () => {
+      if (chosen) return; chosen = true;
+      haptic('tap'); introSfx('pop');
+      const id = b.dataset.path, p = INTRO_PATHS[id], th = b.querySelector('.in-thumb'), im = introImgs[p.pick];
+      if (!im || reduceMotion) { play(id); return; }
+      // the little picture grows out of its card to show the whole scene, then the story starts
+      const box = wrap.getBoundingClientRect(), r = th.getBoundingClientRect();
+      const z = document.createElement('div'); z.className = 'in-zoom';
+      Object.assign(z.style, { left:(r.left - box.left) + 'px', top:(r.top - box.top) + 'px', width:r.width + 'px', height:r.height + 'px', backgroundImage:`url(${INTRO_ART[p.pick]})`, backgroundPosition:`${p.focus} 50%` });
+      const t = document.createElement('div'); t.className = 'in-zoom-t'; t.textContent = p.name.toUpperCase();
+      wrap.append(z, t);
+      th.style.visibility = 'hidden';
+      wrap.querySelector('.in-pick').style.opacity = '0';
+      const W = box.width - 24, H = W * im.naturalHeight / im.naturalWidth, top = (box.height - H) / 2 - 20;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        Object.assign(z.style, { left:'12px', top:top + 'px', width:W + 'px', height:H + 'px', backgroundPosition:'50% 50%', borderRadius:'10px' });
+        t.style.top = (top + H + 22) + 'px'; t.classList.add('on');
+      }));
+      setTimeout(() => { haptic('hit'); introSfx('whoosh'); }, 520);
+      setTimeout(() => { z.style.opacity = '0'; t.style.opacity = '0'; }, 1700);
+      setTimeout(() => play(id), 2050);
+    });
   };
   const play = (path) => {
     const shots = INTRO_PATHS[path].shots.concat(INTRO_DROP).filter(s => !s.artOnly || introHasArt(s));
     const S = Object.keys(introImgs).length ? 6 : 3;          // real pictures want a sharper canvas
-    wrap.innerHTML = `<div class="in-top"><span>${INTRO_PATHS[path].name.toUpperCase()}</span><span class="in-tr">${soundBtn()}<button class="in-skip" type="button">SKIP</button></span></div>
+    wrap.innerHTML = `<div class="in-top"><span>${INTRO_PATHS[path].name.toUpperCase()}</span><span class="in-tr"><button class="in-skip" type="button">SKIP</button></span></div>
       <div class="in-stage"><canvas width="${INTRO_W * S}" height="${INTRO_H * S}"${S > 3 ? ' style="image-rendering:auto"' : ''}></canvas></div>
       <div class="in-dots">${shots.map(() => '<i><s></s></i>').join('')}</div>
       <div class="in-cap" aria-live="polite"></div><div class="in-hint">TAP TO CONTINUE</div><div style="flex:1"></div>
