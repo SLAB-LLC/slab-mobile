@@ -10,7 +10,7 @@ import { SOLO_COMPANY_SLUG } from '../tenant/defaults'
 // The old native login, if the page can't be put in place
 import LoginScreenFallback from '../screens/LoginScreen'
 import { prepareLoginPage } from './files'
-import { JOIN_URL } from '../services/plan.service'
+import { JOIN_URL, soloSignup, soloVerifyCode } from '../services/plan.service'
 import { useLaunchCurtain } from '../launch/LaunchCurtain'
 
 const HAPTICS: Record<string, () => Promise<void>> = {
@@ -98,6 +98,18 @@ export default function LoginGameScreen() {
           if (error) throw new Error(error.message)
           return null
         }
+        case 'signup':
+          // A free account, made on the login page: the server emails a 6-digit code
+          await soloSignup({
+            email: String(payload?.email ?? ''),
+            password: String(payload?.password ?? ''),
+            displayName: String(payload?.displayName ?? ''),
+            industry: payload?.industry ? String(payload.industry) : undefined,
+          })
+          return null
+        case 'verifyCode':
+          await soloVerifyCode({ email: String(payload?.email ?? ''), code: String(payload?.code ?? '') })
+          return null
         case 'join':
           // New reps with no company make their free account on the website
           await Linking.openURL(payload?.industry ? `${JOIN_URL}?industry=${encodeURIComponent(String(payload.industry))}` : JOIN_URL)
