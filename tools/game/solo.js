@@ -1,0 +1,3000 @@
+// ============ SOLO: A COOKIE-CUTTER SUBURB AT GOLDEN HOUR ============
+// Alston 2026-12-11: the first piece of the Solo revamp. A rep with no company gets their own Lab street: the same
+// layout as Zak's (tools/game/zak.js: the road sweeps through a long bend and runs off the left side of the screen,
+// a skyline sits on the horizon), but nowhere near Florida. Where Zak has the bay there is a tree line, with a city
+// standing up behind it. The neighborhood is a stereotypical upper-middle-class subdivision: two-story homes that are
+// all the same model in three paint schemes (siding, shutters, a two-car garage), round shade trees and spruces,
+// clipped bushes along the walks, concrete sidewalks, mowed lawns. The cars that drive by are ordinary ones:
+// sedans, SUVs, a minivan, a pickup, a hatchback.
+// Alston 2026-12-11, round 2: three courses, each its own neighborhood, picked under the progress card. Sales basics
+// is the suburb above; Selling DIY is a newer subdivision of ranch homes on the edge of town at midday (hills, a
+// water tower and a barn on the horizon); Switchovers is an old established neighborhood in the fall (brick and
+// craftsman homes, maples turning, an old downtown with a steeple). Switching courses is a ride: the manager rolls up
+// in his electric car, yells GET IN ROOKIE!, drives the rep down a winding road (an old pseudo-3D racing game, the
+// car held in the middle of the screen) and drops them off at the new neighborhood.
+// No holiday dressing on these streets (Alston 2026-12-11): no snow, lights, frozen ponds or bundled-up neighbors,
+// any time of year. The holidays themselves stay on, so solo reps still earn the limited hats and outfits.
+const SOLO_HOOD = !!(APP && APP.me && APP.me.solo) && !(APP.brand && APP.brand.skin);
+
+// ---- the three courses and the neighborhoods they live in ----
+// Selling DIY and Switchovers have no lessons recorded yet: their titles are a starting outline, edit freely.
+const SO_COURSE_KEY = 'slab.soloCourse';
+const SOLO_COURSES = [
+  { id:'basics', title:'Sales basics', theme:'suburb', units:null },     // the standard levels (categories)
+  { id:'diy', title:'Selling DIY', theme:'starter', units:[
+    { title:'Spotting the DIYer', subs:['Reading the garage and the yard', 'Why they do it themselves', 'Respecting the work they’ve done'] },
+    { title:'What the store can’t do', subs:['Store-bought vs. professional products', 'The barrier, not the bug', 'Ladders, eaves and the time it takes'] },
+    { title:'Making it easy to hand off', subs:['Doing the math on DIY', 'Keeping them involved', 'Closing the DIYer'] },
+  ] },
+  { id:'switch', title:'Switchovers', theme:'oldtown', units:[
+    { title:'Finding the switchover', subs:['Spotting the other company’s sticker', 'Asking who they use', 'Never trash the other guy'] },
+    { title:'Finding the gap', subs:['What they wish was better', 'Service, not just spraying', 'Comparing plans side by side'] },
+    { title:'Making the switch', subs:['Handling the contract question', 'Timing the switch', 'Closing the switchover'] },
+  ] },
+  // Body language: SLAB Pro. Anyone can ride out to the beach; starting a lesson there asks a Free rep to go Pro
+  { id:'beach', title:'Body language', theme:'beach', paid:true, units:[
+    { title:'Reading them', subs:['Arms crossed, door half shut', 'Where their feet point', 'The glance back inside'] },
+    { title:'Your body at the door', subs:['Where to stand on the porch', 'Open hands, easy shoulders', 'Smiling with your eyes'] },
+    { title:'Moving them to yes', subs:['Mirroring without copying', 'Leaning in at the right time', 'Handing over the pen'] },
+  ] },
+];
+const SO_THEMES = {
+  suburb:{ houses:['subA', 'subB', 'subC'], bosses:['subBrick', 'subGrand'], bg:'#1b3a2b',
+    streets:['Meadowbrook Ln', 'Stonegate Dr', 'Willow Creek Ct', 'Fox Run Rd', 'Heritage Oaks Blvd', 'Briarwood Way'] },
+  starter:{ houses:['dyA', 'dyB', 'dyC'], bosses:['dyFarm', 'dyFarmB'], bg:'#24512d',
+    streets:['Sawgrass Ln', 'Copper Creek Dr', 'Prairie View Ct', 'Juniper Way', 'Red Barn Rd', 'Saddle Ridge Dr'] },
+  oldtown:{ houses:['otBrick', 'otCraft', 'otVic'], bosses:['otManor', 'otGrand'], bg:'#2f3320',
+    streets:['Elm St', 'Chestnut Ave', 'Church St', 'Linden Pl', 'Mill St', 'Walnut Ave'] },
+  beach:{ houses:['bhA', 'bhD', 'bhE', 'bhB', 'bhF', 'bhG', 'bhC', 'bhH'], bosses:['bhBig', 'bhBigB'], bg:'#e3cf9c',
+    streets:['Seagrass Walk', 'Driftwood Ln', 'Sand Dollar Way', 'Pelican Pt', 'Tidepool Ct', 'Conch Shell Rd'] },
+};
+let soloCourse = SOLO_COURSES[0], SO_T = SO_THEMES.suburb, SO_TK = 'suburb';
+function soloSetCourse(id){
+  const c = SOLO_COURSES.find(x => x.id === id) || SOLO_COURSES[0];
+  soloCourse = c; SO_TK = c.theme; SO_T = SO_THEMES[c.theme];
+  categories.splice(0, categories.length, ...c.units);
+  HOUSE_SEQ.splice(0, HOUSE_SEQ.length, ...SO_T.houses);
+  BOSS_SEQ.splice(0, BOSS_SEQ.length, ...SO_T.bosses);
+  STREET_NAMES.splice(0, STREET_NAMES.length, ...SO_T.streets);
+  if (typeof normalizePath === 'function') normalizePath();
+  try { localStorage.setItem(SO_COURSE_KEY, c.id); } catch (e) {}
+  document.documentElement.dataset.soCourse = c.id;
+}
+if (SOLO_HOOD && typeof categories !== 'undefined') appSafe('solo courses', () => {
+  const done = new Set((APP && APP.doneLessons) || []);
+  SOLO_COURSES[0].units = categories.slice();
+  SOLO_COURSES.slice(1).forEach(c => {
+    c.units = c.units.map(u => ({ title:u.title, meta:u.subs.length + ' lessons',
+      subs:u.subs.map(t => ({ title:t, status:APP.labOpen && done.has(t) ? 'done' : 'locked' })) }));
+  });
+  let saved = null; try { saved = localStorage.getItem(SO_COURSE_KEY); } catch (e) {}
+  soloSetCourse(saved || 'basics');
+});
+
+if (SOLO_HOOD && typeof renderStreet === 'function') appSafe('suburb street', () => {
+  // ---- the homes. Each neighborhood: one builder's models in three paint schemes, and two bigger ones for bosses ----
+  const win = (s0, s1, z0, z1, o) => ({ k:'win', s0, s1, z0, z1, cols:2, rows:2, ...o });
+  const garage = (s0, s1, z1) => ({ k:'garage', s0, s1, z0:0, z1:z1 || 26 });
+  const sub = (o) => ({ H:62, Hr:22, A:92, D:60, roof:'gable', ridge:'par', tex:'siding', roofTex:'shingle', trim:'#f4f1ea', doorStyle:'panel', garage:'#ece8df', ...o });
+  // Sales basics: two-story, siding, shutters, a two-car garage
+  const front = (sh, more) => (n) => [win(34, 46, 10, 30, { sh }), garage(n - 36, n - 6),
+    win(12, 24, 40, 56, { sh }), win(34, 46, 40, 56, { sh }), win(58, 68, 40, 56, { sh }), win(76, 86, 40, 56, { sh }), ...(more ? more(n) : [])];
+  const side = (attic) => (n) => [win(10, 22, 10, 30), win(38, 50, 10, 30), win(10, 22, 40, 56), win(38, 50, 40, 56),
+    ...(attic ? [win(Math.round(n / 2) - 4, Math.round(n / 2) + 4, 66, 76, { rows:1, gable:true })] : [])];
+  // Selling DIY: single-story ranches, a two-car garage on every one
+  const ranch = (o) => sub({ H:40, Hr:18, A:100, D:60, trim:'#ffffff', garage:'#f4f2ec',
+    front:(n) => [win(32, 44, 10, 28, { sh:!!o.shutters }), win(50, 62, 10, 28, { sh:!!o.shutters }), garage(n - 34, n - 6, 26)],
+    side:(n) => [win(10, 22, 10, 28), win(n - 22, n - 10, 10, 28), ...(o.roof === 'hip' ? [] : [win(Math.round(n / 2) - 4, Math.round(n / 2) + 4, 46, 54, { rows:1, gable:true })])], ...o });
+  // Switchovers: older homes, no garages out front
+  const colonialFront = (n) => [win(34, 46, 10, 30, { sh:true }), win(56, 68, 10, 30, { sh:true }), win(n - 18, n - 6, 10, 30, { sh:true }),
+    win(12, 24, 42, 60, { sh:true }), win(34, 46, 42, 60, { sh:true }), win(56, 68, 42, 60, { sh:true }), win(n - 18, n - 6, 42, 60, { sh:true })];
+  // Body language: beach huts in sherbet colors, board-and-batten under tin roofs, shuttered windows, no garages
+  const hut = (o) => sub({ H:36, Hr:20, A:80, D:58, tex:'batten', roofTex:'metal', trim:'#ffffff', doorStyle:'panel', stilts:8, boards:true,
+    front:(n) => [win(34, 46, 10, 28, { sh:true }), win(n - 24, n - 10, 10, 28, { sh:true })],
+    side:(n) => [win(12, 24, 10, 28, { sh:true }), win(n - 24, n - 12, 10, 28, { sh:true })], ...o });
+  const beachHouse = (o) => sub({ H:62, Hr:26, A:116, D:78, tex:'batten', roofTex:'metal', trim:'#ffffff', doorStyle:'panel', stilts:8, big:true,
+    front:(n) => [win(36, 50, 10, 32, { sh:true }), win(60, 74, 10, 32, { sh:true }), win(n - 22, n - 8, 10, 32, { sh:true }),
+      win(12, 26, 42, 58, { sh:true }), win(36, 50, 42, 58, { sh:true }), win(60, 74, 42, 58, { sh:true }), win(n - 22, n - 8, 42, 58, { sh:true })],
+    side:(n) => [win(12, 26, 10, 32), win(n - 26, n - 12, 10, 32), win(12, 26, 42, 58), win(n - 26, n - 12, 42, 58)], ...o });
+  Object.assign(ISO_STYLES, {
+    bhA:hut({ wall:'#56c2bf', roofC:'#c3cdd1', shutters:'#ffffff', door:'#f4f1ea' }),
+    bhB:hut({ roof:'hip', Hr:16, wall:'#9fd8c6', roofC:'#d3dadd', shutters:'#ffffff', door:'#3d9fb0' }),
+    bhC:hut({ ridge:'perp', Hr:24, wall:'#b9a283', roofC:'#7d6f5c', trim:'#4fb3b5', shutters:'#4fb3b5', door:'#4fb3b5' }),
+    bhD:hut({ wall:'#f6c3cc', roofC:'#d3dadd', shutters:'#ffffff', door:'#4fb3b5' }),                         // light pink
+    bhE:hut({ roof:'hip', Hr:16, wall:'#f7e3a0', roofC:'#d3dadd', shutters:'#ffffff', door:'#3d8fb0' }),     // light yellow
+    bhF:hut({ ridge:'perp', Hr:24, wall:'#f3ebd8', roofC:'#c3cdd1', trim:'#ffffff', shutters:'#4fb3b5', door:'#4fb3b5' }),   // cream
+    bhG:hut({ wall:'#a9d3ea', roofC:'#d3dadd', shutters:'#ffffff', door:'#f4f1ea' }),                         // light blue
+    bhH:hut({ roof:'hip', Hr:16, wall:'#f6b89c', roofC:'#d3dadd', shutters:'#ffffff', door:'#2f8f9a' }),     // coral
+    bhBig:beachHouse({ wall:'#56c2bf', roofC:'#c3cdd1', shutters:'#ffffff', door:'#f4f1ea' }),
+    bhBigB:beachHouse({ roof:'hip', Hr:22, wall:'#9fd8c6', roofC:'#d3dadd', shutters:'#ffffff', door:'#3d9fb0' }),
+  });
+  Object.assign(ISO_STYLES, {
+    subA:sub({ wall:'#cbbfa9', roofC:'#4a4540', shutters:'#2b3440', door:'#8a2d2a', base:'#8d8578', front:front(true), side:side(true) }),
+    subB:sub({ roof:'hip', Hr:20, wall:'#d4c5a4', roofC:'#3f4046', shutters:'#3a2a24', door:'#27405c', base:'#8a8274', front:front(true), side:side(false) }),
+    subC:sub({ ridge:'perp', Hr:30, wall:'#aeb9c0', roofC:'#454850', shutters:'#f4f1ea', door:'#2f4a3c', base:'#878c90',
+      front:front(false, (n) => [win(Math.round(n / 2) - 6, Math.round(n / 2) + 6, 68, 80, { cols:3, rows:1, gable:true })]), side:side(false) }),
+    subBrick:sub({ H:72, Hr:28, A:128, D:84, roof:'hip', tex:'brick', wall:'#9c6350', roofC:'#3f3d42', shutters:'#1c1f24', door:'#1f2a36', big:true, columns:true,
+      front:(n) => [win(36, 50, 10, 32, { sh:true }), win(60, 74, 10, 32, { sh:true }), garage(n - 44, n - 6),
+        win(12, 26, 46, 64, { sh:true }), win(36, 50, 46, 64, { sh:true }), win(60, 74, 46, 64, { sh:true }), win(n - 40, n - 28, 46, 64, { sh:true }), win(n - 20, n - 8, 46, 64, { sh:true })],
+      side:(n) => [win(12, 26, 10, 32), win(n - 26, n - 12, 10, 32), win(12, 26, 46, 64), win(n - 26, n - 12, 46, 64)] }),
+    subGrand:sub({ H:70, Hr:26, A:124, D:80, wall:'#ddd3bf', roofC:'#4b4640', shutters:'#33402f', door:'#5a3520', base:'#8f8779', big:true, columns:true,
+      front:(n) => [win(36, 50, 10, 32, { sh:true }), garage(n - 62, n - 6),
+        win(12, 26, 44, 62, { sh:true }), win(36, 50, 44, 62, { sh:true }), win(62, 74, 44, 62, { sh:true }), win(84, 96, 44, 62, { sh:true }), win(n - 20, n - 8, 44, 62, { sh:true })],
+      side:(n) => [win(12, 26, 10, 32), win(n - 26, n - 12, 10, 32), win(12, 26, 44, 62), win(n - 26, n - 12, 44, 62), win(Math.round(n / 2) - 5, Math.round(n / 2) + 5, 74, 86, { rows:1, gable:true })] }),
+
+    dyA:ranch({ wall:'#ebe7dc', roofC:'#5d5c60', shutters:'#3c5a73', door:'#3a5f7a', base:'#a49f94', shutters2:true }),
+    dyB:ranch({ roof:'hip', Hr:16, wall:'#b8c3a6', roofC:'#55524f', door:'#8a2d2a', base:'#8f9584' }),
+    dyC:ranch({ ridge:'perp', Hr:24, tex:'batten', wall:'#d9c7a5', roofC:'#6b5747', door:'#2f4a3c', base:'#9d8f7a', shutters:'#5a4636' }),
+    dyFarm:sub({ H:64, Hr:28, A:124, D:80, tex:'batten', roofTex:'metal', wall:'#f2f1ec', roofC:'#2a2b2f', trim:'#2a2b2f', door:'#6b4a2f', doorStyle:'glass', big:true, columns:true,
+      front:(n) => [win(36, 50, 10, 32, { cols:2, rows:2 }), garage(n - 44, n - 6), win(12, 26, 42, 58), win(36, 50, 42, 58), win(62, 76, 42, 58), win(n - 24, n - 10, 42, 58)],
+      side:(n) => [win(12, 26, 10, 32), win(n - 26, n - 12, 10, 32), win(12, 26, 42, 58), win(Math.round(n / 2) - 5, Math.round(n / 2) + 5, 72, 84, { rows:1, gable:true })] }),
+    dyFarmB:sub({ H:62, Hr:26, A:120, D:78, roof:'hip', tex:'batten', wall:'#3a3d42', roofC:'#26272b', trim:'#f2f1ec', door:'#b07a45', doorStyle:'glass', big:true, columns:true,
+      front:(n) => [win(36, 50, 10, 32), garage(n - 44, n - 6), win(12, 26, 42, 58), win(36, 50, 42, 58), win(62, 76, 42, 58)],
+      side:(n) => [win(12, 26, 10, 32), win(n - 26, n - 12, 10, 32), win(12, 26, 42, 58)] }),
+
+    otBrick:sub({ H:64, Hr:22, A:96, D:62, roof:'hip', tex:'brick', wall:'#8f4a3a', roofC:'#3a3434', trim:'#efe8d8', shutters:'#1f2a22', door:'#1f3a2a', front:colonialFront,
+      side:(n) => [win(10, 22, 10, 30), win(n - 22, n - 10, 10, 30), win(10, 22, 42, 60), win(n - 22, n - 10, 42, 60)] }),
+    otCraft:sub({ H:44, Hr:30, A:90, D:64, ridge:'perp', wall:'#5d6b4f', roofC:'#3b3530', trim:'#e8dcc0', door:'#7a3a22', doorStyle:'glass', base:'#7c7466', columns:true,
+      front:(n) => [win(36, 54, 12, 32, { cols:3, rows:1 }), win(n - 22, n - 8, 12, 32, { cols:2, rows:1 }), win(Math.round(n / 2) - 7, Math.round(n / 2) + 7, 50, 62, { cols:3, rows:1, gable:true })],
+      side:(n) => [win(8, 22, 12, 32, { rows:1 }), win(n - 22, n - 8, 12, 32, { rows:1 })] }),
+    otVic:sub({ H:70, Hr:30, A:84, D:60, wall:'#45596b', roofC:'#2e2e33', trim:'#f2ead8', door:'#8a2d2a',
+      front:(n) => [win(36, 46, 8, 34), win(58, 68, 8, 34), win(12, 22, 44, 66), win(36, 46, 44, 66), win(58, 68, 44, 66)],
+      side:(n) => [win(10, 20, 8, 34), win(n - 20, n - 10, 8, 34), win(10, 20, 44, 66), win(n - 20, n - 10, 44, 66), win(Math.round(n / 2) - 4, Math.round(n / 2) + 4, 76, 88, { rows:1, gable:true })] }),
+    otManor:sub({ H:74, Hr:30, A:130, D:86, roof:'hip', tex:'brick', wall:'#7e3f33', roofC:'#2f2c2e', trim:'#f2ead8', shutters:'#1c2620', door:'#1c2a22', big:true, columns:true,
+      front:(n) => [win(36, 50, 10, 32, { sh:true }), win(60, 74, 10, 32, { sh:true }), win(84, 98, 10, 32, { sh:true }), win(n - 20, n - 6, 10, 32, { sh:true }),
+        win(12, 26, 46, 66, { sh:true }), win(36, 50, 46, 66, { sh:true }), win(60, 74, 46, 66, { sh:true }), win(84, 98, 46, 66, { sh:true }), win(n - 20, n - 6, 46, 66, { sh:true })],
+      side:(n) => [win(12, 26, 10, 32), win(n - 26, n - 12, 10, 32), win(12, 26, 46, 66), win(n - 26, n - 12, 46, 66)] }),
+    otGrand:sub({ H:70, Hr:28, A:126, D:82, wall:'#e8dfc8', roofC:'#3a3634', shutters:'#2d3a2a', door:'#5a2a20', base:'#8f8779', big:true, columns:true,
+      front:(n) => [win(36, 50, 10, 32, { sh:true }), win(60, 74, 10, 32, { sh:true }), win(n - 20, n - 6, 10, 32, { sh:true }),
+        win(12, 26, 44, 62, { sh:true }), win(36, 50, 44, 62, { sh:true }), win(60, 74, 44, 62, { sh:true }), win(n - 20, n - 6, 44, 62, { sh:true })],
+      side:(n) => [win(12, 26, 10, 32), win(n - 26, n - 12, 10, 32), win(12, 26, 44, 62), win(Math.round(n / 2) - 5, Math.round(n / 2) + 5, 74, 86, { rows:1, gable:true })] }),
+  });
+  // their own footprint (A along the front, D deep), in place of the street's two fixed sizes
+  const baseGeom = isoGeom;
+  isoGeom = function(style, front, big){
+    const sp = ISO_STYLES[style]; if (!sp || !sp.A) return baseGeom.apply(this, arguments);
+    const A = sp.A, D = sp.D, U = front === 'L' ? A : D, V = front === 'L' ? D : A;
+    const top = sp.H + (sp.Hr || 0) + 12 + (sp.stilts || 0), pad = sp.stilts ? 26 : 6;
+    const W = U + V + 2 * pad + 1, Hh = Math.ceil((U + V) / 2) + top + 2 * pad, ox = V + pad, oy = top + pad;
+    const sm = ISO_DOOR.s0 + ISO_DOOR.w / 2;
+    const door = front === 'L' ? { x:sm - V + ox, y:Math.floor((sm + V) / 2) + oy } : { x:U - sm + ox, y:Math.floor((U + sm) / 2) + oy };
+    return { style, front, big, A, D, U, V, W, H:Hh, ox, oy, door };
+  };
+  // white paneled garage doors (the house painter's source, patched; if it ever changes shape, they stay dark)
+  try {
+    const a = "z % 6 === 5 ? '#4a4a50' : z % 6 === 0 ? '#2a2a2f' : '#38383e'";
+    let src = paintIsoHouse.toString();
+    if (src.split(a).length === 2) {
+      src = src.replace(a, () => `(sp.garage ? (z % 6 === 5 ? light(sp.garage, 0.1) : z % 6 === 0 ? shadow(sp.garage, 0.3) : (s - o.s0) % 10 === 0 ? shadow(sp.garage, 0.14) : sp.garage) : (${a}))`);
+      paintIsoHouse = new Function('return ' + src)();
+    } else console.warn('[solo] house painter changed shape: dark garage doors');
+  } catch (e) { console.warn('[solo] house patch', e); }
+  // the homes in each neighborhood's light (golden hour, midday, a fall afternoon). A locked home is in shade (cooler,
+  // a step darker) instead of the street's usual near-black, so the whole street still reads as the same models
+  const LIGHT = {
+    suburb:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.02 + 0.03 * l)); d[i + 1] = d[i + 1] * (0.98 + 0.01 * l); d[i + 2] = d[i + 2] * (0.96 - 0.05 * l); },
+    starter:(d, i, l) => { d[i] = Math.min(255, d[i] * 1.03); d[i + 1] = Math.min(255, d[i + 1] * 1.03); d[i + 2] = Math.min(255, d[i + 2] * (1.02 + 0.02 * l)); },
+    beach:(d, i) => { d[i] = Math.min(255, d[i] * 1.07 + 6); d[i + 1] = d[i + 1] * 0.93; d[i + 2] = d[i + 2] * 0.84; },     // sunset
+    oldtown:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.04 + 0.03 * l)); d[i + 1] = d[i + 1] * (0.99 + 0.01 * l); d[i + 2] = d[i + 2] * (0.9 - 0.04 * l); },
+  };
+  // a house on stilts: painted a floor higher, then its stilts, deck, railing, stairs and surfboards
+  const beachDeck = (canvas, geo, sp) => {
+    const g = canvas.getContext('2d'), { U, V, ox, oy } = geo, LIFT = sp.stilts, DK = 9, sm = ISO_DOOR.s0 + ISO_DOOR.w / 2;
+    const P = (u, v, z) => [Math.round(u - v + ox), Math.floor((u + v) / 2) - z + oy];
+    const seen = new Set(), dot = (u, v, z, c) => { const [x, y] = P(u, v, z), k = x + ',' + y; if (seen.has(k)) return; seen.add(k); g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+    const L = geo.front === 'L', len = L ? U : V, fp = (sv, d, z, c) => L ? dot(sv, V + d, z, c) : dot(U + d, sv, z, c);
+    // behind the house: stilts at the corners and along the walls we can see, then its shadow on the sand
+    g.globalCompositeOperation = 'destination-over';
+    const post = (u, v) => { for (let z = 0; z < LIFT; z++) { const [x, y] = P(u, v, z); g.fillStyle = '#8f7a5c'; g.fillRect(x, y, 1, 1); g.fillStyle = '#6e5c44'; g.fillRect(x + 1, y, 1, 1); } };
+    for (let u = 0; u <= U; u += 16) post(u, V); post(U, V);
+    for (let v = 0; v <= V; v += 16) post(U, v);
+    g.fillStyle = 'rgba(80,58,30,0.26)'; seen.clear();
+    for (let u = 0; u <= U; u += 0.5) for (let v = 0; v <= V; v += 0.5) { const [x, y] = P(u, v, 0), k = x + ',' + y; if (!seen.has(k)) { seen.add(k); g.fillRect(x, y, 1, 1); } }
+    g.globalCompositeOperation = 'source-over'; seen.clear();
+    // the deck, its edge and the posts under it
+    for (let d = 0; d <= DK; d += 0.5) for (let sv = 0; sv <= len; sv += 0.5) fp(sv, d, LIFT, ((d * 2) | 0) % 4 === 0 ? '#8c7454' : ((d / 2) | 0) % 2 ? '#b49a74' : '#a88e68');
+    seen.clear();
+    for (let sv = 0; sv <= len; sv += 0.5) for (let z = LIFT - 2; z < LIFT; z++) fp(sv, DK, z, '#7d6648');
+    for (let sv = 0; sv <= len; sv += 14) for (let z = 0; z < LIFT - 2; z++) { fp(sv, DK, z, '#8f7a5c'); }
+    // surfboards leaning on the wall beside the door
+    if (sp.boards && len > sm + 22) [[sm + 11, '#4fb3b5', '#ffffff'], [sm + 17, '#f2c94a', '#e0705a']].forEach(([sb, c, st]) => {
+      for (let z = 0; z <= 22; z++) { const hw = z < 2 || z > 20 ? 0.5 : z < 4 || z > 18 ? 1 : 1.5;
+        for (let ds = -hw; ds <= hw; ds += 0.5) fp(sb + ds + z * 0.06, 1.5, LIFT + z, Math.abs(z - 11) < 1 ? st : Math.abs(ds) >= hw ? '#2a2a30' : c); } });
+    seen.clear();
+    // the railing: white, open where the stairs go down
+    const rail = sp.trim || '#ffffff';
+    for (let sv = 0; sv <= len; sv += 0.5) { if (Math.abs(sv - sm) < 5) continue;
+      fp(sv, DK, LIFT + 6, rail); if (Math.round(sv * 2) % 4 === 0) for (let z = LIFT + 1; z < LIFT + 6; z++) fp(sv, DK, z, rail); }
+    for (let d = 0; d <= DK; d += 0.5) [0, len].forEach(sv => { fp(sv, d, LIFT + 6, rail); if (Math.round(d * 2) % 4 === 0) for (let z = LIFT + 1; z < LIFT + 6; z++) fp(sv, d, z, rail); });
+    // the stairs down to the sand
+    const nS = Math.ceil(LIFT / 2);
+    for (let k = 0; k < nS; k++) { const zt = LIFT - 2 * (k + 1);
+      for (let sv = sm - 4; sv <= sm + 4; sv += 0.5) { for (let d = DK + 2 * k; d <= DK + 2 * k + 2; d += 0.5) fp(sv, d, Math.max(0, zt), Math.abs(sv - sm) > 3.6 ? '#7d6648' : '#b49a74');
+        for (let z = Math.max(0, zt) - 2; z < Math.max(0, zt); z++) if (z >= 0) fp(sv, DK + 2 * k + 2, z, '#8c7454'); } }
+  };
+  const baseHouse = paintIsoHouse;
+  paintIsoHouse = function(canvas, geo, st){
+    const locked = !!(st && st.dim);
+    const spH = ISO_STYLES[geo.style], lift = (spH && spH.stilts) || 0;
+    baseHouse.call(this, canvas, lift ? { ...geo, oy:geo.oy - lift } : geo, locked ? { ...st, dim:false } : st);
+    if (lift) beachDeck(canvas, geo, spH);
+    const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data, lightFn = LIGHT[SO_TK];
+    for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
+      if (locked && SO_TK === 'beach') { lightFn(d, i, l); d[i] *= 0.86; d[i + 1] *= 0.84; d[i + 2] *= 0.86; continue; }      // the huts keep their colors, just out of the sun
+      if (locked) { const m = (d[i] + d[i + 1] + d[i + 2]) / 3; d[i] = (d[i] * 0.85 + m * 0.15) * 0.7; d[i + 1] = (d[i + 1] * 0.85 + m * 0.15) * 0.71; d[i + 2] = (d[i + 2] * 0.85 + m * 0.15) * 0.78; continue; }
+      lightFn(d, i, l); }
+    g.putImageData(im, 0, 0);
+  };
+
+  // ---- lawns and walks: each neighborhood's grass and concrete, keeping whatever light fell on them ----
+  const hex = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const SRC = ['#2a3530', '#2f3b35', '#3a4740', '#212a25', '#2c2c31', '#28282d', '#1d1d21', '#b28a45', '#e3bd6e', '#0b0b0d', '#34343a', '#232327'].map(hex);
+  const TO = {
+    suburb:['#3a6b34', '#427838', '#52893f', '#2f5a2d', '#aaa79f', '#a19e96', '#7d7a74', '#c9c6bd', '#dedbd2', '#4a4845', '#b5b2aa', '#8e8b84'],
+    starter:['#4b8a3c', '#549541', '#63a24a', '#3e7832', '#c4c1b8', '#bbb8af', '#94918a', '#d8d5cc', '#e9e6dd', '#55534f', '#cbc8bf', '#a09d96'],
+    beach:['#ead6a4', '#e8d4a1', '#f3e3b8', '#d9c28c', '#b99a6e', '#ad8f63', '#7a6244', '#8c714f', '#cdb48a', '#5c4a35', '#c0a274', '#7f6648'],
+    oldtown:['#4d6b33', '#56763a', '#668444', '#405c2c', '#a8a399', '#9f9a90', '#7a756c', '#c2bcae', '#d6cfbe', '#4a4540', '#b0aa9e', '#8a857a'],
+  };
+  const baseGround = paintGround;
+  paintGround = function(){
+    baseGround.apply(this, arguments);
+    const tgt = TO[SO_TK].map(hex);
+    const cv = street.ground, g = cv.getContext('2d'), im = g.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      let best = -1, bd = 1e9;
+      for (let k = 0; k < SRC.length; k++) { const s = SRC[k], dd = Math.abs(d[i] - s[0]) + Math.abs(d[i + 1] - s[1]) + Math.abs(d[i + 2] - s[2]); if (dd < bd) { bd = dd; best = k; } }
+      if (bd > 70) continue;
+      const s = SRC[best], t = tgt[best]; for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, t[k] + (d[i + k] - s[k])));
+    }
+    g.putImageData(im, 0, 0);
+  };
+
+  // ---- trees: a round shade tree (maple, oak) and a spruce, lit from the low sun on the left. Bright young green in
+  // the new subdivision; in the old neighborhood the shade trees have turned (orange, red, gold) ----
+  const TREE = { W:44, H:70, fx:22, fy:67 };
+  window.SO_TREE = TREE;
+  const LEAVES = {
+    suburb:[['#9cc65c', '#78ad4c', '#568f40', '#3f7636', '#2d5b2e', '#204527']],
+    starter:[['#b5db6c', '#8fc458', '#6aa847', '#4c8c3b', '#376e31', '#28542a']],
+    oldtown:[['#ffcf6a', '#f5a13c', '#da772c', '#ad5321', '#7d3b1b', '#562917'], ['#f7866a', '#de523b', '#b8372c', '#8c2921', '#621d18', '#42140f'],
+      ['#fde88a', '#f4cd4e', '#d9aa34', '#ab8026', '#7c5c1d', '#533e15'], ['#9cc65c', '#78ad4c', '#568f40', '#3f7636', '#2d5b2e', '#204527']],
+  };
+  const NEEDLE = ['#6fa07a', '#4f8763', '#3b6f52', '#2c5843', '#1f4334', '#173328'];
+  window.SO_LEAVES = LEAVES;
+  // on the beach every tree is a coconut palm, leaning one way or the other
+  const PALM_LEAF = ['#b4dc68', '#86c150', '#5e9f40', '#3f7c33', '#2b5e29'], PALM_BARK = ['#d2b07a', '#b08e5a', '#86683f', '#5e482c'];
+  const PALM = { W:52, H:108, fx:26, fy:105 }; window.SO_PALM = PALM;
+  const paintPalm = (canvas, kind) => {
+    const { W, H, fx, fy } = PALM, lean = kind ? -1 : 1;
+    canvas.dataset.kind = kind ? 1 : 0;
+    const g = pixelCanvas(canvas, W, H, (put) => {
+      const top = 24, pts = [];
+      for (let y = fy; y >= top; y--) { const t = (fy - y) / (fy - top); pts.push([fx + lean * Math.round(8 * t * t), y, t]); }
+      pts.forEach(([x, y, t]) => { const w = t < 0.2 ? 2 : 1, ring = (fy - y) % 4 === 0;
+        for (let dx = -w; dx <= w - (t < 0.2 ? 1 : 0); dx++) put(x + dx, y, ring ? PALM_BARK[3] : dx < 0 ? PALM_BARK[0] : dx > 0 ? PALM_BARK[2] : PALM_BARK[1]); });
+      const [cx, cy] = pts[pts.length - 1];
+      const frond = (ang, len, droop, back) => { const ca = Math.cos(ang), sa = Math.sin(ang);
+        for (let st = 0; st <= len; st += 0.5) { const f = st / len, lx = Math.round(cx + ca * st), ly = Math.round(cy + sa * st + droop * f * f * len);
+          const hang = Math.round((1 - f) * 2.6 + 0.6);
+          for (let k = 1; k <= hang; k++) put(lx, ly + k, back ? PALM_LEAF[4] : PALM_LEAF[k === 1 ? 2 : 3]);
+          put(lx, ly, back ? PALM_LEAF[3] : PALM_LEAF[1]);
+          if (!back && f < 0.8) put(lx, ly - 1, PALM_LEAF[0]); } };
+      [[-2.5, 14, 0.3], [-0.65, 14, 0.3], [-1.57, 11, 0.15]].forEach(([a, l, d]) => frond(a, l, d, true));
+      [[-1.9 - 0.2 * lean, 14, 0.25], [-1.25 - 0.2 * lean, 14, 0.25]].forEach(([a, l, d]) => frond(a, l, d, false));
+      [[0.12, 16, 0.6], [Math.PI - 0.12, 16, 0.6], [0.65, 14, 0.45], [Math.PI - 0.65, 14, 0.45], [Math.PI / 2 - 0.25 * lean, 9, 0.2]].forEach(([a, l, d]) => frond(a, l, d, false));
+      [[-1, 2], [1, 2], [0, 3]].forEach(([a, b]) => put(cx + a, cy + b, '#6a4a2a'));
+    });
+    g.fillStyle = 'rgba(90,64,30,0.22)'; g.fillRect(fx - 8 + lean * 3, fy, 18, 1); g.fillRect(fx - 5 + lean * 3, fy + 1, 12, 1);
+  };
+  paintTree = function(canvas, kind){
+    if (SO_TK === 'beach') { paintPalm(canvas, kind); return; }
+    const { W, H, fx, fy } = TREE, k = kind ? 1 : 0;
+    canvas.dataset.kind = k;
+    const pals = LEAVES[SO_TK] || LEAVES.suburb;
+    if (canvas.dataset.tint == null || +canvas.dataset.tint >= pals.length) canvas.dataset.tint = Math.floor(Math.random() * pals.length);
+    const LEAF = pals[+canvas.dataset.tint];
+    const g = pixelCanvas(canvas, W, H, (put) => {
+      const n = (x, y) => ((x * 73 + y * 151) ^ (y * 31) ^ (x * 17)) & 7;
+      if (!k) {
+        // trunk: a flared foot, a fork into the crown
+        for (let y = 36; y < fy; y++) { const fl = y > fy - 5 ? Math.round((y - (fy - 5)) / 2) : 0;
+          for (let x = fx - 2 - fl; x <= fx + 1 + fl; x++) put(x, y, x < fx - 1 ? '#7a5a3c' : x > fx ? '#3e2b1d' : (n(x, y) === 0 ? '#4a3524' : '#5f452e')); }
+        for (let i = 0; i < 9; i++) { put(fx - 2 - i, 38 - i, '#5f452e'); put(fx - 3 - i, 38 - i, '#7a5a3c'); put(fx + 1 + i, 39 - i, '#3e2b1d'); put(fx + 2 + i, 39 - i, '#4a3524'); }
+        // the crown: overlapping clumps, each lit on its upper left
+        const clumps = [[22, 26, 14], [11, 31, 9], [33, 31, 9], [21, 13, 10], [13, 20, 8], [31, 19, 8], [22, 36, 8]];
+        for (let y = 0; y < 46; y++) for (let x = 0; x < W; x++) {
+          let own = null, od = 9; clumps.forEach(c => { const dd = Math.hypot(x - c[0], y - c[1]) / c[2]; if (dd <= 1 && dd < od) { od = dd; own = c; } });
+          if (!own) continue;
+          const t = ((x - own[0]) * 0.55 + (y - own[1])) / own[2];         // -1 upper left (lit) .. 1 lower right
+          const big = ((x - 22) * 0.5 + (y - 24)) / 20;                    // the same across the whole crown
+          let i = Math.round(2.3 + t * 1.5 + big * 1.6 + (n(x >> 1, y >> 1) < 2 ? -1 : n(x, y) === 7 ? 1 : 0));
+          put(x, y, LEAF[Math.max(0, Math.min(5, i))]);
+        }
+      } else {
+        for (let y = 56; y < fy; y++) { put(fx - 1, y, '#6b4d33'); put(fx, y, '#4a3524'); if (y > fy - 3) { put(fx - 2, y, '#6b4d33'); put(fx + 1, y, '#3e2b1d'); } }
+        for (let y = 3; y < 59; y++) {
+          const tier = (y - 3) % 10, half = Math.round(1.5 + tier * 0.75 + (y - 3) / 10 * 1.9);
+          for (let x = fx - half; x <= fx + half; x++) {
+            const t = (x - fx) / (half + 1);
+            let i = Math.round(2.4 + t * 2.2 + (tier > 7 ? 1 : tier < 2 ? -1 : 0) + (n(x, y) === 0 ? -1 : 0));
+            put(x, y, NEEDLE[Math.max(0, Math.min(5, i))]);
+          }
+        }
+      }
+    });
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(fx - 11, fy, 24, 1); g.fillRect(fx - 8, fy + 1, 19, 1); g.fillRect(fx - 4, fy + 2, 11, 1);
+  };
+  // the street places trees as 28x46 with their foot at (14, 44): stand these on the same spots, and thin out
+  // any that would grow into each other
+  const baseRender = renderStreet;
+  if (typeof TOPS !== 'undefined') TOPS.aloha = { body:'#2fa39a', sleeve:'short' };
+  const GUY0 = typeof BENCH_GUY !== 'undefined' ? { ...BENCH_GUY } : null, BEACH_GUY = { top:'aloha', pants:'shorts', shoes:'slippers', hat:'bucket' };
+  renderStreet = function(){
+    if (GUY0) { const lk = { ...GUY0, ...(SO_TK === 'beach' ? BEACH_GUY : {}) };
+      Object.assign(BENCH_GUY, lk); if (typeof NPC_BASE !== 'undefined') NPC_BASE.bench = lk; }    // the holidays dress him from NPC_BASE
+    baseRender.apply(this, arguments);
+    const S = street.S, wrap = $('path-wrap'); if (!wrap) return;
+    if (SO_TK === 'beach') wrap.querySelectorAll('.st-garden, .st-pond, .st-frog, .st-fisher').forEach(e => e.remove());
+    const T = SO_TK === 'beach' ? PALM : TREE;
+    const place = (c, fx, fy) => Object.assign(c.style, { left:Math.round((fx - T.fx) * S) + 'px', top:Math.round((fy - T.fy) * S) + 'px', width:Math.round(T.W * S) + 'px', height:Math.round(T.H * S) + 'px' });
+    const kept = [];
+    wrap.querySelectorAll('canvas.st-tree').forEach(c => {
+      const x = parseFloat(c.style.left) / S + 14, y = parseFloat(c.style.top) / S + 44;
+      if (kept.some(p => Math.abs(p.x - x) < 22 && Math.abs(p.y - y) < 20)) { c.remove(); return; }
+      kept.push({ x, y }); place(c, x, y);
+      c.dataset.tint = ((Math.round(x) * 73856093 ^ Math.round(y) * 19349663) >>> 0) % (LEAVES[SO_TK] || LEAVES.suburb).length;   // the same color in the same spot every time
+      paintTree(c, +c.dataset.kind);
+    });
+  };
+});
+
+// ---- the sky over the street, each neighborhood's own ----
+// A pixel sky sits between the progress card and the street (rising behind the card), with a line of treetops along
+// its bottom edge: the far edge of the woods painted on the ground below. Sales basics: golden hour, the sun gone
+// behind a downtown skyline. Selling DIY: midday, hills, a water tower and a barn. Switchovers: a fall afternoon, an
+// old downtown with a steeple and a clock tower, the woods turning.
+if (SOLO_HOOD && typeof renderStreet === 'function') appSafe('suburb sky', () => {
+  const SKY_H = 56;
+  const hsh = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663) ^ 0x9e3779b9) >>> 0;
+  const SKY = {
+    suburb:{ bands:[[0, '#141b2e'], [7, '#1a2740'], [14, '#223655'], [21, '#2f4a6c'], [28, '#46627f'], [34, '#6b7d8c'], [39, '#9a8f84'], [43, '#c99a72'], [47, '#e8ac68'], [51, '#f6c27a']],
+      stars:9, clouds:[[.08, 15, 34, '#5d7190', '#7c8698', '#c98f7a', '#e3a174'], [.70, 11, 42, '#5d7190', '#7c8698', '#b98a84', '#e3a174'], [.36, 22, 26, '#5d7190', '#7c8698', '#c98f7a', '#e3a174'], [.88, 25, 22, '#5d7190', '#7c8698', '#b98a84', '#e3a174']],
+      glow:[0.575, 8, 'rgba(255,226,160,.55)', 'rgba(255,204,128,.3)'], trees:[['#1b3a2b', '#27503a', '#3d6a3f']] },
+    starter:{ bands:[[0, '#3d79c9'], [9, '#4886d1'], [18, '#5793d8'], [26, '#69a1de'], [33, '#7daee3'], [39, '#93bde8'], [44, '#a9cbec'], [48, '#c1d9ee'], [52, '#d5e5ef']],
+      stars:0, clouds:[[.06, 12, 30, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6'], [.58, 8, 40, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6'], [.32, 24, 22, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6']],
+      sun:[0.86, 9], trees:[['#2a5e30', '#3b7a3a', '#5a9a48']] },
+    oldtown:{ bands:[[0, '#3c4f7a'], [8, '#4d6590'], [16, '#647da3'], [23, '#8394b0'], [30, '#a6a8b6'], [36, '#c9b2a6'], [41, '#e1b48e'], [46, '#efbf86'], [51, '#f6cf96']],
+      stars:0, clouds:[[.14, 13, 34, '#7d8db0', '#9aa4bc', '#e0b49a', '#f2c69a'], [.66, 18, 30, '#7d8db0', '#9aa4bc', '#e0b49a', '#f2c69a']],
+      glow:[0.8, 6, 'rgba(255,226,170,.6)', 'rgba(255,210,150,.3)'],
+      trees:[['#6e3a1c', '#a8501f', '#d6802f'], ['#5e1f18', '#8c2b22', '#c0472f'], ['#6a531c', '#a8842a', '#d9b544'], ['#1f4026', '#2d5b2e', '#4a7a3c']] },
+    beach:{ bands:[[0, '#2a2350'], [8, '#3b2b62'], [16, '#5a3570'], [24, '#843f74'], [31, '#b24e6c'], [37, '#d9685c'], [42, '#ef8a55'], [46, '#f8aa62']],
+      stars:7, clouds:[[.06, 14, 40, '#6a4a7a', '#a5607a', '#e8806a', '#ffb98a'], [.52, 9, 46, '#5e4474', '#975a7a', '#dc7a6c', '#ffb07e'], [.28, 27, 30, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890'], [.78, 31, 26, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890']],
+      dusk:0.66, glow:[0.66, 9, 'rgba(255,196,120,.5)', 'rgba(255,160,110,.25)'], sea:true },
+  };
+  //            x (of the width), width, height, top: 0 flat, 1 stepped, 2 antenna, 3 spire
+  const TOWERS = [[.26, 6, 7, 0], [.31, 5, 10, 0], [.355, 6, 13, 1], [.40, 5, 18, 2], [.44, 7, 15, 0], [.485, 5, 23, 1], [.525, 6, 29, 2], [.565, 6, 36, 3],
+    [.61, 7, 26, 1], [.655, 5, 31, 2], [.695, 6, 20, 0], [.735, 7, 16, 1], [.78, 5, 12, 0], [.82, 6, 9, 0], [.87, 5, 6, 0]];
+  const paintSky = (c, W, key, bare) => {
+    const K = key || SO_TK, P = SKY[K] || SKY.suburb;
+    c.width = W; c.height = SKY_H; const g = c.getContext('2d');
+    const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const B = P.bands;
+    for (let y = 0; y < SKY_H; y++) { let b = 0; while (b + 1 < B.length && B[b + 1][0] <= y) b++;
+      R(0, y, W, 1, B[b][1]);
+      if (b + 1 < B.length && B[b + 1][0] - y === 1) for (let x = y % 2; x < W; x += 2) R(x, y, 1, 1, B[b + 1][1]); }   // dithered seam
+    for (let i = 0; i < P.stars; i++) { const h = hsh(i, 7), x = h % W, y = (h >>> 12) % 11; R(x, y, 1, 1, i % 3 ? 'rgba(232,236,244,.45)' : '#e8ecf4'); }
+    if (P.sun && !bare) { const sx = Math.round(W * P.sun[0]), sy = P.sun[1];
+      for (let y = sy - 12; y <= sy + 12; y++) for (let x = sx - 12; x <= sx + 12; x++) { const r = Math.hypot(x - sx, y - sy);
+        if (r < 4.5) R(x, y, 1, 1, '#fffbe8'); else if (r < 6) R(x, y, 1, 1, '#fff2c0'); else if (r < 11 && (x + y) % 2 === 0) R(x, y, 1, 1, 'rgba(255,250,220,.35)'); } }
+    if (P.dusk && !bare) { const sx = Math.round(W * P.dusk), sy = SKY_H - 7;      // the sun going down into the sea
+      for (let y = sy - 20; y <= sy + 2; y++) for (let x = sx - 26; x <= sx + 26; x++) { const r = Math.hypot(x - sx, (y - sy) * 1.15);
+        if (r < 11) R(x, y, 1, 1, r < 8.5 ? '#ffe7a6' : '#ffc86e'); else if (r < 24 && (x + y) % 2 === 0) R(x, y, 1, 1, 'rgba(255,186,110,.3)'); } }
+    // clouds: thin streaks at dusk, puffs at midday
+    P.clouds.forEach(([fx, y, w, c0, c1, c2, c3], i) => { const x = Math.round(fx * W);
+      if (K === 'starter' || (P.sea && !P.dusk)) { for (let k = 0; k < 5; k++) { const cx = x + 4 + k * (w / 5), r = 3 + ((i + k) % 3);
+          for (let yy = -r; yy <= r; yy++) for (let xx = -r - 1; xx <= r + 1; xx++) if (xx * xx * 0.7 + yy * yy <= r * r && yy <= 2) R(Math.round(cx + xx), y + yy, 1, 1, yy > 0 ? c2 : yy > -2 ? c1 : c0); }
+        R(x + 2, y + 3, w, 1, c3); return; }
+      R(x + 4, y - 1, w - 12, 1, c0); R(x, y, w, 1, c1); R(x + 3, y + 1, w - 5, 1, c2); R(x + 9, y + 2, w - 20, 1, c3); });
+    if (P.glow && !bare) { const [fx, off, a, b] = P.glow, sx = Math.round(W * fx), sy = SKY_H - off;
+      for (let y = sy - 26; y < SKY_H; y++) for (let x = sx - 44; x <= sx + 44; x++) { const r = Math.hypot((x - sx) * 0.62, y - sy);
+        if (r < 11) R(x, y, 1, 1, a); else if (r < 24 && (x + y) % 2 === 0) R(x, y, 1, 1, b); } }
+    const base = SKY_H - 5;
+    if (P.sea) {
+      // a far-off island with two palms on it
+      if (!bare) { const ix = Math.round(W * 0.2), sy = SKY_H - 7;
+        const IS = P.dusk ? '#4a2f58' : '#6f9a92', IP = P.dusk ? '#3a2448' : '#557f76';
+        for (let x = -16; x <= 16; x++) { const h = Math.round(4 * Math.sqrt(Math.max(0, 1 - (x / 16) * (x / 16)))); R(ix + x, sy - h, 1, h, IS); }
+        [[-4, 9, -1], [3, 8, 1]].forEach(([dx, ht, sd]) => { for (let i = 0; i < ht; i++) R(ix + dx + sd * Math.floor(i / 4), sy - 3 - i, 1, 1, IP);
+          const tx = ix + dx + sd * Math.floor((ht - 1) / 4), ty = sy - 3 - ht; R(tx - 3, ty, 7, 1, IP); R(tx - 4, ty + 1, 2, 1, IP); R(tx + 3, ty + 1, 2, 1, IP); }); }
+    }
+    else if (bare) { /* open country: no town on the horizon */ }
+    else if (K === 'suburb') {
+      // the far blocks, hazy in the distance, then downtown
+      for (let x = Math.round(W * 0.16); x < W * 0.96; x++) { const cell = (x / 5) | 0, h = hsh(cell, 3), c0 = Math.abs(x / W - 0.56);
+        const ht = 3 + h % 5 + Math.round(9 * Math.exp(-(c0 * c0) / 0.03)); if (h % 7 === 0) continue; R(x, base - ht, 1, ht, h % 2 ? '#8a8790' : '#7c7c8a'); }
+      TOWERS.forEach(([fx, w, ht, cap], i) => {
+        const x = Math.round(fx * W), top = base - ht, col = i % 2 ? '#1f2c45' : '#27375a';
+        R(x, top, w, ht, col); R(x + w - 1, top, 1, ht, '#18233a');
+        if (cap === 1) R(x + 1, top - 3, w - 2, 3, col);
+        if (cap === 2) { R(x + 1, top - 2, w - 2, 2, col); R(x + (w >> 1), top - 8, 1, 6, '#27375a'); }
+        if (cap === 3) { for (let k = 0; k < 5; k++) R(x + Math.min(k, w >> 1), top - 2 - k * 2, Math.max(1, w - 2 * Math.min(k, w >> 1)), 2, col); R(x + (w >> 1), top - 17, 1, 6, '#27375a'); R(x + (w >> 1), top - 18, 1, 1, '#ff5a4a'); }
+        for (let yy = top + 2; yy < base - 1; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx++) { const h = hsh(xx + i * 31, yy); if (h % 4 === 0) R(xx, yy, 1, 1, h % 3 ? 'rgba(255,217,138,.8)' : 'rgba(255,240,205,.9)'); }
+      });
+    } else if (K === 'starter') {
+      // rolling hills, a water tower, a red barn and its silo
+      for (let x = 0; x < W; x++) { const h1 = Math.round(7 + 3 * Math.sin(x / 23) + 2 * Math.sin(x / 9 + 1)), h2 = Math.round(4 + 2 * Math.sin(x / 17 + 2) + Math.sin(x / 6));
+        R(x, base - h1, 1, h1, '#a9c4b6'); R(x, base - h2, 1, h2, '#86ab8f'); }
+      const tx = Math.round(W * 0.66);
+      [[-4, 0], [4, 0], [-1, 1], [1, 1]].forEach(([dx, k]) => { for (let y = base - 15; y < base - 1; y++) R(tx + dx + (k ? 0 : Math.round((y - (base - 15)) / 8) * Math.sign(dx)), y, 1, 1, '#9fb0bb'); });
+      for (let y = base - 22; y < base - 14; y++) { const hw = y < base - 20 ? 4 : y > base - 16 ? 4 : 5; R(tx - hw, y, hw * 2 + 1, 1, '#e8eef2'); R(tx + 2, y, hw - 1, 1, '#c3cdd5'); }
+      R(tx - 2, base - 24, 5, 2, '#d5dde3'); R(tx, base - 25, 1, 1, '#9fb0bb');
+      const bx = Math.round(W * 0.2);
+      R(bx, base - 6, 10, 6, '#a8402f'); R(bx + 7, base - 6, 3, 6, '#8a3326'); for (let k = 0; k < 3; k++) R(bx - 1 + k, base - 7 - k, 12 - 2 * k, 1, '#5a4a44');
+      R(bx + 3, base - 3, 3, 3, '#f0ece2'); R(bx + 13, base - 11, 3, 11, '#cfd4d8'); R(bx + 15, base - 11, 1, 11, '#aab2b8'); R(bx + 13, base - 12, 3, 1, '#9aa3aa');
+    } else {
+      // the old downtown: low brick blocks, a white steeple, a clock tower
+      for (let x = Math.round(W * 0.22); x < W * 0.8; x++) { const cell = (x / 6) | 0, h = hsh(cell, 5); if (h % 5 === 0) continue;
+        const ht = 4 + h % 6; R(x, base - ht, 1, ht, h % 2 ? '#7a5348' : '#6a473e'); if (x % 3 === 1 && (h >>> 3) % 2) R(x, base - ht + 2, 1, 1, '#e8c890'); }
+      const sx = Math.round(W * 0.42);
+      R(sx - 2, base - 14, 5, 14, '#ece6d8'); R(sx + 2, base - 14, 1, 14, '#c9c1b0');
+      for (let k = 0; k < 7; k++) R(sx - 2 + Math.round(k * 0.34), base - 15 - k * 2, Math.max(1, 5 - Math.round(k * 0.7)), 2, k % 2 ? '#d9d2c2' : '#ece6d8');
+      R(sx, base - 31, 1, 4, '#ece6d8'); R(sx - 1, base - 30, 3, 1, '#ece6d8'); R(sx, base - 10, 1, 2, '#3a3036');
+      const cx = Math.round(W * 0.62);
+      R(cx - 3, base - 18, 6, 18, '#8a5a4a'); R(cx + 2, base - 18, 1, 18, '#6a4238'); R(cx - 4, base - 20, 8, 2, '#5a3a32'); R(cx - 2, base - 23, 4, 3, '#5a3a32');
+      R(cx - 2, base - 15, 4, 4, '#f4e9c8'); R(cx, base - 14, 1, 2, '#3a3036');
+    }
+    // on the beach: open water out to the horizon, a sailboat, the sun glinting on it
+    if (P.sea) {
+      const sy = SKY_H - 7;
+      const D = !!P.dusk;
+      R(0, sy, W, 1, D ? '#ffcf8e' : '#d7ecf4');
+      for (let y = sy + 1; y < SKY_H; y++) R(0, y, W, 1, D ? (y < sy + 3 ? '#6a5a96' : '#4f5288') : y < sy + 3 ? '#4f97bf' : '#438bb7');
+      for (let i = 0; i < W / 3; i++) { const h = hsh(i, 21), x = h % W, y = sy + 1 + (h >>> 9) % 6; R(x, y, 2 + (h >>> 5) % 3, 1, D ? ((h >>> 3) % 3 ? 'rgba(255,190,140,.4)' : '#ffc890') : (h >>> 3) % 3 ? 'rgba(220,240,250,.45)' : '#e9f6fb'); }
+      const gx = Math.round(W * (D ? P.dusk : 0.82)); for (let y = sy + 1; y < SKY_H; y++) for (let k = -4; k <= 4; k++) if ((hsh(k, y) & 3) !== 3) R(gx + k * 2, y, 2, 1, D ? '#ffd08a' : '#fff6d8');
+      if (!bare) { const bx = Math.round(W * 0.42), SC = D ? '#3a2448' : '#e8e4da', SL = D ? '#4a2f58' : '#ffffff'; R(bx, sy - 8, 1, 8, SC); for (let k = 0; k < 6; k++) R(bx - 6 + k, sy - 2 - k, 6 - k, 1, SL); R(bx + 1, sy - 7, 2, 4, SL); R(bx - 4, sy - 1, 9, 1, D ? '#3a2448' : '#c8413a'); }
+      return;
+    }
+    // the tree line in front of it all
+    const TL = P.trees;
+    R(0, SKY_H - 4, W, 4, TL[TL.length - 1][0]);
+    for (let cx = -3; cx < W + 4; cx += 4) { const h = hsh(cx, 11), r = 4 + h % 4, cy = SKY_H - 2 - (h >>> 5) % 3, [DK, MD, HI] = TL[(h >>> 7) % TL.length];
+      if (h % 6 === 0) { const ht = 10 + (h >>> 9) % 5, [FD, FM] = TL[TL.length - 1]; for (let k = 0; k < ht; k++) { const half = Math.round(k * 0.34); R(cx - half, SKY_H - 2 - ht + k, half * 2 + 1, 1, half && k % 3 === 0 ? FM : FD); } continue; }   // a spruce standing above the rest
+      for (let y = -r; y <= 2; y++) for (let x = -r; x <= r; x++) { if (x * x + y * y > r * r) continue; R(cx + x, cy + y, 1, 1, x + y * 1.4 < -r * 0.9 ? HI : x + y < -1 ? MD : DK); } }
+  };
+  window.SO_SKY = { paint:paintSky, H:SKY_H };
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    html.solo #page-courses .stats{ position:relative; z-index:1; }
+    html.solo #page-courses .page-head{ display:none; }
+    .so-sky{ display:block; width:calc(100% + 40px); margin:-30px -20px 0; image-rendering:pixelated; pointer-events:none; }
+    html.solo #page-courses .path-wrap{ background:#1b3a2b; }
+    html.solo #page-courses .path-wrap::before{ background:linear-gradient(rgba(246,194,122,.2), rgba(246,194,122,0)); height:56px; }
+    html.solo[data-so-course="diy"] #page-courses .path-wrap::before{ background:linear-gradient(rgba(213,229,239,.25), rgba(213,229,239,0)); }
+    html.solo[data-so-course="switch"] #page-courses .path-wrap::before{ background:linear-gradient(rgba(246,207,150,.22), rgba(246,207,150,0)); }
+    html.solo[data-so-course="beach"] #page-courses .path-wrap::before{ background:linear-gradient(rgba(246,168,94,.36), rgba(234,127,67,.1) 45%, rgba(234,127,67,0)); height:70px; }
+  </style>`);
+  const baseRender = renderStreet;
+  renderStreet = function(){
+    baseRender.apply(this, arguments);
+    const wrap = $('path-wrap'); if (!wrap || !street.WW) return;
+    wrap.style.background = SO_T.bg;
+    let c = wrap.parentElement.querySelector('canvas.so-sky');
+    if (!c) { c = document.createElement('canvas'); c.className = 'so-sky'; c.setAttribute('aria-hidden', 'true'); wrap.parentElement.insertBefore(c, wrap); }
+    paintSky(c, street.WW);
+    c.style.height = Math.round(SKY_H * street.S) + 'px';
+  };
+});
+
+// ============ THE WOODS, THE BEND, AND THE CARS ============
+// The road's shape is Zak's: straight past the first walkway, a long gentle bend, then straight on off the left side
+// of the screen. Across the road from the neighborhood: a sidewalk, a strip of grass, and the woods, running back to
+// the skyline. On the near side a concrete sidewalk, then the lawns, mowed in stripes. Round bushes line every walk.
+if (SOLO_HOOD && typeof renderStreet === 'function' && typeof roadV === 'function') appSafe('suburb road', () => {
+  const hexRGB = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const hash = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
+
+  // ---- the road's shape. s runs along the road (equal to u on the straight), off across it (+ toward the homes) ----
+  const BEND_R = 130, BEND_A = 50 * Math.PI / 180, SA = Math.sin(BEND_A), CA = Math.cos(BEND_A);
+  const geo = () => {
+    const vR = roadV(), Cv = vR + BEND_R, s1 = Math.round(street.WW * 0.62) + vR - street.X0, s0 = s1 - BEND_R * BEND_A;
+    return { vR, s1, s0, Cu:s1, Cv, Eu:s1 - BEND_R * SA, Ev:Cv - BEND_R * CA };
+  };
+  const toRoad = (u, v, G) => {
+    if (u >= G.s1) return { off:v - G.vR, s:u };
+    const du = u - G.Cu, dv = v - G.Cv, phi = Math.atan2(-du, -dv);
+    if (phi >= 0 && phi <= BEND_A) return { off:BEND_R - Math.hypot(du, dv), s:G.s1 - BEND_R * phi };
+    const eu = u - G.Eu, ev = v - G.Ev;      // past the bend: straight on
+    return { off:eu * SA + ev * CA, s:G.s0 - (-eu * CA + ev * SA) };
+  };
+  const roadAt = (s, off, G) => {
+    if (s >= G.s1) return { u:s, v:G.vR + off, th:0 };
+    if (s <= G.s0) { const d = G.s0 - s; return { u:G.Eu + off * SA - d * CA, v:G.Ev + off * CA + d * SA, th:-BEND_A }; }
+    const phi = (G.s1 - s) / BEND_R, rr = BEND_R - off;
+    return { u:G.Cu - rr * Math.sin(phi), v:G.Cv - rr * Math.cos(phi), th:-phi };
+  };
+  // where the road leaves the screen, each end, in s
+  const ends = (G) => { let a = G.s0; while (a > G.s0 - 2000) { const p = roadAt(a, 0, G); if (p.u - p.v + street.X0 < -70) break; a -= 4; } return { a, b:(street.WW - street.X0 + G.vR) + 70 }; };
+  const RH = ROAD_HALF;
+  const SIDEWALK = 8, FARWALK = 6, VERGE = 7;
+  window.SO_ROAD = { geo, roadAt, ends, toRoad };
+  // the beach, along the shore (in the road's s, off): the waterline sits WL out from where the road would run, then
+  // wet sand, then dry sand up to the boardwalk. Slots along it hold the volleyball court, towels and umbrellas
+  // (with someone tanning on each) and people working out; none where the plane noses in
+  const BEACH_WL = -30, T0 = BEACH_WL + 18;
+  window.SO_BEACH = { WL:BEACH_WL, T0, layout:() => {
+    const G = geo(), E = ends(G), SP = -(CAR.LEN * CAR.K / 2 + 4) + 6, sR = E.b - 20, sL = E.a + 20;
+    const out = { court:null, towels:[], gym:[], jog:{ a:sL, b:sR, off:BEACH_WL + 5 } };
+    let r0 = SP + 40;
+    if (sR - r0 >= 56) { out.court = { s:r0 + 28, off:T0 + 8 }; r0 += 64; }
+    const slots = [];
+    for (let s0 = r0; s0 < sR - 40; s0 += 64) slots.push(s0);
+    for (let s0 = SP - 80; s0 > sL; s0 -= 64) slots.push(s0);
+    slots.forEach((s0, k) => { if (k % 2 === 1) out.gym.push({ s:s0, k }); else out.towels.push({ s:s0, k }); });
+    return out; } };
+
+  // ---- a small voxel renderer for the cars, turned to any heading ----
+  const shade = (c, k) => { const [r, g, b] = hexRGB(c), f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(r)},${f(g)},${f(b)})`; };
+  const voxCache = new Map();
+  const vox = (key, build, th, W, H, OX, OY) => {
+    const step = Math.round(((th % (2 * Math.PI)) + 2 * Math.PI) / (2 * Math.PI) * 32) % 32, ck = key + '|' + step;
+    let c = voxCache.get(ck); if (c) return c;
+    const a = step / 32 * 2 * Math.PI, co = Math.cos(a), si = Math.sin(a), M = build();
+    const pts = [];
+    M.pts.forEach(([x, y, z, nx, ny, nz, col]) => { const lx = x - M.len / 2, ly = y - M.wid / 2;
+      pts.push([lx * co - ly * si, lx * si + ly * co, z, nx * co - ny * si, nx * si + ny * co, nz, col]); });
+    pts.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]) || p[2] - q[2]);
+    c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.38)';     // its shadow on the road first
+    if (!M.noShadow) for (let x = -1; x <= M.len + 1; x += 0.5) for (let y = -1; y <= M.wid + 1; y += 0.5) { if (M.shade && !M.shade(x, y)) continue; const lx = x - M.len / 2, ly = y - M.wid / 2, u = lx * co - ly * si, v = lx * si + ly * co; g.fillRect(Math.round(u - v + OX + 1), Math.floor((u + v) / 2 + OY + 1), 1, 1); }
+    const buf = new Map();
+    pts.forEach(([u, v, z, nu, nv, nz, col]) => {
+      if (nz < 0.5 && nu < -0.05 && nv < -0.05) return;
+      const k = col[0] === '!' ? 1 : nz > 0.5 ? 1.08 : nu > 0 && nu >= nv ? 0.74 : 0.95;
+      buf.set(Math.round(u - v + OX) + ',' + Math.floor((u + v) / 2 - z + OY), col[0] === '!' ? col.slice(1) : shade(col, k));
+    });
+    buf.forEach((col, k) => { const [x, y] = k.split(',').map(Number); g.fillStyle = col; g.fillRect(x, y, 1, 1); });
+    const edge = []; buf.forEach((_, k) => { const [x, y] = k.split(',').map(Number); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([p, q]) => { if (!buf.has((x + p) + ',' + (y + q))) edge.push([x + p, y + q]); }); });
+    g.fillStyle = '#120c10'; edge.forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+    if (voxCache.size > 400) voxCache.clear();
+    voxCache.set(ck, c); return c;
+  };
+  // a model: solids with a height field; col(x, y, z, face) gives each surface point's color ('!' = lit, no shading)
+  const model = (len, wid) => {
+    const pts = [];
+    const add = (x, y, z, nx, ny, nz, col) => pts.push([x, y, z, nx, ny, nz, col]);
+    const solid = (x0, x1, y0, y1, zb, zt, col) => {
+      for (let x = x0; x <= x1; x += 0.5) for (let y = y0; y <= y1; y += 0.5) {
+        const top = typeof zt === 'function' ? zt(x, y) : zt; if (top <= zb) continue;
+        add(x, y, top, 0, 0, 1, col(x, y, top, 'top'));
+        [[x === x0, -1, 0], [x >= x1 - 0.25, 1, 0], [y === y0, 0, -1], [y >= y1 - 0.25, 0, 1]].forEach(([on, nx, ny]) => { if (on) for (let z = zb; z < top; z += 0.5) add(x, y, z, nx, ny, 0, col(x, y, z, nx ? (nx > 0 ? 'front' : 'back') : 'side')); });
+      }
+    };
+    const wheel = (cx, y, r, hub) => { for (let a = 0; a < 6.3; a += 0.25) for (let rr = 0; rr <= r; rr += 0.5) add(cx + Math.cos(a) * rr, y, r + Math.sin(a) * rr, 0, y > wid / 2 ? 1 : -1, 0, rr < r * 0.45 ? (hub || '#9a9aa2') : '#141416'); };
+    return { len, wid, pts, add, solid, wheel };
+  };
+  // ordinary cars, and the manager's electric fastback. belt: the height of the hood, trunk and door sills; cab: where
+  // the cabin sits, back to front; rake: how fast the rear glass and the windshield lean in
+  const BODY = {
+    sedan:  { LEN:30, WID:13,   belt:6.5, roof:10.5, cab:[7, 21],   rake:[0.6, 0.7],  nose:4.8, tail:5.8 },
+    suv:    { LEN:30, WID:13.5, belt:7.5, roof:12.5, cab:[1.5, 22], rake:[0.15, 0.8], nose:6,   tail:7.5 },
+    van:    { LEN:31, WID:13.5, belt:7.5, roof:13,   cab:[1, 25],   rake:[0.1, 1.1],  nose:5.6, tail:7.5 },
+    pickup: { LEN:33, WID:13.5, belt:7.5, roof:12.5, cab:[13, 23],  rake:[0.1, 0.8],  nose:6,   tail:7.5, bed:true },
+    hatch:  { LEN:26, WID:12.5, belt:6.5, roof:10.5, cab:[2, 18],   rake:[0.5, 0.75], nose:4.8, tail:6.5 },
+    ev:     { LEN:32, WID:13.5, belt:6,   roof:10,   cab:[5, 23],   rake:[0.42, 0.5], nose:3.8, tail:5.6, ev:true },
+    wedge:  { LEN:36, WID:15,   belt:5.2, roof:8.4,  cab:[12, 24],  rake:[0.55, 0.6], nose:2.4, tail:5.4, wedge:true },
+  };
+  const CARS = [
+    { kind:'sedan', color:'#b9bcc2' }, { kind:'suv', color:'#f1efe9' }, { kind:'sedan', color:'#27405c' }, { kind:'van', color:'#7d8a94' },
+    { kind:'pickup', color:'#f1efe9' }, { kind:'hatch', color:'#3f6a8a' }, { kind:'suv', color:'#464a52' }, { kind:'sedan', color:'#c9b99a' },
+    { kind:'pickup', color:'#7a2a28' }, { kind:'hatch', color:'#b8322a' }, { kind:'suv', color:'#5d6f63' }, { kind:'van', color:'#e9e6df' },
+  ];
+  const buildCar = (kind, color) => () => {
+    const B = BODY[kind] || BODY.sedan, { LEN, WID, belt, roof } = B, [c0, c1] = B.cab, m = model(LEN, WID);
+    const dark = '#26262b', glass = B.ev ? '#16202c' : '#1e2a38', seam = shade(color, 0.7);
+    const top = (x, y) => {
+      if (B.bed && x > 1 && x < c0 - 1 && y > 1.5 && y < WID - 1.5) return 4.5;                    // the pickup's bed
+      const z = x > c1 ? B.nose + (LEN - x) / (LEN - c1) * (belt - B.nose) : x < c0 ? B.tail + (x / Math.max(1, c0)) * (belt - B.tail) : belt;
+      return z - (y < 1 || y > WID - 1 ? 0.8 : 0);
+    };
+    m.solid(0, LEN, 0, WID, 1.5, top, (x, y, z, f) => {
+      if (B.wedge) {                                                                                     // fog lamps low in the nose, a slot of grille, amber corner lamps, a black side intake
+        if (f === 'front' && z < 2.4 && z > 1.6 && ((y > 2 && y < 4.5) || (y > WID - 4.5 && y < WID - 2))) return '!#f6c419';
+        if (f === 'front' && z <= 2.6 && y > 5 && y < WID - 5) return '#2c2c32';
+        if (f === 'top' && x > LEN - 3.5 && (y < 4 || y > WID - 4)) return '!#f0a64a';
+        if (f === 'back' && z > B.tail - 2 && z < B.tail - 0.8) return y < 4 || y > WID - 4 ? '!#e0352b' : '#1b1b20';
+        if (f === 'side' && x > c0 - 4 && x < c0 - 0.5 && z > 2.6 && z < belt - 0.4) return '#101014';
+        if (f === 'top' && x < c0 - 1 && x > 1.5 && Math.round(x * 2) % 3 === 0 && y > 2.5 && y < WID - 2.5) return '#1c1c22';   // louvres on the deck
+        if (f !== 'top' && z < 2) return shade(color, 0.86);
+        if (f === 'side' && Math.abs(x - (c0 + c1) / 2) < 0.3) return seam;
+        return color;
+      }
+      if (B.ev) {                                                                                        // no grille: a thin light across the nose, a light bar across the tail
+        if (f === 'front' && z > B.nose - 1.6 && z < B.nose - 0.6 && (y < 4 || y > WID - 4)) return '!#eef6ff';
+        if (f === 'back' && z > B.tail - 1.8 && z < B.tail - 0.9) return y < 3 || y > WID - 3 ? '!#ff3b3b' : '!#c81f28';
+        if (f !== 'top' && z < 2.6) return dark;
+        if (f === 'side' && Math.abs(x - (c0 + c1) / 2) < 0.3) return seam;
+        return color;
+      }
+      if (f === 'front' && z > belt - 3.2 && z < belt - 1.4) return y < 3.5 || y > WID - 3.5 ? '!#fff6c8' : dark;   // headlights and grille
+      if (f === 'back' && z > belt - 3 && z < belt - 1.2 && (y < 3.5 || y > WID - 3.5)) return '!#e02a2a';
+      if (f !== 'top' && z < 3.2) return dark;                                                         // bumpers and sills
+      if (f === 'side' && (Math.abs(x - (c0 + c1) / 2) < 0.3 || Math.abs(x - c1) < 0.3)) return seam;    // door seams
+      if (f === 'top' && B.bed && x > 1 && x < c0 - 1 && y > 1.5 && y < WID - 1.5) return '#3a3a40';
+      return color; });
+    const zt = (x) => roof - Math.max(0, (x - (c1 - 4)) * B.rake[1]) - Math.max(0, (c0 + 3 - x) * B.rake[0]);
+    const mid = (c0 + c1) / 2;
+    m.solid(c0, c1, 1.5, WID - 1.5, belt, zt, (x, y, z, f) => {
+      if (B.ev) return f === 'top' ? (y < 2.2 || y > WID - 2.2 ? color : glass) : z < belt + 0.8 ? color : f === 'side' && (x < c0 + 0.6 || Math.abs(x - mid) < 0.5) ? color : glass;   // all-glass roof
+      if (f === 'top' || z < belt + 0.8 || z > zt(x) - 0.9) return color;
+      if (f === 'side') return Math.abs(x - mid) < 0.6 || x < c0 + 1 || x > c1 - 1 || (kind === 'van' && Math.abs(x - (c0 + mid) / 2) < 0.4) ? color : glass;
+      return y < 2.5 || y > WID - 2.5 ? color : glass; });
+    if (kind === 'suv' || kind === 'van') [3, WID - 3].forEach(y => m.solid(c0 + 3, c1 - 6, y - 0.25, y + 0.25, roof, roof + 0.8, () => dark));   // roof rails
+    if (B.wedge) {                                                                                       // the wing, up on two struts
+      [3.5, WID - 3.5].forEach(y => m.solid(1.5, 2.5, y - 0.4, y + 0.4, B.tail - 0.2, roof + 1, () => color));
+      m.solid(0, 3.5, 0.5, WID - 0.5, roof + 1, roof + 1.8, (x, y, z, f) => f === 'top' ? color : shade(color, 0.9));
+    }
+    const rim = B.ev ? '#4a4d54' : B.wedge ? '#ecebe6' : null, wr = B.wedge ? 3.4 : 3;
+    [B.wedge ? 6.5 : 6, LEN - 6.5].forEach(cx => { m.wheel(cx, -0.2, wr, rim); m.wheel(cx, WID + 0.2, wr, rim); });
+    return m;
+  };
+
+  // ---- the ground: the woods, the far sidewalk and its grass, the bending road, the near sidewalk, lawn stripes, bushes ----
+  const C = (h) => hexRGB(h);
+  const COL = { asph:C('#2c2c32'), asph2:C('#34343a'), dash:C('#d6aa46'), edgeL:C('#8a8a92'), curb:C('#b9b6ae'), curbD:C('#6e6b66'),
+    conc:C('#b3b0a8'), conc2:C('#aaa79f'), concJ:C('#85827b'), trunk:C('#4a3524'), trunkL:C('#6b4d33') };
+  const mix3 = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
+  const P4 = (a) => a.map(C);
+  // each neighborhood's woods (treetops far and near, light to dark; any palette may be picked per tree), the spruces
+  // among them, the floor showing between, the strip of grass along the road, and its bushes
+  const LAND = {
+    suburb:{ woods:[[P4(['#3d6a3f', '#27503a', '#1f4430', '#1b3a2b']), P4(['#7fae4e', '#55893f', '#396d34', '#27522b'])]],
+      fir:[P4(['#2f5a44', '#204636', '#19382c', '#142e25']), P4(['#4f8763', '#356a4e', '#25523d', '#1a3d2e'])],
+      under:[C('#15301f'), C('#1b3a2b')], verge:[C('#3a6b34'), C('#427838')],
+      bush:P4(['#8cbb58', '#5f9a44', '#427838', '#2c5a2d']), bloom:P4(['#f4f1ea', '#f0b7c6', '#f2d868', '#e8866a']), bloomEvery:4 },
+    starter:{ woods:[[P4(['#4f8a4a', '#3a7440', '#2e6236', '#24512d']), P4(['#93c65c', '#6aa447', '#4b8b3c', '#366d31'])]],
+      fir:[P4(['#3b6e52', '#2c5c44', '#224a37', '#1a3c2d']), P4(['#5c9670', '#437d58', '#30654a', '#244e3a'])],
+      under:[C('#1d4226'), C('#245030')], verge:[C('#4b8a3c'), C('#549541')],
+      bush:P4(['#a0cf64', '#75b04c', '#54923d', '#3b7231']), bloom:P4(['#f4f1ea', '#f2d868', '#c9a0e0', '#f0b7c6']), bloomEvery:3 },
+    oldtown:{ woods:[
+        [P4(['#8a5a34', '#6e4226', '#56331e', '#432817']), P4(['#ffc35a', '#f29a38', '#d6702a', '#a8501f'])],
+        [P4(['#7e4038', '#66302a', '#4f2520', '#3c1c18']), P4(['#f2775a', '#d94a36', '#b0322a', '#86261f'])],
+        [P4(['#8a7c3e', '#6e6230', '#554a24', '#42391c']), P4(['#fde27a', '#f2c94a', '#d6a632', '#a87d24'])],
+        [P4(['#3d6a3f', '#27503a', '#1f4430', '#1b3a2b']), P4(['#7fae4e', '#55893f', '#396d34', '#27522b'])]],
+      fir:[P4(['#2f5a44', '#204636', '#19382c', '#142e25']), P4(['#4f8763', '#356a4e', '#25523d', '#1a3d2e'])],
+      under:[C('#3a2e1c'), C('#45351f')], verge:[C('#4d6b33'), C('#56763a')],
+      bush:P4(['#a2ad52', '#7b8a3e', '#5b6c30', '#425026']), bloom:P4(['#d94a36', '#f29a38', '#f2c94a', '#b0322a']), bloomEvery:2, leaves:P4(['#e0802e', '#c9472f', '#e8b83a', '#a8501f']) },
+  };
+  // ---- the beach: no road and no woods. Where the road would run is the waterline: open water out to the horizon,
+  // surf, wet sand, then dry sand all the way back through the huts. The road's sidewalk is a boardwalk along the
+  // shore, the walks are boards, sea oats along them, towels and umbrellas on the sand ----
+  const BEACH = { deep:C('#46508a'), mid:C('#4c5c94'), sea:C('#55709e'), lag:C('#6a87a8'), shal:C('#88a5b0'), crest:C('#e8b9a0'), glint:C('#ffd9a0'), sun:C('#ffc27a'), sun2:C('#f59a62'),
+    foam:C('#fdf0e2'), foam2:C('#ecd2c0'), wet:C('#b8916c'), wet2:C('#c6a078'), plank:C('#b99a6e'), plank2:C('#a8895e'), gap:C('#6e583e'), rail:C('#8c714f'),
+    shell:C('#fff4dc'), grain:C('#cdb27e'), grass:C('#9aac5e'), grassD:C('#6f8a48'), seed:C('#d9c98a'), pole:C('#f4f1ea') };
+  const UMB = [['#e0705a', '#f6f1e6'], ['#3d8fb0', '#f6f1e6'], ['#f2c94a', '#e0705a'], ['#5bb08a', '#f6f1e6']].map(q => q.map(C));
+  const paintBeach = () => {
+    const cv = street.ground; if (!cv) return;
+    const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
+    const { X0, Y0 } = street, G = geo(), E = ends(G), N = street.stops.length;
+    const set = (x, y, c, a) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= Wc || y >= Hc) return; const i = (y * Wc + x) * 4;
+      if (a == null || a >= 1) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+      else { d[i] = d[i] + (c[0] - d[i]) * a; d[i + 1] = d[i + 1] + (c[1] - d[i + 1]) * a; d[i + 2] = d[i + 2] + (c[2] - d[i + 2]) * a; } };
+    const scr = (u, v) => [Math.round(u - v + X0), Math.floor((u + v) / 2 + Y0)];
+    const top = Math.min(Hc, 360);
+    for (let y = 0; y < top; y++) for (let x = 0; x < Wc; x++) {
+      const a = x - X0, b = 2 * (y - Y0), u = (b + a) / 2, v = (b - a) / 2, { off, s } = toRoad(u, v, G), n = hash(x, y);
+      const wl = off - BEACH_WL + 1.6 * Math.sin(s / 9) + 0.8 * Math.sin(s / 4.3 + 1);      // the waterline wanders
+      if (wl < -4) {
+        const dd = -wl - 4 + ((n % 3) - 1) * 0.9;
+        let c = dd < 5 ? BEACH.shal : dd < 13 ? BEACH.lag : dd < 26 ? BEACH.sea : dd < 44 ? BEACH.mid : BEACH.deep;
+        const cr = (((dd + 2.4 * Math.sin(s / 15)) % 12) + 12) % 12;
+        if (cr < 0.8 && n % 4 && dd > 40) c = BEACH.crest;      // the swells near shore are drawn live, in the beach life
+        if (n % 131 === 0) c = BEACH.glint;
+        { const sx = Wc * 0.66 + (y - 30) * 0.3, hw = 2.5 + dd * 0.12; if (Math.abs(x - sx) < hw && n % 5 > 1) c = (n >>> 2) % 3 ? BEACH.sun : BEACH.sun2; }      // the sun's path
+        set(x, y, c); continue;
+      }
+      if (wl < -1) { set(x, y, n % 5 === 0 ? BEACH.foam2 : BEACH.foam); continue; }
+      if (wl < 8) { set(x, y, wl < 3 || n % 3 === 0 ? BEACH.wet : BEACH.wet2); continue; }
+      if (off >= RH && off <= RH + SIDEWALK) {
+        const al = ((s % 2.2) + 2.2) % 2.2, edge = off - RH < 0.8 || RH + SIDEWALK - off < 0.8;
+        set(x, y, edge ? BEACH.rail : al < 0.45 ? BEACH.gap : (Math.floor(s / 2.2) % 3 === 0 ? BEACH.plank2 : BEACH.plank)); continue;
+      }
+      if (d[(y * Wc + x) * 4] < 215) continue;     // only the dry sand: the boards keep their own look
+      if (n % 61 === 0) set(x, y, BEACH.shell); else if (n % 23 === 0) set(x, y, BEACH.grain);
+    }
+    // sea oats along the boardwalk and here and there along the walks
+    const tuft = (x, y, h) => { const nb = 3 + h % 3;
+      for (let k = 0; k < nb; k++) { const bx = x + k * 2 - nb, ht = 3 + ((h >>> (k * 3)) % 4), lean = k % 2 ? 1 : -1;
+        for (let z = 0; z <= ht; z++) set(bx + (z > ht - 2 ? lean : 0), y - z, z >= ht ? BEACH.seed : z > 1 ? BEACH.grass : BEACH.grassD); } };
+    const g0 = street.verts[-1].u, w = ST_PATH;
+    for (let s0 = E.a, j = 0; s0 < E.b; s0 += 8, j++) { const h = hash(j, 77); if (h % 3 === 0) continue;
+      const q = roadAt(s0, RH + SIDEWALK + 3, G); if (s0 >= G.s1 && q.u > g0 - w - 10 && q.u < g0 + 64) continue;
+      const [x, y] = scr(q.u, q.v); tuft(x, y, h); }
+    for (let k = -1; k < N - 1; k++) { const pv = street.verts[k], even = (k & 1) === 0;
+      for (let t = 24, j = 0; t <= street.L - 24; t += 30, j++) { const h = hash(k * 31 + j, 5); if (h % 3) continue;
+        const o = (h & 8 ? 1 : -1) * (w + 5), [x, y] = even ? scr(pv.u + t, pv.v + o) : scr(pv.u + o, pv.v + t); tuft(x, y, h >>> 4); } }
+    g.putImageData(id, 0, 0);
+  };
+  paintRoad = function(){
+    const cv = street.ground; if (!cv) return;
+    if (SO_TK === 'beach') { paintBeach(); return; }
+    const T = LAND[SO_TK] || LAND.suburb;
+    const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
+    const { X0, Y0, L } = street, G = geo(), N = street.stops.length;
+    const set = (x, y, c, a) => { if (x < 0 || y < 0 || x >= Wc || y >= Hc) return; const i = (y * Wc + x) * 4;
+      if (a == null || a >= 1) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+      else { d[i] = d[i] + (c[0] - d[i]) * a; d[i + 1] = d[i + 1] + (c[1] - d[i + 1]) * a; d[i + 2] = d[i + 2] + (c[2] - d[i + 2]) * a; } };
+    const scr = (u, v) => [Math.round(u - v + X0), Math.floor((u + v) / 2 + Y0)];
+    const offAt = (x, y) => { const a = x - X0, b = 2 * (y - Y0); return toRoad((b + a) / 2, (b - a) / 2, G).off; };
+    // lawn stripes, like a fresh mow (every grass pixel, before anything is laid over it); fallen leaves in the fall
+    for (let y = 0; y < Hc; y++) for (let x = 0; x < Wc; x++) { const i = (y * Wc + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
+      if (!(gg > r + 8 && gg > b + 4)) continue;
+      const a = x - X0, bb = 2 * (y - Y0), u = (bb + a) / 2; if (Math.floor(u / 12) % 2) { d[i] = r * 1.09; d[i + 1] = Math.min(255, gg * 1.09); d[i + 2] = b * 1.05; }
+      if (T.leaves) { const h = hash(x * 7, y * 13); if (h % 41 === 0) { const c = T.leaves[(h >>> 8) % T.leaves.length]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; } } }
+    // the woods' floor, the grass, the sidewalks and the road, by distance from the road's center
+    const top = Math.min(Hc, 360), WOODS = RH + FARWALK + VERGE;
+    for (let y = 0; y < top; y++) for (let x = 0; x < Wc; x++) {
+      const a = x - X0, b = 2 * (y - Y0), u = (b + a) / 2, v = (b - a) / 2, { off, s } = toRoad(u, v, G), ao = Math.abs(off), n = hash(x, y);
+      if (off < -WOODS) { set(x, y, n % 5 === 0 ? T.under[1] : T.under[0]); continue; }
+      if (off < -(RH + FARWALK)) { set(x, y, n % 4 === 0 ? T.verge[1] : T.verge[0]); if (off < -(WOODS - 2) && n % 3) set(x, y, T.under[0], 0.45); continue; }   // grass, in the woods' shade at its edge
+      if (ao <= RH) {                                    // the road
+        if (RH - ao < 1) set(x, y, off > 0 ? COL.curb : COL.curbD);
+        else if (ao < 0.6 && ((Math.floor(s) % 12) + 12) % 12 < 6) set(x, y, COL.dash);
+        else if (RH - ao < 2) set(x, y, COL.edgeL);
+        else set(x, y, n % 9 === 0 ? COL.asph2 : COL.asph);
+        continue;
+      }
+      if (ao <= RH + (off > 0 ? SIDEWALK : FARWALK)) {   // poured concrete, a joint every few feet
+        const along = ((s % 9) + 9) % 9;
+        set(x, y, along < 0.7 ? COL.concJ : n % 13 === 0 ? COL.conc2 : COL.conc);
+      }
+    }
+    // the woods: treetops in rows, back to front, each a size up and a shade richer than the row behind it.
+    // The front row stands on trunks at the edge of the grass
+    const crowns = [];
+    for (let row = -1, cy = -8; cy < top; row++, cy += 6) for (let cx = -12 + (row & 1) * 7; cx < Wc + 12; cx += 13) {
+      const h = hash(cx * 3 + 1, cy * 5 + 2), t = Math.max(0, Math.min(1, cy / 150));
+      const r = Math.round(6 + t * 3) + (h >>> 8) % 3, x = cx + (h % 5) - 2, y = cy + ((h >>> 4) % 3) - 1, foot = y + r + 5;
+      if (offAt(x, foot) > -(WOODS + 2)) continue;
+      crowns.push({ x, y, r, h, t, foot, fir:h % 6 === 0, front:offAt(x, foot + 9) > -(WOODS + 2) || offAt(x - 9, foot + 5) > -(WOODS + 2) });
+    }
+    crowns.forEach(c => { if (!c.front) return; for (let yy = c.y + 2; yy <= c.foot; yy++) { set(c.x - 1, yy, COL.trunkL); set(c.x, yy, COL.trunk); }
+      for (let k = -5; k <= 6; k++) set(c.x + k, c.foot + 1, T.under[0], 0.5); });
+    crowns.forEach(c => {
+      const [FAR, NEAR] = c.fir ? T.fir : T.woods[(c.h >>> 11) % T.woods.length];
+      const pal = FAR.map((far, i) => mix3(far, NEAR[i], c.t));
+      if (c.fir) { const ht = c.r * 2 + 6; for (let k = 0; k < ht; k++) { const half = Math.round(1 + (k % 7) * 0.5 + k * 0.28);
+        for (let dx = -half; dx <= half; dx++) set(c.x + dx, c.y - c.r - 5 + k, pal[dx < -half * 0.3 ? (k % 7 < 2 ? 0 : 1) : dx > half * 0.4 ? 3 : 2]); } return; }
+      for (let dy = -c.r; dy <= c.r; dy++) for (let dx = -c.r; dx <= c.r; dx++) { const q = dx * dx + dy * dy; if (q > c.r * c.r) continue;
+        const lt = (dx * 0.6 + dy) / c.r, n = hash(c.x + dx, c.y + dy) % 7;
+        set(c.x + dx, c.y + dy, pal[Math.max(0, Math.min(3, Math.round(1.5 + lt * 1.7 + (n === 0 ? -1 : n === 6 ? 1 : 0))))]); }
+    });
+    // bushes: round, clipped, a few in bloom (or turning, in the fall). A pair every so often down both sides of every
+    // walk, and a row of them behind the road's sidewalk, open at the gate where the first walk comes in
+    const bushes = [];
+    const w = ST_PATH;
+    for (let k = -1; k < N - 1; k++) {
+      const p = street.verts[k], even = (k & 1) === 0;
+      for (let t = 30, j = 0; t <= L - 30; t += 35, j++) [1, -1].forEach(sd => {
+        const h = hash(k * 31 + j, sd * 7 + 3); if (h % 4 === 0) return;
+        const o = sd * (w + 7), r = 4 + h % 3;
+        bushes.push(even ? { u:p.u + t, v:p.v + o, r, h } : { u:p.u + o, v:p.v + t, r, h });
+        if (h % 3 !== 1) bushes.push(even ? { u:p.u + t + r + 5, v:p.v + o + sd, r:r - 1, h:h >>> 3 } : { u:p.u + o + sd, v:p.v + t + r + 5, r:r - 1, h:h >>> 3 });
+      });
+    }
+    const g0 = street.verts[-1].u, E = ends(G);
+    for (let s = E.a, j = 0; s < E.b; s += 18, j++) {
+      const q = roadAt(s, RH + SIDEWALK + 5, G); if (s >= G.s1 && q.u > g0 - w - 10 && q.u < g0 + 64) continue;
+      bushes.push({ u:q.u, v:q.v, r:5, h:hash(j, 99) });
+    }
+    bushes.sort((p, q) => (p.u + p.v) - (q.u + q.v));
+    bushes.forEach(({ u, v, r, h }) => {
+      const [x, y] = scr(u, v), bloom = h % T.bloomEvery === 1 ? T.bloom[(h >>> 4) % T.bloom.length] : null, ht = Math.round(r * 1.35);
+      for (let k = -r; k <= r + 2; k++) set(x + k + 1, y + 1, T.under[0], 0.45);                      // its shadow
+      for (let dx = -r; dx <= r; dx++) { const col = Math.round(ht * Math.sqrt(1 - (dx * dx) / ((r + 0.5) * (r + 0.5))));
+        for (let z = 0; z <= col; z++) { const lt = dx / r * 1.1 - (z / Math.max(1, ht)) * 1.3 + 0.9, n = hash(x + dx, y - z) % 6;
+          set(x + dx, y - z, bloom && n === 0 && z > 1 ? bloom : T.bush[Math.max(0, Math.min(3, Math.round(lt * 1.5 + (n === 1 ? -1 : 0))))]); }
+        set(x + dx, y - col - 1, [18, 26, 18], 0.75); }
+      set(x - r - 1, y, [18, 26, 18], 0.6); set(x + r + 1, y, [18, 26, 18], 0.6);
+    });
+    g.putImageData(id, 0, 0);
+  };
+
+  // ---- the open road between two neighborhoods ----
+  // Same ground, same pixels, same angle as the street: a strip Bp wide that picks the road up where it leaves the
+  // street's right edge and winds on to where the next street's road comes in at its left edge. The road is steered,
+  // not drawn as a curve: its heading eases from the street's (east) to the next street's (50° off), with a gentle
+  // S-bend, solved so it lands exactly on the next road. Every pixel's place across the road is measured to the
+  // nearest point of that line, so the edges stay true through the turns. At both ends the strip carries on the
+  // street's own woods, sidewalks, hedge row, lawn stripes and dashed line, so the joins don't show; between them
+  // a split-rail fence and a meadow of shade trees. PAD extra pixels each side hold only what overlaps the streets.
+  // Strip coordinates: x = u - v, y = (u + v) / 2, the same rows as the street's.
+  window.SO_ROAD.trip = (Bp, Hp, yMax, fromK, toK, Y0n, opt) => {
+    const G = geo(), { WW, X0, Y0 } = street;
+    if (Y0n == null) Y0n = Y0;     // the next street sits higher or lower, by its houses
+    const PAD = 20, CW = Bp + 2 * PAD, E = ends(G);
+    const sE = WW + G.vR - X0, Ye = (sE + G.vR) / 2 + Y0;
+    const dN = (G.Eu - G.Ev + X0) / (CA + SA), sN = G.s0 - dN, pN = roadAt(sN, 0, G), Yn = (pN.u + pN.v) / 2 + Y0n;
+    const U0 = Ye, V0 = Ye, DU = (Bp + 2 * Yn) / 2 - U0, DV = (2 * Yn - Bp) / 2 - V0, TH1 = -BEND_A, NI = 500;
+    const headAt = (a, b, f) => TH1 * f * f * (3 - 2 * f) + a * Math.sin(Math.PI * f) + b * Math.sin(2 * Math.PI * f);
+    const reach = (L, a, b) => { let u = 0, v = 0; for (let i = 0; i < NI; i++) { const th = headAt(a, b, (i + 0.5) / NI); u += Math.cos(th) * L / NI; v += Math.sin(th) * L / NI; } return [u, v]; };
+    const solve = (b) => { let L = Math.hypot(DU, DV) * 1.1, a = -0.8;
+      for (let it = 0; it < 30; it++) { const [u, v] = reach(L, a, b), e0 = u - DU, e1 = v - DV; if (Math.abs(e0) + Math.abs(e1) < 1e-3) break;
+        const [uL, vL] = reach(L + 1, a, b), [ua, va] = reach(L, a + 1e-3, b), j00 = uL - u, j10 = vL - v, j01 = (ua - u) / 1e-3, j11 = (va - v) / 1e-3, det = j00 * j11 - j01 * j10;
+        L -= (j11 * e0 - j01 * e1) / det; a -= (-j10 * e0 + j00 * e1) / det; }
+      return { L, a }; };
+    // the windiest road that keeps its turns wide, stays in view, and never heads back the way it came
+    let b = 0.32, L, a;
+    for (let k = 0; k < 10; k++, b *= 0.75) { ({ L, a } = solve(b)); let ok = L > 0, u = U0, v = V0;
+      for (let i = 0; i < NI && ok; i++) { const f = (i + 0.5) / NI, th = headAt(a, b, f), dth = (headAt(a, b, f + 1e-3) - headAt(a, b, f - 1e-3)) / 2e-3 / L;
+        u += Math.cos(th) * L / NI; v += Math.sin(th) * L / NI; const y = (u + v) / 2;
+        if (Math.abs(dth) > 1 / 80 || th < -2.2 || th > 0.7 || y < 30 || y > yMax) ok = false; }
+      if (ok) break; if (k === 9) { b = 0; ({ L, a } = solve(0)); } }
+    // the centerline, a quarter step apart, with straight run-ons past both ends
+    const DS = 0.25, C = [], RUN = 50;
+    for (let k = RUN; k > 0; k -= DS) C.push({ u:U0 - k, v:V0, th:0, s:-k });
+    { let u = U0, v = V0; const n = Math.ceil(L / DS);
+      for (let i = 0; i <= n; i++) { const f = Math.min(1, i * DS / L), th = headAt(a, b, f); C.push({ u, v, th, s:i * DS }); u += Math.cos(th) * DS; v += Math.sin(th) * DS; } }
+    { const last = C[C.length - 1]; for (let k = DS; k <= RUN; k += DS) C.push({ u:last.u + Math.cos(TH1) * k, v:last.v + Math.sin(TH1) * k, th:TH1, s:last.s + k }); }
+    const total = C[C.length - 1 - RUN / DS].s;
+    // the dashes and the sidewalk joints line up with each street's at both ends
+    const gap = ((((sN - sE - total) % 36) + 54) % 36) - 18, kS = (total + gap) / total, sMap = (sv) => sE + sv * kS;
+    const at = (sv, o) => { const i = Math.max(0, Math.min(C.length - 1, Math.round((sv + RUN) / DS))), c = C[i], sn = Math.sin(c.th), cs = Math.cos(c.th), uu = c.u - sn * o, vv = c.v + cs * o; return { x:uu - vv, y:(uu + vv) / 2, th:c.th }; };
+
+    // opt.lake: a long lake on the near side of the road a third of the way along, a dock running out into it from
+    // the road's shoulder. In the lake's own frame: a along its length, b across it (+ away from the road)
+    let lake = null;
+    if (opt && opt.lake) {
+      const LO = opt.lake === true ? {} : opt.lake, svD = total * (LO.at || 0.3), D0 = at(svD, 0), th = D0.th, tx = Math.cos(th), ty = Math.sin(th), nx = -Math.sin(th), ny = Math.cos(th);
+      const Du = D0.y + D0.x / 2, Dv = D0.y - D0.x / 2, Ra = 150, Rb = 46, b0 = -(RH + 30 + Rb), aD = Ra * (LO.dock != null ? LO.dock : -0.72);
+      const Lu = Du - tx * aD - nx * b0, Lv = Dv - ty * aD - ny * b0;
+      const frame = (xl, y) => { const du = y + xl / 2 - Lu, dv = y - xl / 2 - Lv; return [du * tx + dv * ty, du * nx + dv * ny]; };
+      const E2 = (a, b) => (a / Ra) * (a / Ra) + (b / Rb) * (b / Rb) + 0.05 * Math.sin(a * 0.09 + 1) + 0.05 * Math.sin(b * 0.21 + a * 0.04);
+      const LW = [C3('#3f7f92'), C3('#4d8f9c'), C3('#5f9fa0'), C3('#8cc3c8')], BANK = [C3('#b5a77a'), C3('#a3956a')], DOCK = [C3('#b99a6e'), C3('#a8895e'), C3('#6e583e'), C3('#4a3a28')];
+      lake = { svD, th, Ra, Rb, aD, b0, bEnd:-Rb + 16,
+        toXY:(a, b) => { const u = Lu + a * tx + b * nx, v = Lv + a * ty + b * ny; return { x:u - v, y:(u + v) / 2 }; },
+        eAt:(xl, y) => { const [a, b] = frame(xl, y); return E2(a, b); },
+        paint:(xl, y, n) => {
+          const [a, b] = frame(xl, y);
+          if (Math.abs(a - aD) <= 3 && b >= b0 + RH + 2 && b <= -Rb + 16) { const ad = Math.abs(a - aD), j = ((b % 2) + 2) % 2;
+            set(xl, y, ad > 2.3 ? DOCK[2] : j < 0.45 ? DOCK[2] : (Math.floor(b / 2) & 1 ? DOCK[0] : DOCK[1])); return true; }
+          const e = E2(a, b);
+          if (e < 1) { const c = e > 0.82 ? LW[2] : e > 0.45 ? LW[1] : LW[0];
+            set(xl, y, n % 29 === 0 || ((((a + 3 * Math.sin(b * 0.4)) % 17) + 17) % 17 < 0.6 && n % 3) ? LW[3] : c); return true; }
+          if (e < 1.16) { set(xl, y, BANK[n & 1]); return true; }
+          return false;
+        } };
+    }
+    // across-the-road and along-the-road for every pixel, from the nearest point of the line
+    const OFF = new Float32Array(CW * Hp).fill(NaN), SV = new Float32Array(CW * Hp), BD = new Float32Array(CW * Hp).fill(1e9), RAD = 52;
+    for (let i = 0; i < C.length; i += 4) {
+      const c = C[i], cx = c.u - c.v + PAD, cy = (c.u + c.v) / 2, sn = Math.sin(c.th), cs = Math.cos(c.th);
+      const x0 = Math.max(0, Math.floor(cx - RAD * 1.42)), x1 = Math.min(CW - 1, Math.ceil(cx + RAD * 1.42)), y0 = Math.max(0, Math.floor(cy - RAD * 0.72)), y1 = Math.min(Hp - 1, Math.ceil(cy + RAD * 0.72));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const xl = x - PAD, du = (xl + 2 * y) / 2 - c.u, dv = (2 * y - xl) / 2 - c.v, d2 = du * du + dv * dv, j = y * CW + x;
+        if (d2 >= BD[j] || d2 > RAD * RAD) continue;
+        BD[j] = d2; OFF[j] = -du * sn + dv * cs; SV[j] = c.s + du * cs + dv * sn;
+      }
+    }
+    const roadY = new Float32Array(CW).fill(NaN);
+    for (const c of C) { const x = Math.round(c.u - c.v + PAD); if (x >= 0 && x < CW) roadY[x] = (c.u + c.v) / 2; }
+    const local = (xl, y) => { const x = Math.max(0, Math.min(CW - 1, Math.round(xl) + PAD)), yy = Math.round(y); if (yy < 0) return { off:-999, s:0 }; if (yy >= Hp) return { off:999, s:0 };
+      const j = yy * CW + x; if (!isNaN(OFF[j])) return { off:OFF[j], s:SV[j] }; return { off:yy < (isNaN(roadY[x]) ? Ye : roadY[x]) ? -999 : 999, s:0 }; };
+
+    const cv = document.createElement('canvas'); cv.width = CW; cv.height = Hp;
+    const g = cv.getContext('2d'), id = g.createImageData(CW, Hp), d = id.data;
+    const set = (xl, y, c, a) => { const x = Math.round(xl) + PAD; y = Math.round(y); if (x < 0 || y < 0 || x >= CW || y >= Hp) return; const i = (y * CW + x) * 4;
+      if (a == null || a >= 1 || !d[i + 3]) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+      else { d[i] = d[i] + (c[0] - d[i]) * a; d[i + 1] = d[i + 1] + (c[1] - d[i + 1]) * a; d[i + 2] = d[i + 2] + (c[2] - d[i + 2]) * a; } };
+    const Lf = LAND[fromK] || LAND.suburb, Lt = LAND[toK] || LAND.suburb;
+    const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    const mixAt = (xl) => sm((xl / Bp - 0.3) / 0.4);
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const dith = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+    const landAt = (xl, y) => (hash((Math.round(xl) >> 3) + 501, (Math.round(y) >> 3) + 77) % 1000) / 1000 < mixAt(xl) ? Lt : Lf;
+    const WOODS = RH + FARWALK + VERGE, GRAV = [C3('#8f897c'), C3('#9d978a')], LINE = C3('#d9d6cc');
+    function C3(h){ return hexRGB(h); }
+    for (let y = 0; y < Hp; y++) for (let xl = 0; xl < Bp; xl++) {
+      const { off, s:sv } = local(xl, y), ao = Math.abs(off), n = hash(xl + 9001, y + 17), k = mixAt(xl), T = k < 0.5 ? Lf : Lt;
+      const under = (n % 5 === 0 ? [Lf.under[1], Lt.under[1]] : [Lf.under[0], Lt.under[0]]), verge = (n % 4 === 0 ? [Lf.verge[1], Lt.verge[1]] : [Lf.verge[0], Lt.verge[0]]);
+      const blend = (pair) => mix3(pair[0], pair[1], k);
+      const ss = sMap(sv), walk = sv < 26 || sv > total - 26;
+      if (off < -WOODS) { set(xl, y, blend(under)); continue; }
+      if (ao <= RH) {
+        if (RH - ao < 1) set(xl, y, walk ? (off > 0 ? COL.curb : COL.curbD) : GRAV[n & 1]);
+        else if (ao < 0.6 && ((Math.floor(ss) % 12) + 12) % 12 < 6) set(xl, y, COL.dash);
+        else if (RH - ao < 2) set(xl, y, walk ? COL.edgeL : LINE);
+        else set(xl, y, n % 9 === 0 ? COL.asph2 : COL.asph);
+        continue;
+      }
+      if (lake && off > RH + 3 && lake.paint(xl, y, n)) continue;
+      if (walk && ao <= RH + (off > 0 ? SIDEWALK : FARWALK)) { const al = ((ss % 9) + 9) % 9; set(xl, y, al < 0.7 ? COL.concJ : n % 13 === 0 ? COL.conc2 : COL.conc); continue; }
+      if (!walk && ao <= RH + 2) { set(xl, y, GRAV[n & 1]); continue; }
+      if (off < 0) { set(xl, y, blend(verge)); if (off < -(WOODS - 2) && n % 3) set(xl, y, blend([Lf.under[0], Lt.under[0]]), 0.45); continue; }
+      // the near side: each street's lawn, mowed in its stripes, giving way to an unmowed meadow in the middle
+      set(xl, y, blend(verge));
+      const lawn = Math.max(1 - sm(xl / 70), sm((xl - Bp + 70) / 70));
+      if (dith(xl, y) < lawn) { const X = xl < Bp / 2 ? xl + WW : xl - Bp, u = (2 * (y - (xl < Bp / 2 ? Y0 : Y0n)) + (X - X0)) / 2;
+        if (Math.floor(u / 12) % 2) { const i = (y * CW + xl + PAD) * 4; d[i] = d[i] * 1.09; d[i + 1] = Math.min(255, d[i + 1] * 1.09); d[i + 2] = d[i + 2] * 1.05; } }
+      else if (n % 67 === 0 && off > RH + 12) set(xl, y, T.bloom[(n >>> 7) % T.bloom.length]);                  // wildflowers
+      if (T.leaves && n % 43 === 0) set(xl, y, T.leaves[(n >>> 8) % T.leaves.length]);
+    }
+    // the woods: each street's own rows of trees carried on from its edge (the same trees, where they overlap), the
+    // first street's out to the middle and the next street's from there
+    const offAt = (xl, y) => local(xl, y).off, crowns = [];
+    const dom = [{ base:WW, from:-PAD - 14, to:Bp / 2 }, { base:-Bp, from:Bp / 2, to:Bp + PAD + 14 }];
+    for (let row = -1, cy = -8; cy < Hp; row++, cy += 6) dom.forEach(D => {
+      for (let cx = -12 + (row & 1) * 7 - 13 * Math.ceil((Bp + 80) / 13); cx - D.base < D.to; cx += 13) {
+        const xl0 = cx - D.base; if (xl0 < D.from) continue;
+        const h = hash(cx * 3 + 1, cy * 5 + 2), t = Math.max(0, Math.min(1, cy / 150));
+        const r = Math.round(6 + t * 3) + (h >>> 8) % 3, x = xl0 + (h % 5) - 2, y = cy + ((h >>> 4) % 3) - 1, foot = y + r + 5;
+        if (offAt(x, foot) > -(WOODS + 2)) continue;
+        crowns.push({ x, y, r, h, t, foot, T:landAt(x, y), fir:h % 6 === 0, front:offAt(x, foot + 9) > -(WOODS + 2) || offAt(x - 9, foot + 5) > -(WOODS + 2) });
+      }
+    });
+    const paintCrown = (c) => {
+      const [FAR, NEAR] = c.fir ? c.T.fir : c.T.woods[(c.h >>> 11) % c.T.woods.length], pal = FAR.map((far, i) => mix3(far, NEAR[i], c.t));
+      if (c.fir) { const ht = c.r * 2 + 6; for (let k = 0; k < ht; k++) { const half = Math.round(1 + (k % 7) * 0.5 + k * 0.28);
+        for (let dx = -half; dx <= half; dx++) set(c.x + dx, c.y - c.r - 5 + k, pal[dx < -half * 0.3 ? (k % 7 < 2 ? 0 : 1) : dx > half * 0.4 ? 3 : 2]); } return; }
+      for (let dy = -c.r; dy <= c.r; dy++) for (let dx = -c.r; dx <= c.r; dx++) { if (dx * dx + dy * dy > c.r * c.r) continue;
+        const lt = (dx * 0.6 + dy) / c.r, n = hash(c.x + dx, c.y + dy) % 7;
+        set(c.x + dx, c.y + dy, pal[Math.max(0, Math.min(3, Math.round(1.5 + lt * 1.7 + (n === 0 ? -1 : n === 6 ? 1 : 0))))]); }
+    };
+    const trunk = (c) => { for (let yy = c.y + 2; yy <= c.foot; yy++) { set(c.x - 1, yy, COL.trunkL); set(c.x, yy, COL.trunk); } for (let k = -5; k <= 6; k++) set(c.x + k, c.foot + 1, c.T.under[0], 0.5); };
+    crowns.forEach(c => { if (c.front) trunk(c); });
+    crowns.forEach(paintCrown);
+    // the hedge row behind each street's sidewalk, carried over its edge, then on along the strip's own sidewalk
+    const bush = (x, y, r, h, T) => {
+      const bloom = h % T.bloomEvery === 1 ? T.bloom[(h >>> 4) % T.bloom.length] : null, ht = Math.round(r * 1.35);
+      for (let k = -r; k <= r + 2; k++) set(x + k + 1, y + 1, T.under[0], 0.45);
+      for (let dx = -r; dx <= r; dx++) { const col = Math.round(ht * Math.sqrt(1 - (dx * dx) / ((r + 0.5) * (r + 0.5))));
+        for (let z = 0; z <= col; z++) { const lt = dx / r * 1.1 - (z / Math.max(1, ht)) * 1.3 + 0.9, nn = hash(x + dx, y - z) % 6;
+          set(x + dx, y - z, bloom && nn === 0 && z > 1 ? bloom : T.bush[Math.max(0, Math.min(3, Math.round(lt * 1.5 + (nn === 1 ? -1 : 0))))]); }
+        set(x + dx, y - col - 1, [18, 26, 18], 0.75); }
+      set(x - r - 1, y, [18, 26, 18], 0.6); set(x + r + 1, y, [18, 26, 18], 0.6);
+    };
+    const hedge = [];
+    const g0 = street.verts[-1].u, w = ST_PATH;
+    for (let sv = E.a, j = 0; sv < E.b; sv += 18, j++) {
+      const q = roadAt(sv, RH + SIDEWALK + 5, G), h = hash(j, 99), Xs = q.u - q.v + X0;
+      if (sv >= sE - 14 && sv <= sE + 6 && !(sv >= G.s1 && q.u > g0 - w - 10 && q.u < g0 + 64)) hedge.push({ x:Math.round(Xs) - WW, y:Math.floor((q.u + q.v) / 2 + Y0), h, T:Lf });
+      if (sv >= sN - 6 && sv <= sN + 14) hedge.push({ x:Math.round(Xs) + Bp, y:Math.floor((q.u + q.v) / 2 + Y0n), h, T:Lt });
+    }
+    for (let sv = 14; sv < 26; sv += 18) { const q = at(sv, RH + SIDEWALK + 5); hedge.push({ x:Math.round(q.x), y:Math.floor(q.y), h:hash(sv, 7), T:Lf }); }
+    for (let sv = total - 14; sv > total - 26; sv -= 18) { const q = at(sv, RH + SIDEWALK + 5); hedge.push({ x:Math.round(q.x), y:Math.floor(q.y), h:hash(sv, 8), T:Lt }); }
+    hedge.sort((p, q) => p.y - q.y).forEach(b => bush(b.x, b.y, 5, b.h, b.T));
+    // a split-rail fence along the open stretch, and shade trees out in the meadow
+    const RAIL = C3('#9a7a55'), RAILD = C3('#7a5c3e'), POST = C3('#5f452e');
+    for (let sv = 34; sv < total - 34; sv += 0.4) { const q = at(sv, RH + 8);
+      if (lake && lake.eAt(q.x, q.y) < 1.5) continue;
+      set(q.x, q.y - 4, RAIL); set(q.x, q.y - 2, RAILD);
+      if (Math.floor(sv) % 10 === 0 && sv - Math.floor(sv) < 0.4) for (let k = 0; k <= 5; k++) set(q.x, q.y - k, POST); }
+    const yard = [];
+    for (let sv = 40, j = 0; sv < total - 40; sv += 12, j++) { const h = hash(j * 7 + 3, 919); if (h % 4 === 0) continue;
+      const q = at(sv + (h >>> 9) % 6, j % 2 ? RH + 46 + h % 40 : RH + 100 + h % 90);
+      if (lake && lake.eAt(q.x, q.y) < 1.7) continue;
+      yard.push({ x:Math.round(q.x), y:Math.round(q.y) - 13, r:7 + (h >>> 5) % 3, h, t:1, foot:Math.round(q.y), T:landAt(q.x, q.y), fir:h % 5 === 0, front:true }); }
+    yard.sort((p, q) => p.foot - q.foot).forEach(c => { trunk(c); paintCrown(c); });
+    g.putImageData(id, 0, 0);
+
+    // the manager's line through it, in the lane away from the woods
+    const path = []; for (let sv = 0; sv <= total; sv += 0.5) path.push(at(sv, RH / 2));
+    return { cv, pad:PAD, path, sE, sN, lake };
+  };
+
+  // ---- the manager drives an electric fastback, pearl white with an all-glass roof; it follows the bend ----
+  const MGR = buildCar('ev', '#eef0f2');
+  const CAR_W = 72, CAR_H = 58, CAR_OX = 36, CAR_OY = 38, CK = 1.3;
+  window.SO_VOX = { vox, buildCar, model };
+  window.SO_ROAD.mgr = { sprite:(th) => vox('mgr', MGR, th, CAR_W, CAR_H, CAR_OX, CAR_OY), W:CAR_W, H:CAR_H, OX:CAR_OX, OY:CAR_OY, K:CK };
+  const placeCar = (el, key, build, s, dir, G) => {
+    const p = roadAt(s, dir > 0 ? RH / 2 : -RH / 2, G), th = p.th + (dir > 0 ? 0 : Math.PI);
+    const src = vox(key, build, th, CAR_W, CAR_H, CAR_OX, CAR_OY), S = street.S, q = isoPt(p.u, p.v);
+    if (el.width !== CAR_W) { el.width = CAR_W; el.height = CAR_H; }
+    const g = el.getContext('2d'); g.clearRect(0, 0, CAR_W, CAR_H); g.drawImage(src, 0, 0);
+    el.style.width = Math.round(CAR_W * CK * S) + 'px'; el.style.height = Math.round(CAR_H * CK * S) + 'px';
+    el.style.transform = `translate(${Math.round((q.x - CAR_OX * CK) * S)}px, ${Math.round((q.y - CAR_OY * CK) * S)}px)`;
+    el.style.zIndex = objZ(p.u, p.v) + 2;
+  };
+  driveCar = function(car, from, to, ms, ease){
+    return new Promise(resolve => {
+      const G = geo(), t0 = performance.now();
+      const tick = (now) => {
+        if (!document.contains(car)) { resolve(); return; }
+        const f = Math.min(1, (now - t0) / ms), s = from + (to - from) * ease(f);
+        placeCar(car, 'mgr', MGR, s, 1, G);
+        if (f < 1) requestAnimationFrame(tick); else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+  };
+
+  // ---- the neighbors driving by: one car at a time, now and then, either way, at a neighborhood's pace ----
+  document.head.insertAdjacentHTML('beforeend', '<style>.so-w{ position:absolute; left:0; top:0; image-rendering:pixelated; pointer-events:none; }</style>');
+  let timers = [];
+  const every = (fn, ms) => { const id = setInterval(() => { if (document.hidden || !street.ground || !document.contains(street.ground)) return; fn(); }, ms); timers.push(id); };
+  const baseRender = renderStreet;
+  renderStreet = function(){
+    baseRender.apply(this, arguments);
+    timers.forEach(clearInterval); timers = [];
+    const wrap = $('path-wrap'); if (!wrap || !street.ground) return;
+    wrap.querySelectorAll('.so-w').forEach(e => e.remove());
+    const G = geo(), E = ends(G);
+    const car = document.createElement('canvas'); car.className = 'so-w so-car'; car.setAttribute('aria-hidden', 'true'); car.style.display = 'none'; wrap.appendChild(car);
+    let drive = null, nextAt = performance.now() + 2500;
+    every(() => {
+      if (reduceMotion || SO_TK === 'beach') return;
+      const now = performance.now();
+      if (!drive) {
+        if (now < nextAt || (typeof dropoffRunning !== 'undefined' && dropoffRunning)) return;
+        const pick = CARS[Math.floor(Math.random() * CARS.length)], dir = Math.random() < 0.5 ? 1 : -1;
+        drive = { key:pick.kind + pick.color, build:buildCar(pick.kind, pick.color), dir, s:dir > 0 ? E.a : E.b, v:2.6 + Math.random() * 0.8 };
+        car.style.display = '';
+      }
+      drive.s += drive.dir * drive.v;
+      if (drive.s > E.b || drive.s < E.a) { drive = null; car.style.display = 'none'; nextAt = now + 3500 + Math.random() * 7000; return; }
+      placeCar(car, drive.key, drive.build, drive.s, drive.dir, G);
+    }, 33);
+  };
+});
+
+// ---- the streets stay out of holiday dress: while a street draws, no holiday is on ----
+if (SOLO_HOOD && typeof renderStreet === 'function' && typeof activeSeasons === 'function') appSafe('solo no holidays', () => {
+  const baseRender = renderStreet;
+  renderStreet = function(){
+    const real = activeSeasons;
+    activeSeasons = function(){ return []; };
+    try { return baseRender.apply(this, arguments); } finally { activeSeasons = real; }
+  };
+});
+
+// ============ PICKING A COURSE: THE RIDE ============
+// Under the progress card, on the right: Sales basics, Selling DIY, Switchovers. Tapping another course sends the rep
+// back up the walk to the curb while the manager pulls up; he yells GET IN ROOKIE!, the rep gets in, and they're
+// off. No cut away: the view follows the car in the Lab's own pixels and angle, off the right side of this street, along
+// a winding country road, and into the next neighborhood from the left, which slides in while this one is off screen.
+// He pulls up, the rep hops out, he drives off, and the rep walks to their door.
+if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'function') appSafe('solo course ride', () => {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .so-courses{ position:relative; z-index:1; display:flex; justify-content:flex-end; margin:-6px 0 14px; }
+    .so-seg{ display:inline-flex; gap:3px; padding:3px; background:var(--surface); border:1px solid var(--hairline); border-radius:12px; }
+    .so-seg button{ border:0; background:none; color:var(--text-dim); font:600 12px/1 'Barlow', sans-serif; padding:0 7px; min-height:32px; border-radius:9px; cursor:pointer; white-space:nowrap; transition:background .18s, color .18s; }
+    .so-seg button.on{ background:var(--amber); color:#0b0b0d; }
+    .so-seg button.going{ background:rgba(218,174,93,.22); color:var(--text); }
+    .so-seg button:disabled{ cursor:default; }
+    .so-getin{ font:900 15px/1.05 'Barlow', sans-serif; letter-spacing:.02em; max-width:none; padding:6px 11px; }
+    .so-getin.on{ animation:soShout .12s steps(2) infinite; }
+    @keyframes soShout{ 50%{ margin-left:2px; margin-top:-1px; } }
+    .so-trip{ position:absolute; z-index:1; overflow:hidden; cursor:pointer; }
+  </style>`);
+
+  // ---- the picker ----
+  const stats = document.querySelector('#page-courses .stats');
+  if (!stats) return;
+  stats.insertAdjacentHTML('afterend', `<div class="so-courses" id="so-courses"><div class="so-seg" role="group" aria-label="Course">${
+    SOLO_COURSES.map(c => `<button type="button" data-course="${c.id}">${c.title}</button>`).join('')}</div></div>`);
+  const pick = $('so-courses');
+  const showPicked = (going) => pick.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.course === soloCourse.id;
+    b.classList.toggle('on', on && !going); b.classList.toggle('going', b.dataset.course === going);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !!going;
+  });
+  showPicked(null);
+  const refresh = () => { const bar = $('unit-bar'); if (bar) bar.innerHTML = ''; if (typeof updateProgressUI === 'function') updateProgressUI(); };
+  const swapTo = (id) => { soloSetCourse(id); street.at = -1; renderStreet(); refresh(); };
+
+  let riding = false;
+  pick.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-course]'); if (!b || riding || b.dataset.course === soloCourse.id) return;
+    if (street.busy || (typeof dropoffRunning !== 'undefined' && dropoffRunning)) { haptic('wrong'); return; }
+    haptic('tap'); ride(b.dataset.course);
+  });
+
+  const easeOut = (f) => 1 - Math.pow(1 - f, 3), easeIn = (f) => f * f;
+  const STOP = -(CAR.LEN * CAR.K / 2 + 4);      // where the drop-off car stops, just short of the first walk
+  const curb = () => isoPt(0, roadV() + ROAD_HALF + 5);
+  const say = (text, cls, ms) => {
+    const wrap = $('path-wrap'), G = SO_ROAD.geo(), p = SO_ROAD.roadAt(STOP, ROAD_HALF / 2, G), pc = isoPt(p.u, p.v), S = street.S;
+    const el = document.createElement('div');
+    el.className = 'st-yell st-carsay ' + (cls || ''); el.setAttribute('role', 'status'); el.textContent = text;
+    el.style.left = Math.round(Math.max(80, Math.min(street.WW - 80, pc.x)) * S) + 'px'; el.style.top = Math.round((pc.y - 36) * S) + 'px';
+    wrap.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+    return wait(ms).then(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 300); });
+  };
+  const newCar = () => { const c = document.createElement('canvas'); c.className = 'st-car'; c.setAttribute('aria-hidden', 'true'); $('path-wrap').appendChild(c); return c; };
+
+  async function ride(id){
+    const next = SOLO_COURSES.find(c => c.id === id); if (!next) return;
+    if (reduceMotion || !street.el) { swapTo(id); showPicked(null); return; }
+    if (next.theme === 'beach' || SO_TK === 'beach') return seaRide(next);
+    riding = true; dropoffRunning = true; street.busy = true; setBubble(''); showPicked(id);
+    const traffic = document.querySelector('.so-car'); if (traffic) traffic.style.display = 'none';
+    let car = null;
+    try {
+      // up the walk to the curb as he pulls up
+      $('screen').scrollTo({ top:0, behavior:'smooth' });
+      if (street.rideEl) street.rideEl.classList.remove('on');
+      const out = curb(), from = street.stops[street.at];
+      const back = [from ? from.stand : out]; for (let k = Math.max(0, street.at); k >= 0; k--) back.push(isoPt(street.verts[k].u, street.verts[k].v)); back.push(out);
+      car = newCar();
+      await Promise.all([walkPoints(back), wait(450).then(() => driveCar(car, -300, STOP, 2300, easeOut))]);
+      placeMe(out, 'side-0', true);
+      haptic('wrong');
+      await say('GET IN ROOKIE!', 'so-getin', 1700);
+      // in he goes
+      const G = SO_ROAD.geo(), door = SO_ROAD.roadAt(STOP + 4, ROAD_HALF / 2 + 5, G);
+      await walkPoints([out, isoPt(door.u, door.v)]);
+      street.el.style.opacity = '0'; haptic('tap');
+      await wait(350);
+      car = await trip(car, next);
+      // out they hop, he says his piece and he's gone
+      const out2 = curb();
+      await wait(250);
+      street.el.style.opacity = ''; placeMe(out2, 'down-0', false); haptic('tap');
+      await say('Go get ’em.', '', 1500);
+      await driveCar(car, STOP, 360, 1800, easeIn);
+      car.remove(); car = null;
+      const target = street.at, pts = [out2];
+      for (let k = 0; k <= target; k++) pts.push(isoPt(street.verts[k].u, street.verts[k].v));
+      if (street.stops[target]) pts.push(street.stops[target].stand);
+      await walkPoints(pts);
+    } catch (e) { appReportError('course ride', e); }
+    finally {
+      if (car) car.remove();
+      if (tripDone) tripDone();
+      if (soloCourse.id !== id) swapTo(id);
+      riding = false; dropoffRunning = false; street.busy = false; showPicked(null);
+      if (street.el && document.contains(street.el) && street.stops[street.at]) {
+        street.el.style.opacity = '';
+        placeMe(street.stops[street.at].stand, 'down-0', false); parkRide(street.stops[street.at]);
+        setBubble(street.at === street.activeIdx ? 'Tap to knock' : '');
+      }
+    }
+  }
+
+  // ---- the trip: one camera move from this street to the next ----
+  // The world, left to right in the street's own pixels: this street (WW wide), the open road (Bp), the next street.
+  // The camera pans along it, the car in view the whole way; this street is swapped for the next while both are off
+  // screen. Tap to skip to the end. Resolves with the manager's car parked at the new street's stop.
+  let tripDone = null;
+  // where another course's street would sit: the same fit renderStreet makes (first roof and its label clear the top)
+  const nextY0 = (id) => {
+    const keep = soloCourse.id; soloSetCourse(id);
+    try {
+      const K = ST_KNOCK, sm = ISO_DOOR.s0 + ISO_DOOR.w / 2, tops = []; let n = 0, i = 0;
+      categories.forEach((cat, ci) => {
+        const list = cat.subs.map(() => ({ style:HOUSE_SEQ[n++ % HOUSE_SEQ.length], big:false }));
+        if (BOSSES[cat.title]) list.push({ style:BOSS_SEQ[ci % BOSS_SEQ.length], big:true });
+        list.forEach(st => { const even = i % 2 === 0, geo = isoGeom(st.style, even ? 'R' : 'L', st.big), vk = vertexUV(i);
+          const ub = even ? vk.u - K - geo.U : vk.u - sm, vb = even ? vk.v - sm : vk.v - K - geo.V;
+          tops.push((ub + vb) / 2 - geo.oy); i++; });
+      });
+      return Math.ceil(44 - Math.min(...tops)) + ROAD_ROOM;
+    } catch (e) { return street.Y0; }
+    finally { soloSetCourse(keep); }
+  };
+  const GLOW = { basics:'rgba(246,194,122,.2)', diy:'rgba(213,229,239,.25)', switch:'rgba(246,207,150,.22)' };
+  function trip(oldCar, next){
+    return new Promise(resolve => {
+      const scr = $('screen'), S = street.S, WW = street.WW, M = SO_ROAD.mgr, G = SO_ROAD.geo(), from = soloCourse;
+      let wrap = $('path-wrap');
+      const vis = Math.ceil((scr.clientHeight - (wrap.offsetTop - scr.scrollTop)) / S);
+      const Hp = Math.max(160, Math.min(street.ground ? street.ground.height : 600, vis + 12)), Bp = Math.round(WW * 1.6);
+      const Y0n = nextY0(next.id), dY = Y0n - street.Y0;
+      const R = SO_ROAD.trip(Bp, Hp, Math.max(120, vis - 30), SO_TK, next.theme, Y0n), PAD = R.pad;
+      const pts = [];
+      for (let s = STOP; s < R.sE; s += 0.5) { const p = SO_ROAD.roadAt(s, ROAD_HALF / 2, G), q = isoPt(p.u, p.v); pts.push({ X:q.x, Y:q.y, th:p.th }); }
+      R.path.forEach(p => pts.push({ X:WW + p.x, Y:p.y, th:p.th }));
+      for (let s = R.sN; s <= STOP; s += 0.5) { const p = SO_ROAD.roadAt(s, ROAD_HALF / 2, G), q = isoPt(p.u, p.v); pts.push({ X:WW + Bp + q.x, Y:q.y + dY, th:p.th }); }
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) { const dx = pts[i].X - pts[i - 1].X, dy = pts[i].Y - pts[i - 1].Y; cum.push(cum[i - 1] + Math.hypot((dx + 2 * dy) / 2, (2 * dy - dx) / 2)); }
+      const L = cum[cum.length - 1];
+      const at = (dd) => { let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= dd) lo = m; else hi = m; }
+        const a = pts[lo], b = pts[hi], f = cum[hi] > cum[lo] ? Math.max(0, Math.min(1, (dd - cum[lo]) / (cum[hi] - cum[lo]))) : 0;
+        return { X:a.X + (b.X - a.X) * f, Y:a.Y + (b.Y - a.Y) * f, th:f < 0.5 ? a.th : b.th }; };
+      // speed: pull away, cruise, ease up to the stop
+      const V = 150, TA = 1.0, TD = 1.5, TC = Math.max(0, (L - V * (TA + TD) / 2) / V), TT = TA + TC + TD;
+      const dist = (t) => t <= 0 ? 0 : t < TA ? V * t * t / (2 * TA) : t < TA + TC ? V * TA / 2 + V * (t - TA) : t < TT ? L - V * Math.pow(TT - t, 2) / (2 * TD) : L;
+      // where the car sits on screen: from its spot here, out toward the left third (road ahead), back to its spot there
+      const c0 = pts[0].X, c1 = pts[pts.length - 1].X - (WW + Bp), mid = WW * 0.36;
+      const camAt = (dd, X) => { let k = dd / L; k = k * k * (3 - 2 * k); const base = c0 + (c1 - c0) * k; return Math.max(0, Math.min(WW + Bp, X - (base + (mid - base) * Math.sin(Math.PI * k)))); };
+
+      // the strip goes into the street itself, above its ground and under everything standing on it
+      const layer = document.createElement('div'); layer.className = 'so-trip-layer';
+      layer.style.cssText = 'position:absolute; left:0; top:0; width:0; height:0; z-index:1; pointer-events:none;';
+      R.cv.style.cssText = 'position:absolute; top:0; image-rendering:pixelated; width:' + ((Bp + 2 * PAD) * S) + 'px; height:' + (Hp * S) + 'px;';
+      const glow = document.createElement('div');        // the street's sky glow along the top, one neighborhood's into the next's
+      const glowH = parseFloat(getComputedStyle(wrap, '::before').height) || 56;
+      glow.style.cssText = 'position:absolute; top:0; height:' + glowH + 'px; width:' + (Bp * S) + 'px; z-index:2000000; pointer-events:none;' +
+        'background:linear-gradient(' + (GLOW[from.id] || GLOW.basics) + ', transparent);' +
+        '-webkit-mask-image:linear-gradient(to right, #000 30%, transparent 70%); mask-image:linear-gradient(to right, #000 30%, transparent 70%);';
+      const glow2 = glow.cloneNode(); glow2.style.background = 'linear-gradient(' + (GLOW[next.id] || GLOW.basics) + ', transparent)';
+      glow2.style.webkitMaskImage = glow2.style.maskImage = 'linear-gradient(to left, #000 30%, transparent 70%)';
+      const cc = document.createElement('canvas'); cc.width = M.W; cc.height = M.H;
+      cc.style.cssText = 'position:absolute; left:0; top:0; image-rendering:pixelated; z-index:1900000; pointer-events:none; width:' + Math.round(M.W * M.K * S) + 'px; height:' + Math.round(M.H * M.K * S) + 'px;';
+      const mount = (w, left) => { w.style.overflow = 'visible'; R.cv.style.left = (left - PAD) * S + 'px'; glow.style.left = glow2.style.left = left * S + 'px'; w.append(R.cv, glow, glow2, cc); };
+      mount(wrap, WW);
+      // the sky pans too, slower than the ground: this one's, a stretch where it turns into the next one's, the next one's
+      const sky = document.querySelector('.so-sky'), SK = window.SO_SKY;
+      let pan = null;
+      if (sky && SK && sky.offsetWidth) {
+        const Bs = Math.max(60, Math.round(0.6 * (WW + Bp)) - WW), A = document.createElement('canvas'), B = document.createElement('canvas');
+        SK.paint(A, WW, SO_TK); SK.paint(B, WW, next.theme);
+        const A0 = document.createElement('canvas'), B0 = document.createElement('canvas'); SK.paint(A0, WW, SO_TK, true); SK.paint(B0, WW, next.theme, true);
+        pan = document.createElement('canvas'); pan.width = 2 * WW + Bs; pan.height = SK.H;
+        const pg = pan.getContext('2d'); pg.drawImage(A, 0, 0); pg.drawImage(B, WW + Bs, 0);
+        const ad = A0.getContext('2d').getImageData(0, 0, WW, SK.H).data, bd = B0.getContext('2d').getImageData(0, 0, WW, SK.H).data, md = pg.getImageData(WW, 0, Bs, SK.H);
+        for (let y = 0; y < SK.H; y++) for (let i = 0; i < Bs; i++) {
+          let t = (i + 0.5) / Bs; t = t * t * (3 - 2 * t);
+          const sa = (y * WW + WW - 1 - i) * 4, sb = (y * WW + Bs - 1 - i) * 4, di = (y * Bs + i) * 4;
+          for (let k = 0; k < 4; k++) md.data[di + k] = Math.round(ad[sa + k] + (bd[sb + k] - ad[sa + k]) * t);
+        }
+        pg.putImageData(md, WW, 0);
+        const ks = sky.offsetWidth / WW;
+        pan.style.cssText = 'position:absolute; left:' + sky.offsetLeft + 'px; top:' + sky.offsetTop + 'px; height:' + sky.offsetHeight + 'px; width:' + (pan.width * ks) + 'px; image-rendering:pixelated; z-index:1; pointer-events:none; will-change:transform;';
+        sky.parentNode.appendChild(pan);
+        pan.dataset.k = (ks * (WW + Bs) / (WW + Bp)).toString();
+      }
+      const tap = document.createElement('div'); tap.className = 'so-trip';
+      tap.style.cssText = 'left:' + wrap.offsetLeft + 'px; top:' + wrap.offsetTop + 'px; width:' + wrap.clientWidth + 'px; height:' + Math.round(Hp * S) + 'px;';
+      wrap.parentNode.appendChild(tap);
+      const keepOverflow = scr.style.overflow; scr.style.overflow = 'hidden';
+
+      let swapped = false, paused = 0, t0 = 0, raf = 0, skip = false, lastTh = null, done = false;
+      const swap = () => {
+        swapped = true; const ts = performance.now();
+        swapTo(next.id); showPicked(next.id); setBubble('');
+        wrap = $('path-wrap'); mount(wrap, -Bp);
+        if (street.el) street.el.style.opacity = '0';
+        if (street.rideEl) street.rideEl.classList.remove('on');
+        document.querySelectorAll('.so-car').forEach(c => { c.style.display = 'none'; });
+        paused += performance.now() - ts;
+      };
+      const draw = (dd) => {
+        const p = at(dd), camP = camAt(dd, p.X), cam = Math.round(camP * S);
+        if (!swapped && camP > WW + PAD + 4) swap();
+        const origin = swapped ? WW + Bp : 0;
+        wrap.style.transform = 'translateX(' + (Math.round(origin * S) - cam) + 'px)';
+        if (pan) pan.style.transform = 'translateX(' + (-Math.round(camP * +pan.dataset.k)) + 'px)';
+        const th = Math.round(p.th * 32 / (2 * Math.PI));
+        if (th !== lastTh) { lastTh = th; const g = cc.getContext('2d'); g.clearRect(0, 0, M.W, M.H); g.drawImage(M.sprite(p.th), 0, 0); }
+        cc.style.transform = 'translate(' + Math.round((p.X - origin - M.OX * M.K) * S) + 'px, ' + Math.round((p.Y - M.OY * M.K) * S) + 'px)';
+      };
+      const clean = () => { [R.cv, glow, glow2, cc, tap, pan].forEach(e => e && e.remove()); const w = $('path-wrap'); if (w) { w.style.transform = ''; w.style.overflow = ''; } scr.style.overflow = keepOverflow; };
+      const finish = () => {
+        if (done) return; done = true; tripDone = null; cancelAnimationFrame(raf);
+        if (!swapped) swap();
+        clean();
+        const car = newCar();
+        driveCar(car, STOP, STOP, 1, (f) => f).then(() => resolve(car));
+      };
+      tripDone = () => { if (done) return; done = true; cancelAnimationFrame(raf); if (!swapped) swapTo(next.id); clean(); };
+      tap.addEventListener('click', () => { skip = true; });
+      draw(0); if (oldCar) oldCar.remove();
+      const frame = (now) => {
+        if (done) return;
+        if (!t0) t0 = now;
+        const t = (now - t0 - paused) / 1000, dd = skip ? L : dist(t);
+        draw(dd);
+        if (dd >= L) { finish(); return; }
+        raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+    });
+  }
+
+  // ======== TO THE BEACH: A FLOATPLANE ========
+  // Alston 2026-12-11: Body language is a beach neighborhood, and getting there is different. The manager drives the
+  // rep out on the usual road but pulls up at a lake beside it, where a floatplane is tied up at a dock. The rep walks
+  // out to it, it taxis down the lake, lifts off and climbs into the clouds; it comes down out of them over the beach,
+  // lands on the water, floats up to the sand and the rep hops out. Leaving the beach, the plane noses in to pick the rep
+  // up and flies them off; the clouds part over the next neighborhood and the manager's car drops them off as usual.
+  // Tap anywhere to skip, like the ride.
+  const PL = { W:120, H:96, OX:60, OY:62, K:1.15 }, TAU = 2 * Math.PI;
+  // a high-wing floatplane: white with a red stripe, two floats, a prop that spins (two frames)
+  const buildPlane = (prop, shadeOnly) => () => {
+    const m = SO_VOX.model(30, 36);
+    if (shadeOnly) { m.shade = (x, y) => (x >= 2 && x <= 28 && ((y >= 10 && y <= 13) || (y >= 23 && y <= 26))) || (x >= 4 && x <= 29 && y >= 15.5 && y <= 20.5) || (x >= 15 && x <= 21) || (x >= 3 && x <= 6.5 && y >= 12.5 && y <= 23.5); return m; }
+    m.noShadow = true;
+    const WHITE = '#f4f2ec', TRIM = '#d9473a', GLASS = '#22303e';
+    [10, 23].forEach(y0 => m.solid(2, 28, y0, y0 + 3, 0, (x) => x > 24 ? 2.6 - (x - 24) * 0.4 : 2.6, (x, y, z, f) => z < 0.7 && f !== 'top' ? '#8f989e' : '#e6e4dc'));
+    [[11, 11], [19, 11], [11, 24.5], [19, 24.5]].forEach(([x, y]) => m.solid(x, x + 0.5, y, y + 0.5, 2.6, 6.5, () => '#7d848a'));
+    m.solid(4, 27, 15.5, 20.5, 5.5, (x) => x < 12 ? 7.5 + (x - 4) * 0.375 : 10.5, (x, y, z, f) => {
+      if (f === 'top' && x > 21 && x < 25) return GLASS;
+      if (f === 'side' && x > 15 && x < 21 && z > 8 && z < 10.2) return GLASS;
+      if (f !== 'top' && z > 6.6 && z < 7.4) return TRIM;
+      return WHITE; });
+    m.solid(27, 29, 16, 20, 6, 9.5, () => '#c9ccce');
+    m.solid(29, 29.5, 17.5, 18.5, 7.2, 8.4, () => '#26262b');
+    if (prop) m.solid(29.5, 30, 13.5, 22.5, 7.5, 8.1, () => '#1d1d21'); else m.solid(29.5, 30, 17.7, 18.3, 3.4, 12.2, () => '#1d1d21');
+    m.solid(15, 21, 0, 36, 10.5, 11.5, (x, y) => y < 2.5 || y > 33.5 ? TRIM : WHITE);
+    m.solid(3, 7, 17.5, 18.5, 10, (x) => 11 + (7 - x) * 1.3, (x, y, z) => z > 14 ? TRIM : WHITE);
+    m.solid(3, 6.5, 12.5, 23.5, 9.4, 10, () => WHITE);
+    return m;
+  };
+  const PL_BODY = [buildPlane(0), buildPlane(1)], PL_SHADE = buildPlane(0, true);
+  const sea = { skip:false, junk:[] };
+  const tween = (ms, fn) => new Promise(res => {
+    if (sea.skip) { fn(1); res(); return; }
+    const t0 = performance.now();
+    const tick = (now) => { const f = sea.skip ? 1 : Math.max(0, Math.min(1, (now - t0) / ms)); fn(f); if (f < 1) requestAnimationFrame(tick); else res(); };
+    requestAnimationFrame(tick);
+  });
+  // a walk during the ride: the ride's own camera is in charge, so the screen doesn't scroll to follow the rep (it did,
+  // on the dock, and the whole view lurched); only the last walk up to the door follows, as it does after any ride
+  const walk = (pts, follow) => { if (sea.skip || !street.el) { if (street.el) placeMe(pts[pts.length - 1], 'down-0', false); return Promise.resolve(); }
+    if (follow || typeof followMe !== 'function') return walkPoints(pts);
+    const keep = followMe; followMe = () => {}; return walkPoints(pts).finally(() => { if (followMe !== keep) followMe = keep; }); };
+  const drive = (car, a, b, ms, e) => driveCar(car, sea.skip ? b : a, b, sea.skip ? 1 : ms, e);
+  const sayAt = (X, Y, text, cls, ms) => {
+    if (sea.skip) return Promise.resolve();
+    const S = street.S, el = document.createElement('div');
+    el.className = 'st-yell st-carsay ' + (cls || ''); el.setAttribute('role', 'status'); el.textContent = text;
+    el.style.left = Math.round(X * S) + 'px'; el.style.top = Math.round((Y - 40) * S) + 'px'; el.style.zIndex = 2100000;
+    $('path-wrap').appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+    return wait(ms).then(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 300); });
+  };
+
+  // the plane, its shadow, and the foam it leaves on the water (a canvas over [wx0, wx0 + ww] of the street's pixels)
+  function makePlane(parent, wx0, ww, wh){
+    const S = street.S, K = PL.K;
+    const mk = () => { const c = document.createElement('canvas'); c.width = PL.W; c.height = PL.H; c.className = 'st-car'; c.setAttribute('aria-hidden', 'true');
+      c.style.width = Math.round(PL.W * K * S) + 'px'; c.style.height = Math.round(PL.H * K * S) + 'px'; parent.appendChild(c); return c; };
+    const wake = document.createElement('canvas'); wake.width = Math.max(1, Math.round(ww)); wake.height = Math.max(1, Math.round(wh));
+    wake.className = 'st-car'; wake.setAttribute('aria-hidden', 'true');
+    wake.style.width = Math.round(ww * S) + 'px'; wake.style.height = Math.round(wh * S) + 'px'; wake.style.transform = 'translate(' + Math.round(wx0 * S) + 'px, 0)'; wake.style.zIndex = 6;
+    parent.appendChild(wake);
+    const shade = mk(), body = mk(), wg = wake.getContext('2d');
+    const P = { X:0, Y:0, th:0, h:0, spin:false, water:true, foam:[], frame:0, key:'', sk:-1, pitch:0 };
+    body.style.transformOrigin = Math.round(PL.OX * K * S) + 'px ' + Math.round((PL.OY - 8) * K * S) + 'px';
+    const foamAt = (X, Y, n, spread) => { for (let i = 0; i < n; i++) P.foam.push({ x:X - wx0, y:Y, t:performance.now(), dx:(Math.random() - 0.5) * spread, dy:(Math.random() - 0.5) * spread * 0.5, life:700 + Math.random() * 600 }); };
+    const drawFoam = () => { const now = performance.now(); wg.clearRect(0, 0, wake.width, wake.height);
+      P.foam = P.foam.filter(f => now - f.t < f.life);
+      P.foam.forEach(f => { const age = (now - f.t) / f.life, r = 1 + Math.round(age * 2);
+        wg.fillStyle = 'rgba(246,252,250,' + (0.9 * (1 - age)).toFixed(2) + ')'; wg.fillRect(Math.round(f.x + f.dx * age * 30 - r / 2), Math.round(f.y + f.dy * age * 30), r, 1); }); };
+    P.set = (X, Y, th, h) => {
+      const step = Math.round((((th % TAU) + TAU) % TAU) / TAU * 32) % 32, sp = P.spin ? (P.frame++ >> 1) & 1 : 0, key = step + '|' + sp;
+      if (key !== P.key) { P.key = key; const g = body.getContext('2d'); g.clearRect(0, 0, PL.W, PL.H); g.drawImage(SO_VOX.vox('sea' + sp, PL_BODY[sp], th, PL.W, PL.H, PL.OX, PL.OY), 0, 0); }
+      if (step !== P.sk) { P.sk = step; const g = shade.getContext('2d'); g.clearRect(0, 0, PL.W, PL.H); g.drawImage(SO_VOX.vox('seaS', PL_SHADE, th, PL.W, PL.H, PL.OX, PL.OY), 0, 0); }
+      const mv = Math.hypot((X - P.X + 2 * (Y - P.Y)) / 2, (2 * (Y - P.Y) - (X - P.X)) / 2);
+      if (h < 0.5 && P.h < 0.5) P.pitch *= 0.85;
+      else if (mv > 0.05 && mv < 40) { const dh = h - P.h; let tg = Math.atan2(dh, mv) * 180 / Math.PI * 0.75; if (dh < 0 && h < 14) tg = 3 * (1 - h / 14) + tg * h / 14;
+        P.pitch += (Math.max(-15, Math.min(17, tg)) - P.pitch) * 0.12; }
+      const sx = (Math.cos(th) - Math.sin(th)) / Math.SQRT2;
+      body.style.transform = 'translate(' + Math.round((X - PL.OX * K) * S) + 'px, ' + Math.round((Y - h - PL.OY * K) * S) + 'px) rotate(' + (-P.pitch * sx).toFixed(1) + 'deg)';
+      shade.style.transform = 'translate(' + Math.round((X - PL.OX * K) * S) + 'px, ' + Math.round((Y - PL.OY * K) * S) + 'px)';
+      shade.style.opacity = Math.max(0, 1 - h / 60).toFixed(2);
+      const a = X - street.X0, b = 2 * (Y - street.Y0), z = h > 12 || P.air ? 2060000 : objZ((b + a) / 2, (b - a) / 2);
+      shade.style.zIndex = z + 1; body.style.zIndex = z + 2;
+      if (P.water && h < 1 && Math.hypot(X - P.X, Y - P.Y) > 0.12) {
+        const c = Math.cos(th), sn = Math.sin(th);
+        [-6.5, 6.5].forEach(ly => { const lx = -13, u = (lx * c - ly * sn) * K, v = (lx * sn + ly * c) * K; foamAt(X + u - v, Y + (u + v) / 2, 1, 0.6); });
+      }
+      P.X = X; P.Y = Y; P.th = th; P.h = h; drawFoam();
+    };
+    P.splash = () => foamAt(P.X, P.Y, 36, 2.4);
+    P.remove = () => { body.remove(); shade.remove(); wake.remove(); };
+    P.rect = () => body.getBoundingClientRect();
+    P.hide = () => { body.style.visibility = 'hidden'; shade.style.visibility = 'hidden'; };
+    P.show = () => { body.style.visibility = ''; shade.style.visibility = ''; };
+    return P;
+  }
+
+  // ---- the flight (Alston 2026-12-11): the camera follows the plane the whole way, the way it follows the car. It takes
+  // off and climbs, the camera rising with it, until the neighborhood has dropped away below and there's nothing but sky
+  // and now and then a cloud; coming down, the camera sinks with it and the new neighborhood rises into view. One plane,
+  // one size, start to finish. The streets are swapped while only sky is on screen.
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .so-skip{ position:fixed; inset:0; z-index:2147483500; cursor:pointer; }
+  </style>`);
+  const lerp = (a, b, e) => a + (b - a) * e;
+  const smooth = (f) => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); };
+  const angTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+  const RIGHT = -Math.PI / 4;           // heading straight across the screen, left to right
+  const hs = (x, y) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+  // a cloud: lumpy, lit from above, in the light of wherever it is (sunset pinks over the beach)
+  const PUFF = { beach:['#ffeadf', '#f7c7b4', '#dc9fa2'], day:['#fbfdff', '#e1edf6', '#c3d9ea'] };
+  const puff = (w, h, seed, pal) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), n = 3 + Math.round(w / 16);
+    for (let i = 0; i < n; i++) { const q = hs(seed, i * 977), cx = 6 + (w - 12) * (i + 0.5) / n + (q % 5) - 2, r = Math.min(h * 0.5 - 1, 5 + q % Math.max(3, Math.round(h * 0.35))), cy = h - r - 1;
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { if (x * x + y * y > r * r) continue; const lt = (cy + y - (h - 2 * r)) / (2 * r);
+        g.fillStyle = lt > 0.78 ? pal[2] : lt > 0.5 ? pal[1] : pal[0]; g.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); } }
+    return c;
+  };
+  // the open sky over the streets: a backdrop above the ground that grows as the camera rises (this neighborhood's sky,
+  // fading to the next's once up high), and the clouds, in the street's own coordinates. Nothing of it ever covers
+  // the page above the street
+  function skyScene(kA, kB){
+    const S = street.S, WW = street.WW, skyEl = document.querySelector('.so-sky');
+    const band = skyEl ? Math.max(0, $('path-wrap').offsetTop - skyEl.offsetTop) : 60;
+    const rowsOf = (k) => { try { const c = document.createElement('canvas'); SO_SKY.paint(c, WW, k); const g = c.getContext('2d');
+        return [1, Math.floor(c.height * 0.25)].map(y => { const d = g.getImageData(40, y, 1, 1).data; return [d[0], d[1], d[2]]; }); }
+      catch (e) { return k === 'beach' ? [[42, 35, 80], [165, 96, 122]] : [[60, 80, 130], [93, 113, 144]]; } };
+    const backdrop = (k) => { const [t, mid] = rowsOf(k), el = document.createElement('div');
+      el.style.cssText = 'position:absolute; pointer-events:none; z-index:0; background:linear-gradient(to top, rgb(' + t + ') 0px, rgb(' + mid + ') ' + Math.round(110 * S) + 'px, rgb(' + mid.map(v => Math.round(v * 0.9)) + ') ' + Math.round(130 * S) + 'px);';
+      return el; };
+    const A = backdrop(kA), B = backdrop(kB); B.style.opacity = '0';
+    const sc = { off:0, w:null, clouds:[] };
+    const place = (o) => { o.c.style.transform = 'translate(' + Math.round((o.x - sc.off) * S) + 'px, ' + Math.round(o.y * S) + 'px)'; };
+    // a scattering of clouds between x0 and x1 (the current frame's coordinates), heights y0 to y1 above the ground
+    sc.add = (x0, x1, y0, y1, seed, k) => {
+      for (let i = 0, x = x0; x < x1; i++) { const h = hs(seed + i * 31, 911), w = 40 + h % 50, ch = 14 + (h >>> 6) % 12, kk = 1.4 + ((h >>> 11) % 9) / 10, front = i % 4 === 2;
+        const c = puff(w, ch, seed * 7 + i * 17, PUFF[k] || PUFF.day);
+        c.style.cssText = 'position:absolute; left:0; top:0; image-rendering:pixelated; pointer-events:none; width:' + Math.round(w * kk * S) + 'px; height:' + Math.round(ch * kk * S) + 'px; z-index:' + (front ? 2070000 : 2040000) + '; opacity:' + (front ? 0.88 : 1) + ';';
+        const o = { c, x:x + sc.off, y:y0 + (((h >>> 15) % 1000) / 1000) * (y1 - y0) }; sc.clouds.push(o); sea.junk.push(c);
+        if (sc.w) { place(o); sc.w.appendChild(c); }
+        x += 110 + (h >>> 20) % 140; }
+    };
+    sc.mount = (w, off) => { sc.w = w; sc.off = off;
+      [A, B].forEach(b => { b.style.left = Math.round(-6000 * S) + 'px'; b.style.width = Math.round(12000 * S) + 'px'; w.appendChild(b); });
+      sc.clouds.forEach(o => { place(o); w.appendChild(o.c); }); };
+    sc.update = (cy) => { const hgt = Math.round(cy * S + band + 2);
+      [A, B].forEach(b => { b.style.top = (-hgt) + 'px'; b.style.height = hgt + 'px'; });
+      sc.clouds.forEach(o => { const cut = Math.max(0, -band - (o.y + cy) * S); o.c.style.clipPath = cut > 0 ? 'inset(' + Math.ceil(cut) + 'px 0 0 0)' : ''; }); };
+    sc.shiftY = (dy) => { sc.clouds.forEach(o => { o.y += dy; }); };
+    sc.fade = (o) => { B.style.opacity = o.toFixed(3); };
+    sc.remove = () => { A.remove(); B.remove(); };
+    sea.junk.push(sc);
+    return sc;
+  }
+  // the camera: (c, cy) pans the street sideways and lifts it down as the plane climbs. The horizon over the street is
+  // far away, so it doesn't pan: a copy of it rides down with the ground, inside the street (so it's always behind the
+  // plane), this neighborhood's until the swap and the next one's after, swapped only while it's far below the screen.
+  // The open sky above fades from this neighborhood's colors into the next's, but only while the ground is out of sight
+  function camRig(kA, kB, D){
+    const S = street.S, WW = street.WW, rig = { cam:0, cy:0, off:0, strip:null, sky:null, yc:0, after:false, pk:D.H * 0.9 };
+    const sky = document.querySelector('.so-sky'), SK = window.SO_SKY, w0 = $('path-wrap');
+    let sl = 0;
+    if (sky && SK && sky.offsetWidth && w0) {
+      const c = document.createElement('canvas'); SK.paint(c, WW, kA);
+      sl = sky.offsetLeft - w0.offsetLeft;
+      c.style.cssText = 'position:absolute; left:' + sl + 'px; top:' + (sky.offsetTop - w0.offsetTop) + 'px; width:' + sky.offsetWidth + 'px; height:' + sky.offsetHeight + 'px; image-rendering:pixelated; z-index:1; pointer-events:none;';
+      w0.appendChild(c); sea.junk.push(c); rig.strip = c;
+    }
+    rig.toNext = (w) => { rig.o0 = 0.5 * smooth((rig.cy - D.vis) / Math.max(1, rig.pk - D.vis)); rig.after = true; rig.pk = Math.max(D.vis + 1, rig.cy); if (rig.strip) { SK.paint(rig.strip, WW, kB); w.appendChild(rig.strip); } };
+    rig.glide = (c, X, h, ramp, cy) => rig.set(keepIn(rig.cam + Math.max(-4, Math.min(4, (c - rig.cam) * 0.08)), X, h, ramp), cy);
+    rig.set = (c, cy) => { cy = Math.max(0, cy || 0); rig.cam = c; rig.cy = cy; const w = $('path-wrap');
+      if (w) w.style.transform = 'translate(' + (-Math.round(c * S)) + 'px, ' + Math.round(cy * S) + 'px)';
+      if (rig.strip) rig.strip.style.left = (sl + Math.round(c * S)) + 'px';
+      if (rig.sky) { rig.sky.update(cy); const f = smooth((cy - D.vis) / Math.max(1, rig.pk - D.vis)); rig.sky.fade(rig.after ? 1 - (1 - rig.o0) * f : 0.5 * f); } };
+    return rig;
+  }
+  // a route of {X, Y, h, th} points: its length on the ground, where along it something is and which way it's headed
+  const seg = (out, a, b, n) => { for (let i = 1; i <= n; i++) { const f = i / n; out.push({ X:lerp(a.X, b.X, f), Y:lerp(a.Y, b.Y, f), h:lerp(a.h, b.h, f), th:a.th + angTo(a.th, b.th) * f }); } };
+  const route = (pts) => {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) { const dx = pts[i].X - pts[i - 1].X, dy = pts[i].Y - pts[i - 1].Y; cum.push(cum[i - 1] + Math.hypot((dx + 2 * dy) / 2, (2 * dy - dx) / 2)); }
+    const L = cum[cum.length - 1];
+    const idx = (dd) => { let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= dd) lo = m; else hi = m; }
+      return [lo, hi, cum[hi] > cum[lo] ? Math.max(0, Math.min(1, (dd - cum[lo]) / (cum[hi] - cum[lo]))) : 0]; };
+    const at = (dd) => { dd = Math.max(0, Math.min(L, dd)); const [lo, hi, f] = idx(dd), a = pts[lo], b = pts[hi];
+      let cx = 0, cy = 0; for (let k = -2; k <= 2; k++) { const [l2, h2, f2] = idx(Math.max(0, Math.min(L, dd + k * 8))), t = f2 < 0.5 ? pts[l2].th : pts[h2].th; cx += Math.cos(t); cy += Math.sin(t); }
+      return { X:lerp(a.X, b.X, f), Y:lerp(a.Y, b.Y, f), h:lerp(a.h, b.h, f), th:Math.atan2(cy, cx) }; };
+    return { L, at, cum, pts };
+  };
+  // along a route: o.a seconds speeding up from a stop, o.d seconds slowing to one, cruising at o.v between
+  const runRoute = (rt, o, onFrame) => {
+    const L = rt.L, TA = o.a || 0, TD = o.d || 0; let v = o.v || 175;
+    if (v * (TA + TD) / 2 > L) v = 2 * L / (TA + TD);
+    const La = v * TA / 2, Ld = v * TD / 2, Tc = Math.max(0, (L - La - Ld) / v), T = TA + Tc + TD;
+    const dist = (t) => t <= 0 ? 0 : t < TA ? v * t * t / (2 * TA) : t < TA + Tc || !TD ? Math.min(L, La + v * (t - TA)) : L - v * Math.pow(Math.max(0, T - t), 2) / (2 * TD);
+    return tween(T * 1000, f => { const dd = Math.min(L, dist(f * T)); onFrame(rt.at(dd), L ? dd / L : 1); });
+  };
+
+  // ---- on the beach: the plane lands along the shore and noses in to the sand just short of the first walk ----
+  const WLs = window.SO_BEACH ? SO_BEACH.WL + 12 : 0, LANE = -(ROAD_HALF + 16) + WLs, NOSE = -(15 * PL.K + 8) + WLs, SP = STOP - 35;
+  const wpt = (sv, off) => { const pp = SO_ROAD.roadAt(sv, off, SO_ROAD.geo()), q = isoPt(pp.u, pp.v); return { X:q.x, Y:q.y, th:pp.th }; };
+  const shore = () => { const w = wpt(SP, WLs - 1); return { x:w.X, y:w.Y }; };
+  const beachPlane = () => makePlane($('path-wrap'), 0, street.WW, Math.min(street.ground ? street.ground.height : 400, 400));
+  const sayPlane = (P, text, cls, ms) => sayAt(Math.max(80, Math.min(street.WW - 80, P.X)), P.Y, text, cls, ms);
+  // from the lane, a quarter turn to nose in to the sand
+  const noseIn = (P, dir) => tween(1300, f => { const e = smooth(f), w = wpt(SP, LANE + (NOSE - LANE) * e), t0 = w.th + dir, t1 = w.th + Math.PI / 2;
+    P.set(w.X, w.Y, t0 + angTo(t0, t1) * e, 0); }).then(() => { P.spin = false; P.set(P.X, P.Y, P.th, 0); });
+  // the pickup: in off the water from the right, down the lane, nose in
+  async function planeIn(P){
+    const E = SO_ROAD.ends(SO_ROAD.geo()), sA = E.b + 110, sT = sA + (SP - sA) * 0.5, dir = Math.PI;
+    P.spin = true; let wet = false;
+    await tween(3600, f => { const e = 1 - Math.pow(1 - f, 2.2), sv = sA + (SP - sA) * e, w = wpt(sv, LANE), k = (sv - sT) / (sA - sT), h = k > 0 ? 85 * Math.pow(k, 1.4) : 0;
+      P.water = h < 1; if (P.water && !wet) { wet = true; P.set(w.X, w.Y, w.th + dir, h); P.splash(); haptic('tap'); }
+      P.set(w.X, w.Y, w.th + dir, h); });
+    await noseIn(P, dir);
+  }
+  // after a drop-off: back out and away to the right
+  async function planeOut(P, toRight, onHigh){
+    const dir = toRight ? 0 : Math.PI; P.spin = true; P.water = true;
+    await tween(1300, f => { const e = f * f * (3 - 2 * f), w = wpt(SP, NOSE + (LANE - NOSE) * e), t0 = w.th + Math.PI / 2, t1 = w.th + dir;
+      P.set(w.X, w.Y, t0 + (t1 - t0) * e, 0); });
+    const E = SO_ROAD.ends(SO_ROAD.geo()), s1 = toRight ? E.b + 140 : E.a - 140, sL = SP + (s1 - SP) * 0.4;
+    await tween(3600, f => { const e = f * f, sv = SP + (s1 - SP) * e, w = wpt(sv, LANE), k = (sv - sL) / (s1 - sL), h = k > 0 ? 100 * Math.pow(k, 1.5) : 0;
+      P.water = h < 1; P.set(w.X, w.Y, w.th + dir, h);
+      if (onHigh && f > 0.6) { const cb = onHigh; onHigh = null; cb(); } });
+    if (onHigh) onHigh();
+  }
+  // how far the camera may pan sideways: past the edge of the ground only once the ground is out of sight below
+  // and whatever the ground does, a plane in the air stays wholly on screen
+  const keepIn = (c, X, h, ramp) => { const m = ramp ? 78 * smooth(h / 60) : 78; return Math.max(X - street.WW + m, Math.min(X - m, c)); };
+  const camClamp = (c, cy, vis, lo, hi) => { const free = cy >= vis ? 1e9 : Math.max(0, cy - 0.85 * vis) * 8; return Math.max(lo - free, Math.min(hi + free, c)); };
+  // a climb or a descent: eases into it, holds a steady slope, eases out of it (0..1 of the height over 0..1 of the way)
+  const glide = (f, a, b) => { f = Math.max(0, Math.min(1, f)); const A = 1 - a / 2 - b / 2;
+    const I = f < a ? f * f / (2 * a) : f < 1 - b ? a / 2 + (f - a) : a / 2 + (1 - b - a) + (b * b - (1 - f) * (1 - f)) / (2 * b); return I / A; };
+  const glideAt = (y, a, b) => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (glide(m, a, b) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
+  // coming down, where the plane sits on screen: from where it was, low on the screen while the ground comes up into
+  // view, then wherever it lands
+  const descentCam = (D, h0, ycA, ycE, yT) => { const ycM = 0.6 * D.vis, hR = 0.4 * D.vis + yT;
+    return { hR, at:(h) => h > hR ? lerp(ycM, ycA, smooth((h - hR) / Math.max(1, h0 - hR))) : lerp(ycE, ycM, smooth(h / hR)) }; };
+  // leaving the beach: a quarter turn out toward open water (away from the fisherman), a run, and a long climb up and
+  // away to the left, the camera rising with it until there's only sky. The fisherman is far below by the time it
+  // passes over him
+  const LEFT = 3 * Math.PI / 4;
+  async function beachTakeoff(P, rig, D){
+    const WW = street.WW; P.spin = true; P.water = true;
+    const s0 = wpt(SP, LANE), E1 = { X:s0.X - 110, Y:s0.Y - 150, h:0, th:0 };
+    E1.th = Math.atan2(((2 * (E1.Y - s0.Y)) - (E1.X - s0.X)) / 2, ((E1.X - s0.X) + 2 * (E1.Y - s0.Y)) / 2);
+    const E2 = { X:E1.X - 1.6 * WW, Y:E1.Y - 70, h:0, th:LEFT };
+    await tween(1300, f => { const e = smooth(f), w = wpt(SP, NOSE + (LANE - NOSE) * e), t0 = w.th + Math.PI / 2;
+      P.set(w.X, w.Y, t0 + angTo(t0, E1.th) * e, 0); });
+    const pts = [{ X:P.X, Y:P.Y, h:0, th:E1.th }]; seg(pts, pts[0], E1, 160); seg(pts, E1, E2, 220);
+    const rt = route(pts), dL = 95, yc = Math.min(D.ycr, P.Y);
+    pts.forEach((p, i) => { p.h = D.H * glide((rt.cum[i] - dL) / (rt.L - dL), 0.3, 0.25); });
+    rig.yc = yc;
+    await runRoute(rt, { a:2.2, v:150 }, (q) => { P.water = q.h < 1; P.set(q.X, q.Y, q.th, q.h);
+      const cy = Math.max(0, yc - (q.Y - q.h)); rig.glide(camClamp(Math.min(rig.cam, q.X - WW * 0.6), cy, D.vis, 0, 0), q.X, q.h, true, cy); });
+  }
+  // arriving at the beach: a long, steady glide in from the left, the camera sinking with it as the beach rises into
+  // view; it's still high when it passes over the shark fisherman, so never near his rod or line. Down onto the
+  // water just off the sand, a short run and nose in. beachStart() is where it has to begin for that
+  const beachPath = () => { const lane = []; for (let sv = SP - 160; sv <= SP; sv += 1) { const w = wpt(sv, LANE); lane.push({ X:w.X, Y:w.Y, h:0, th:w.th }); }
+    const end = lane[lane.length - 1]; let iT = lane.findIndex(p => p.X >= end.X - 55); if (iT < 0) iT = lane.length - 1; return { lane, end, iT, T:lane[iT] }; };
+  const beachStart = (D, h0) => { const { iT, end } = beachPath(), svT = SP - 160 + iT, dc = descentCam(D, h0, 0, 0, end.Y), f = glideAt(1 - dc.hR / h0, 0.18, 0.14);
+    let svg = svT; while (svg > svT - 2000 && wpt(svg, LANE).X > 84) svg -= 1;
+    const sv0 = (svg - f * svT) / (1 - f), w = wpt(sv0, LANE); return { sv0, svT, X:w.X, Y:w.Y }; };
+  async function beachLanding(P, rig, D, B){
+    const { end } = beachPath(), pts = [{ X:P.X, Y:P.Y, h:P.h, th:P.th }], q0 = P.th;
+    let iD = 0;
+    for (let sv = Math.ceil(B.sv0), i = 1; sv <= SP; sv += 1, i++) { const w = wpt(sv, LANE); pts.push({ X:w.X, Y:w.Y, h:0, th:q0 + angTo(q0, w.th) * smooth(Math.min(1, i / 60)) }); if (sv <= B.svT) iD = pts.length - 1; }
+    const rt = route(pts), dT = rt.cum[iD], h0 = P.h;
+    pts.forEach((p, i) => { p.h = h0 * (1 - glide(rt.cum[i] / dT, 0.18, 0.14)); });
+    const cam = descentCam(D, h0, rig.yc, Math.min(D.ycr, end.Y), end.Y), a0 = P.X - rig.cam, sx = 0.12 * street.WW;
+    let wet = false;
+    await runRoute(rt, { v:150, d:2.6 }, (q, k) => { P.water = q.h < 1; P.set(q.X, q.Y, q.th, q.h);
+      if (P.water && !wet) { wet = true; P.splash(); haptic('tap'); }
+      const cy = Math.max(0, cam.at(q.h) - (q.Y - q.h)); rig.glide(camClamp(q.X - lerp(a0, sx, smooth(Math.min(1, k * 3))), cy, D.vis, 0, 0), q.X, q.h, true, cy); });
+    rig.set(0, 0);
+    await noseIn(P, 0);
+  }
+  // arriving by lake (from the beach, still headed left): a long glide down along the lake from the right, touchdown,
+  // a run up to the dock. The lake strip is to the right of the next street
+  const lakeLine = (LK, xy, D) => { const WW = street.WW, bP = LK.bEnd + 8, aTD = LK.Ra * 0.5, aS = aTD + 2.1 * WW, aE = LK.aD + 2;
+    return { bP, aTD, aS, aE, x0:xy(aS, bP).x, y0:xy(aS, bP).y }; };
+  async function lakeLanding(P, rig, LK, xy, D, hiC){
+    const WW = street.WW, Ln = lakeLine(LK, xy, D), TH = LK.th + Math.PI, pts = [], q0 = { X:P.X, Y:P.Y, th:P.th };
+    const y0 = xy(Ln.aS, Ln.bP).y, span = Ln.aS - Ln.aTD;
+    for (let a = Ln.aS, i = 0; a >= Ln.aE; a -= 1, i++) { const q = xy(a, Ln.bP);
+      pts.push({ X:q.x, Y:q.y, h:0, th:q0.th + angTo(q0.th, TH) * smooth(Math.min(1, i / 60)) }); }
+    const rt = route(pts), iT = Math.round(span), dT = rt.cum[Math.min(pts.length - 1, iT)], h0 = P.h;
+    pts.forEach((p, i) => { p.h = h0 * (1 - glide(rt.cum[i] / dT, 0.18, 0.14)); });
+    const tY = pts[Math.min(pts.length - 1, iT)].Y, cam = descentCam(D, h0, rig.yc, D.ycr, tY), a0 = P.X - rig.cam, sx = 0.6 * WW;
+    let wet = false;
+    await runRoute(rt, { v:150, d:2.8 }, (q, k) => { P.water = q.h < 1; P.set(q.X, q.Y, q.th, q.h);
+      if (P.water && !wet) { wet = true; P.splash(); haptic('tap'); }
+      const cy = Math.max(0, cam.at(q.h) - (q.Y - q.h)); rig.glide(camClamp(q.X - lerp(a0, sx, smooth(Math.min(1, k * 3))), cy, D.vis, 0, hiC), q.X, q.h, false, cy); });
+    P.spin = false; P.set(P.X, P.Y, P.th, 0);
+  }
+
+  // ---- out of town: the road to the lake, the dock, the takeoff and the climb out over the clouds ----
+  async function lakeLeg(oldCar, rig, D){
+    const S = street.S, WW = street.WW, M = SO_ROAD.mgr, G = SO_ROAD.geo(), wrap = $('path-wrap'), Bp = D.Bp, Hp = D.Hp;
+    const R = SO_ROAD.trip(Bp, Hp, D.yMax, SO_TK, SO_TK, street.Y0, { lake:{ at:0.3, dock:-0.72 } }), PAD = R.pad, LK = R.lake;
+    const cp = [];
+    for (let sv = STOP; sv < R.sE; sv += 0.5) { const pp = SO_ROAD.roadAt(sv, ROAD_HALF / 2, G), q = isoPt(pp.u, pp.v); cp.push({ X:q.x, Y:q.y, h:0, th:pp.th }); }
+    const iD = Math.min(R.path.length - 1, Math.round(LK.svD * 2));
+    for (let i = 0; i <= iD; i++) { const pp = R.path[i]; cp.push({ X:WW + pp.x, Y:pp.y, h:0, th:pp.th }); }
+    const crt = route(cp);
+    R.cv.style.cssText = 'position:absolute; top:0; left:' + ((WW - PAD) * S) + 'px; image-rendering:pixelated; z-index:1; pointer-events:none; width:' + ((Bp + 2 * PAD) * S) + 'px; height:' + (Hp * S) + 'px;';
+    const cc = document.createElement('canvas'); cc.width = M.W; cc.height = M.H; cc.className = 'st-car'; cc.setAttribute('aria-hidden', 'true');
+    cc.style.width = Math.round(M.W * M.K * S) + 'px'; cc.style.height = Math.round(M.H * M.K * S) + 'px';
+    wrap.append(R.cv, cc); sea.junk.push(R.cv, cc);
+    if (oldCar) oldCar.remove();
+    const xy = (a, b) => { const q = LK.toXY(a, b); return { x:WW + q.x, y:q.y }; };
+    const P = makePlane(wrap, WW - PAD, Bp + 2 * PAD, Hp); sea.junk.push({ remove:P.remove });
+    const bP = LK.bEnd + 8, a0 = LK.aD + 2, m0 = xy(a0, bP);
+    P.set(m0.x, m0.y, LK.th, 0);
+    $('screen').style.overflow = 'hidden';
+    let lastTh = null;
+    const drawCar = (q) => { const th = Math.round(q.th * 32 / TAU); if (th !== lastTh) { lastTh = th; const g = cc.getContext('2d'); g.clearRect(0, 0, M.W, M.H); g.drawImage(M.sprite(q.th), 0, 0); }
+      cc.style.transform = 'translate(' + Math.round((q.X - M.OX * M.K) * S) + 'px, ' + Math.round((q.Y - M.OY * M.K) * S) + 'px)';
+      const a = q.X - street.X0, b = 2 * (q.Y - street.Y0); cc.style.zIndex = objZ((b + a) / 2, (b - a) / 2) + 2; };
+    drawCar(crt.at(0));
+    await runRoute(crt, { a:1.0, d:1.5, v:150 }, (q) => { rig.set(rig.cam + Math.min(4, (Math.max(rig.cam, q.X - WW * 0.4) - rig.cam) * 0.08)); drawCar(q); });
+    const pD = crt.at(crt.L);
+    haptic('tap');
+    await sayAt(pD.X, pD.Y, 'Change of plans. We’re flying.', '', 1800);
+    // out of the car, down the dock and into the plane
+    const start = xy(LK.aD, LK.b0 + ROAD_HALF / 2 + 9), base = xy(LK.aD, LK.b0 + ROAD_HALF + 3), end = xy(LK.aD, LK.bEnd - 1), hop = xy(a0, LK.bEnd + 3);
+    street.el.style.opacity = ''; placeMe(start, 'down-0', false); haptic('tap');
+    await walk([start, base, end, hop]);
+    street.el.style.opacity = '0'; haptic('tap');
+    await wait(sea.skip ? 0 : 300);
+    // down the lake, up, and on up into the sky, the camera keeping up
+    P.spin = true;
+    const fp = [];
+    for (let a = a0; a <= LK.Ra * 1.05; a += 1) { const q = xy(a, bP); fp.push({ X:q.x, Y:q.y, h:0, th:LK.th }); }
+    const last = fp[fp.length - 1];
+    seg(fp, last, { X:last.X + 1.8 * WW, Y:last.Y - 80, h:0, th:RIGHT }, 240);
+    const rt = route(fp), iL = Math.max(0, Math.min(fp.length - 1, Math.round(LK.Ra * 0.15 - a0))), dL = rt.cum[iL];
+    fp.forEach((p, i) => { p.h = D.H * glide((rt.cum[i] - dL) / (rt.L - dL), 0.3, 0.25); });
+    const yc = Math.min(D.ycr, fp[0].Y), hiX = WW + Bp - WW; rig.yc = yc;
+    await runRoute(rt, { a:3, v:150 }, (q) => { P.water = q.h < 1; P.set(q.X, q.Y, q.th, q.h);
+      const cy = Math.max(0, yc - (q.Y - q.h)); rig.glide(camClamp(Math.max(rig.cam, q.X - WW * 0.4), cy, D.vis, 0, hiX), q.X, q.h, false, cy); });
+    cc.remove();
+    return P;
+  }
+
+  async function seaRide(next){
+    const id = next.id, fromBeach = SO_TK === 'beach', scr = $('screen'), keepOverflow = scr.style.overflow;
+    riding = true; dropoffRunning = true; street.busy = true; setBubble(''); showPicked(id); sea.skip = false;
+    document.querySelectorAll('.so-car').forEach(c => { c.style.display = 'none'; });
+    const skipper = document.createElement('div'); skipper.className = 'so-skip'; skipper.setAttribute('role', 'button'); skipper.setAttribute('aria-label', 'Skip the ride');
+    skipper.addEventListener('click', () => { sea.skip = true; }); document.body.appendChild(skipper);
+    let car = null, P = null;
+    try {
+      // the ride gets the whole screen: scroll the progress card and the course tabs away, the sky at the top
+      const skyEl = document.querySelector('.so-sky'), T0 = Math.max(0, Math.min(scr.scrollHeight - scr.clientHeight, skyEl ? skyEl.offsetTop : $('path-wrap').offsetTop));
+      scr.scrollTo({ top:T0, behavior:'smooth' });
+      if (street.rideEl) street.rideEl.classList.remove('on');
+      const out = curb(), from = street.stops[street.at];
+      const back = [from ? from.stand : out]; for (let k = Math.max(0, street.at); k >= 0; k--) back.push(isoPt(street.verts[k].u, street.verts[k].v)); back.push(out);
+      const S = street.S, WW = street.WW, wrap0 = $('path-wrap');
+      wrap0.style.overflow = 'visible';
+      // the world: this street (and the lake strip), the sky above, the next street (and its lake strip)
+      const vis = Math.ceil((scr.clientHeight - wrap0.offsetTop + T0) / S);
+      const Hp = Math.max(240, Math.min(street.ground ? street.ground.height : 600, vis + 12)), Bp = Math.round(WW * 4.6), Gc = Math.round(WW * 1.3);
+      const D = { Bp, Hp, vis, H:vis + 300, yMax:Math.max(120, vis - 30), ycr:Math.round(Math.max(70, vis * 0.3)) };
+      let rig, sky;
+      const dir = fromBeach ? -1 : 1;     // leaving the beach the whole trip runs right to left
+      const goUp = () => { rig = camRig(SO_TK, next.theme, D); sky = skyScene(SO_TK, next.theme); rig.sky = sky; sky.mount($('path-wrap'), 0); };
+      if (!fromBeach) {
+        // the manager picks them up as usual, then heads for the lake
+        car = newCar();
+        await Promise.all([walk(back), wait(sea.skip ? 0 : 450).then(() => drive(car, -300, STOP, 2300, easeOut))]);
+        placeMe(out, 'side-0', true); haptic('wrong');
+        if (!sea.skip) await say('GET IN ROOKIE!', 'so-getin', 1700);
+        const G = SO_ROAD.geo(), door = SO_ROAD.roadAt(STOP + 4, ROAD_HALF / 2 + 5, G);
+        await walk([out, isoPt(door.u, door.v)]);
+        street.el.style.opacity = '0'; haptic('tap');
+        await wait(sea.skip ? 0 : 350);
+        goUp(); sky.add(WW * 0.5, WW * 6, -D.H - 260, -90, 11, SO_TK);
+        P = await lakeLeg(car, rig, D); car = null;
+      } else {
+        // the plane comes in off the water for them, then takes off to the right
+        P = beachPlane(); sea.junk.push({ remove:P.remove });
+        await Promise.all([walk(back), planeIn(P)]);
+        placeMe(out, 'side-0', true); haptic('wrong');
+        await sayPlane(P, 'GET IN ROOKIE!', 'so-getin', 1700);
+        await walk([out, shore()]);
+        street.el.style.opacity = '0'; haptic('tap');
+        scr.style.overflow = 'hidden';
+        goUp(); sky.add(-WW * 5, WW * 0.6, -D.H - 260, -90, 23, SO_TK);
+        await beachTakeoff(P, rig, D);
+      }
+      // up in the sky, with nothing but sky on screen: the next neighborhood takes this one's place below
+      const q = { X:P.X, Y:P.Y, th:P.th, h:P.h }; P.remove(); P = null;
+      swapTo(id); showPicked(id); setBubble('');
+      const w2 = $('path-wrap'); w2.style.overflow = 'visible';
+      if (street.el) street.el.style.opacity = '0';
+      if (street.rideEl) street.rideEl.classList.remove('on');
+      document.querySelectorAll('.so-car').forEach(c => { c.style.display = 'none'; });
+      const target = street.at;
+      const toDoor = (p0) => { const pts = [p0]; for (let k = 0; k <= target; k++) pts.push(isoPt(street.verts[k].u, street.verts[k].v)); if (street.stops[target]) pts.push(street.stops[target].stand); return pts; };
+      // the lake strip into the next neighborhood, if that's how they're landing
+      let LR = null, LK = null, xy = null;
+      if (next.theme !== 'beach') {
+        LR = SO_ROAD.trip(Bp, Hp, D.yMax, next.theme, next.theme, street.Y0, { lake:{ at:0.3, dock:-0.72 } }); LK = LR.lake;
+        xy = (a, b) => { const p = LK.toXY(a, b); return { x:WW + p.x, y:p.y }; };
+      }
+      const Ln = LK ? lakeLine(LK, xy, D) : null, B = LK ? null : beachStart(D, q.h);
+      const xStart = LK ? Ln.x0 : B.X, yStart = LK ? Ln.y0 : B.Y, shift = q.X - xStart, dy = yStart - q.Y;
+      const sY = dy > 0 ? Math.min(dy, Math.max(0, rig.cy - D.vis - 140)) : dy, hStart = q.h + dy - sY;
+      rig.off += shift; rig.toNext(w2); sky.shiftY(sY); sky.mount(w2, rig.off); rig.pk = Math.max(D.vis + 1, rig.cy - sY);
+      if (LK) sky.add(WW * 0.4, xStart + WW * 0.8, -D.H - 260, -90, 37, next.theme); else sky.add(xStart - WW * 0.8, WW * 0.6, -D.H - 260, -90, 37, next.theme);
+      rig.set(rig.cam - shift, rig.cy - sY);
+      if (next.theme === 'beach') {
+        P = beachPlane(); P.spin = true; P.set(xStart, yStart, q.th, hStart);
+        await beachLanding(P, rig, D, B);
+        const sh = shore(), out2 = curb();
+        street.el.style.opacity = ''; placeMe(sh, 'down-0', false); haptic('tap');
+        await walk([sh, out2]);
+        await sayPlane(P, 'Go get ’em.', '', 1500);
+        await Promise.all([planeOut(P, true), walk(toDoor(out2), true)]);
+        P.remove(); P = null;
+      } else {
+        // down onto a lake past the far end of the street, where the manager's car is waiting at the dock, pointed in
+        const M = SO_ROAD.mgr, G = SO_ROAD.geo(), R = LR, PAD = R.pad;
+        R.cv.style.cssText = 'position:absolute; top:0; left:' + ((WW - PAD) * S) + 'px; image-rendering:pixelated; z-index:1; pointer-events:none; width:' + ((Bp + 2 * PAD) * S) + 'px; height:' + (Hp * S) + 'px;';
+        w2.appendChild(R.cv); sea.junk.push(R.cv);
+        const cc = document.createElement('canvas'); cc.width = M.W; cc.height = M.H; cc.className = 'st-car'; cc.setAttribute('aria-hidden', 'true');
+        cc.style.width = Math.round(M.W * M.K * S) + 'px'; cc.style.height = Math.round(M.H * M.K * S) + 'px'; w2.appendChild(cc); sea.junk.push(cc);
+        let lastTh = null;
+        const drawCar = (p) => { const th = Math.round(p.th * 32 / TAU); if (th !== lastTh) { lastTh = th; const g = cc.getContext('2d'); g.clearRect(0, 0, M.W, M.H); g.drawImage(M.sprite(p.th), 0, 0); }
+          cc.style.transform = 'translate(' + Math.round((p.X - M.OX * M.K) * S) + 'px, ' + Math.round((p.Y - M.OY * M.K) * S) + 'px)';
+          const a = p.X - street.X0, b = 2 * (p.Y - street.Y0); cc.style.zIndex = objZ((b + a) / 2, (b - a) / 2) + 2; };
+        // the car's way in, right to left: back up the lake road from the dock, onto the street, to the curb
+        const iD = Math.min(R.path.length - 1, Math.round(LK.svD * 2)), cpts = [];
+        for (let i = iD; i >= 0; i--) { const pp = R.path[i]; cpts.push({ X:WW + pp.x, Y:pp.y, h:0, th:pp.th + Math.PI }); }
+        for (let sv = R.sE; sv >= STOP; sv -= 0.5) { const pp = SO_ROAD.roadAt(sv, ROAD_HALF / 2, G), qq = isoPt(pp.u, pp.v); cpts.push({ X:qq.x, Y:qq.y, h:0, th:pp.th + Math.PI }); }
+        drawCar(cpts[0]);
+        P = makePlane(w2, WW - PAD, Bp + 2 * PAD, Hp); sea.junk.push({ remove:P.remove }); P.spin = true; P.set(xStart, yStart, q.th, hStart);
+        await lakeLanding(P, rig, LK, xy, D, Bp);
+        // out onto the dock, up it to the car
+        const a0d = LK.aD + 2, hop = xy(a0d, LK.bEnd + 3), end = xy(LK.aD, LK.bEnd - 1), base = xy(LK.aD, LK.b0 + ROAD_HALF + 3), door = xy(LK.aD, LK.b0 + ROAD_HALF / 2 + 9);
+        street.el.style.opacity = ''; placeMe(hop, 'down-0', false); haptic('tap');
+        await walk([hop, end, base, door]);
+        street.el.style.opacity = '0'; haptic('tap');
+        await wait(sea.skip ? 0 : 300);
+        // and the manager drives them the rest of the way in, the camera riding along
+        const crt = route(cpts), c0 = cpts[0].X - rig.cam, cE = cpts[cpts.length - 1].X;
+        await runRoute(crt, { a:1.0, d:1.5, v:150 }, (p, k) => { drawCar(p); rig.set(Math.max(0, p.X - lerp(c0, cE, smooth(k)))); });
+        rig.set(0, 0);
+        const out2 = curb();
+        street.el.style.opacity = ''; placeMe(out2, 'down-0', false); haptic('tap');
+        if (!sea.skip) await say('Go get ’em.', '', 1500);
+        // and on out the way it was going
+        const E = SO_ROAD.ends(G), opts = [];
+        for (let sv = STOP; sv >= E.a - 60; sv -= 0.5) { const pp = SO_ROAD.roadAt(sv, ROAD_HALF / 2, G), qq = isoPt(pp.u, pp.v); opts.push({ X:qq.x, Y:qq.y, h:0, th:pp.th + Math.PI }); }
+        await Promise.all([runRoute(route(opts), { a:1.4, v:170 }, (p) => drawCar(p)), walk(toDoor(out2), true)]);
+        cc.remove();
+      }
+    } catch (e) { appReportError('seaplane ride', e); }
+    finally {
+      skipper.remove(); if (P) P.remove(); if (car) car.remove();
+      sea.junk.forEach(e => e.remove()); sea.junk = [];
+      if (soloCourse.id !== id) swapTo(id);
+      const w = $('path-wrap'); if (w) { w.style.transform = ''; w.style.overflow = ''; }
+      scr.style.overflow = keepOverflow; sea.skip = false;
+      // and back up to the progress card, unless that would lose the rep off the bottom of the screen
+      try { const r = street.el && document.contains(street.el) ? street.el.getBoundingClientRect() : null, sr = scr.getBoundingClientRect();
+        const repAt = r ? r.top - sr.top + scr.scrollTop : 0; scr.scrollTo({ top:Math.max(0, Math.min(scr.scrollTop, repAt - scr.clientHeight * 0.55)), behavior:'smooth' }); } catch (e) {}
+      riding = false; dropoffRunning = false; street.busy = false; showPicked(null);
+      if (street.el && document.contains(street.el) && street.stops[street.at]) {
+        street.el.style.opacity = '';
+        placeMe(street.stops[street.at].stand, 'down-0', false); parkRide(street.stops[street.at]);
+        setBubble(street.at === street.activeIdx ? 'Tap to knock' : '');
+      }
+    }
+  }
+});
+
+// ============ HOME BASE: THE REP'S WAREHOUSE ============
+// A button at the bottom right of the Lab opens it: a dark industrial warehouse, a sales bro's man cave. Black
+// corrugated ceiling with a honeycomb of LED tube lights, a steel mezzanine, the SLAB logo in neon on the back
+// wall, polished concrete that catches every light. A white wedge supercar is parked under the sign (drawn smooth
+// and high-res, more real than the pixel room around it). A big TV plays the game (SLAB 89, Video Library 0, 3rd
+// quarter) over a leather couch, and there's a pool table under a lamp.
+// The rep stands front and center, facing you, beside a rack of black iron pipe hung with clothes. Tap the rack
+// and the locker (every option the profile had) opens over it; the rep changes as you tap. For now this is the
+// only place to change your look: the profile points here.
+if (SOLO_HOOD && typeof mountCreator === 'function' && typeof drawSprite === 'function') appSafe('home base', () => {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .hb-btn{ position:absolute; right:14px; z-index:40; display:none; align-items:center; gap:8px; height:44px; padding:0 16px 0 12px; border-radius:22px; cursor:pointer;
+      background:linear-gradient(#24211c, #141311); border:1px solid rgba(218,174,93,.55); color:#fff; font:800 13.5px/1 'Barlow', sans-serif; letter-spacing:.03em;
+      box-shadow:0 8px 24px rgba(0,0,0,.5), 0 0 18px rgba(255,150,50,.16); }
+    .hb-btn .hb-ico{ width:20px; height:20px; color:var(--amber, #daae5d); flex:none; }
+    #me-hb-go .hb-ico{ width:18px; height:18px; margin-right:6px; }
+    .hb-btn:active{ transform:scale(.96); }
+    #phone.hb-lab .hb-btn{ display:inline-flex; }
+    .hb{ position:absolute; inset:0; z-index:86; background:#060608; overflow:hidden; animation:hbIn .45s var(--ease-out, ease-out); }
+    .hb.leaving{ opacity:0; transition:opacity .3s ease; }
+    @keyframes hbIn{ from{ opacity:0; } }
+    .hb-scene{ position:absolute; left:0; top:0; right:0; bottom:0; transition:transform .6s var(--ease-out, ease-out); will-change:transform; }
+    .hb.dressing .hb-scene{ transform:translateY(var(--hb-lift, 0px)); }
+    .hb-scene canvas{ position:absolute; image-rendering:pixelated; pointer-events:none; }
+    .hb-scene canvas.hb-hd{ image-rendering:auto; }
+    .hb-glow{ filter:blur(5px); mix-blend-mode:screen; opacity:.9; }
+    .hb-sign{ filter:drop-shadow(0 0 1.5px #fff6e8) drop-shadow(0 0 7px #ff8a1f) drop-shadow(0 0 20px rgba(255,138,31,.55)); animation:hbFlicker 7s infinite; }
+    .hb-sign-refl{ filter:blur(5px); opacity:.3; transform:scaleY(-1); }
+    .hb-tv{ border-radius:1px; box-shadow:0 0 14px rgba(90,200,140,.25); }
+    @keyframes hbFlicker{ 0%, 90%, 100%{ opacity:1; } 91%{ opacity:.5; } 92%{ opacity:1; } 94.5%{ opacity:.72; } 95.5%{ opacity:1; } }
+    .hb-me-refl{ opacity:.2; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top, #000 0%, transparent 45%); mask-image:linear-gradient(to top, #000 0%, transparent 45%); }
+    .hb-shade{ position:absolute; inset:0; pointer-events:none;
+      background:radial-gradient(90% 38% at 50% 10%, rgba(120,96,255,.16), transparent 70%), radial-gradient(140% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
+    .hb-top{ position:absolute; left:14px; right:14px; top:calc(env(safe-area-inset-top, 0px) + 14px); z-index:8; display:flex; align-items:center; gap:11px; }
+    .hb-back{ width:42px; height:42px; flex:none; border-radius:13px; display:grid; place-items:center; cursor:pointer; color:#fff; font-size:20px;
+      background:rgba(18,18,22,.72); border:1px solid rgba(255,255,255,.12); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+    .hb-title{ color:#fff; font:800 15px/1 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; text-shadow:0 2px 10px rgba(0,0,0,.6); }
+    .hb-title small{ display:block; margin-top:4px; font:600 12px/1 'Barlow', sans-serif; letter-spacing:.02em; text-transform:none; color:rgba(255,255,255,.6); }
+    .hb-rack-hit{ position:absolute; z-index:3; border:0; padding:0; background:none; cursor:pointer; border-radius:12px; }
+    .hb-rack-hit::after{ content:''; position:absolute; inset:-3px; border-radius:14px; animation:hbPulse 1.9s ease-in-out infinite; }
+    .hb.dressing .hb-rack-hit{ pointer-events:none; }
+    .hb.dressing .hb-rack-hit::after{ animation:none; }
+    @keyframes hbPulse{ 0%, 100%{ box-shadow:0 0 0 1.5px rgba(255,190,90,0); } 50%{ box-shadow:0 0 0 1.5px rgba(255,190,90,.5), 0 0 26px rgba(255,150,50,.3); } }
+    .hb-tip{ position:absolute; z-index:4; transform:translate(-50%, 0); background:#fff; color:#111; font:800 13.5px/1.15 'Barlow', sans-serif; padding:9px 12px;
+      border-radius:13px; white-space:nowrap; box-shadow:0 8px 22px rgba(0,0,0,.45); animation:hbBob 1.7s ease-in-out infinite; transition:opacity .2s; pointer-events:none; }
+    .hb-tip::after{ content:''; position:absolute; left:var(--hb-tail, 50%); top:-6px; margin-left:-6px; border:6px solid transparent; border-top:0; border-bottom-color:#fff; }
+    .hb.dressing .hb-tip{ opacity:0; }
+    @keyframes hbBob{ 50%{ margin-top:-5px; } }
+    .hb-panel{ position:absolute; left:0; right:0; bottom:0; height:min(55%, 470px); z-index:6; display:flex; flex-direction:column;
+      padding:14px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); border-radius:22px 22px 0 0;
+      background:rgba(13,13,16,.95); border-top:1px solid rgba(218,174,93,.35); box-shadow:0 -14px 40px rgba(0,0,0,.55);
+      -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+      transform-origin:var(--hb-ox, 70%) var(--hb-oy, -40%); transform:scale(.12); opacity:0; pointer-events:none;
+      transition:transform .4s var(--ease-out, ease-out), opacity .22s ease; }
+    .hb.dressing .hb-panel{ transform:none; opacity:1; pointer-events:auto; }
+    .hb-panel-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 2px 10px; }
+    .hb-panel-head b{ display:block; color:#fff; font:800 17px/1.1 'Barlow', sans-serif; }
+    .hb-panel-head span{ display:block; margin-top:3px; color:rgba(255,255,255,.55); font:500 12.5px/1.2 'Barlow', sans-serif; }
+    .hb-done{ flex:none; height:36px; padding:0 16px; border-radius:18px; border:0; cursor:pointer; background:var(--amber, #daae5d); color:#0b0b0d; font:800 13.5px/1 'Barlow', sans-serif; }
+    .hb-creator{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+    .hb-creator::-webkit-scrollbar{ display:none; }
+    .me-hb-card{ display:flex; align-items:center; gap:12px; }
+    .me-hb-card p{ flex:1; margin:0; color:var(--text-dim); font-size:13.5px; line-height:1.35; }
+    .me-hb-card p b{ display:block; color:var(--text); font-size:15px; margin-bottom:2px; }
+  </style>`);
+
+  // ---- the button: bottom right, over the Lab ----
+  const ICON = '<svg class="hb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2 12 4l9.5 5.2V20h-3.2v-7.6H5.7V20H2.5z" fill="currentColor"/><path d="M7.3 14h9.4M7.3 16.3h9.4M7.3 18.6h9.4" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const phone = $('phone'); if (!phone) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'hb-btn'; btn.id = 'hb-btn';
+  btn.innerHTML = ICON + 'Home base';
+  phone.appendChild(btn);
+  const place = () => { const nav = phone.querySelector('.navbar'); btn.style.bottom = ((nav ? nav.offsetHeight : 76) + 14) + 'px'; };
+  const onLab = () => { const pg = $('page-courses'); phone.classList.toggle('hb-lab', !!(pg && pg.classList.contains('visible'))); place(); };
+  const pgc = $('page-courses'); if (pgc) new MutationObserver(onLab).observe(pgc, { attributes:true, attributeFilter:['class'] });
+  onLab(); window.addEventListener('resize', place);
+  btn.addEventListener('click', () => { haptic('tap'); openHomeBase(); });
+
+  // ---- the room: one pixel picture, 192 wide, in true perspective, seen from a little above head height ----
+  const hash = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663) ^ 0x5bd1e995) >>> 0;
+  const rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mixc = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
+  const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, h = (a, b) => (hash(a, b) % 1000) / 1000,
+    sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * sx, b = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * sx; return a + (b - a) * sy; };
+  const W = 192, F = 150, CEIL = 1.7, FLOOR = -3.2, BACK = 9, CAR_LEN = 4.15;
+  // the world, in meters: x right, y up from eye height (3.2 m off the floor), z away from you
+  const layout = (H) => { const VY = Math.round(H * 0.34); return { H, VY,
+    P:(X, Y, Z) => ({ x:W / 2 + F * X / Z, y:VY - F * Y / Z }),
+    me:{ X:0.02, Z:2.9 }, rack:{ X0:0.86, X1:1.84, Z:2.95, top:FLOOR + 1.98 },
+    car:{ X:-0.02, Z:7.3 }, sign:{ X:0.6, Y:FLOOR + 3.75, w:3.3 },
+    tv:{ X0:-5.6, X1:-1.75, Y:FLOOR + 3.55 }, couch:{ X0:-4.9, X1:-2.35, Z:8.4 },
+    pool:{ X0:-2.85, X1:-1.5, Z0:4.0, Z1:5.9, top:FLOOR + 0.8 }, lamp:{ X:-2.17, Z:4.95, Y:FLOOR + 1.7 },
+    mezz:{ X0:2.05, Z0:7.0, deck:FLOOR + 2.9 } }; };
+  const HEX = (() => { const R = 0.8, c = { X:0.3, Z:5.0 }, out = [c];
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; out.push({ X:c.X + Math.cos(a) * Math.sqrt(3) * R, Z:c.Z + Math.sin(a) * Math.sqrt(3) * R }); }
+    return { R, centers:out }; })();
+  const pen = (g) => ({
+    R:(x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
+    quad:(pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(Math.round(p.x), Math.round(p.y)) : g.moveTo(Math.round(p.x), Math.round(p.y))); g.closePath(); g.fill(); } });
+
+  function paintRoom(H){
+    const L = layout(H), { VY, P } = L;
+    const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+    const g = bg.getContext('2d'), id = g.createImageData(W, H), d = id.data;
+    const put = (x, y, c) => { const i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+    const yCeilBack = VY - F * CEIL / BACK, yFloorBack = VY - F * FLOOR / BACK;
+    const RIB = [rgb('#0c0d10'), rgb('#14161a'), rgb('#1b1d22'), rgb('#25282e')], WALL = [rgb('#16151d'), rgb('#1b1a24'), rgb('#121117')];
+    const FL = [rgb('#1e1f24'), rgb('#2a2b31'), rgb('#33343b')], JOINT = rgb('#15161a'), PURPLE = rgb('#3b2f7a');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (y < yCeilBack) {                                   // the ceiling: black corrugated deck, ribs running back
+        const Z = F * CEIL / (VY - y), X = (x - W / 2) * Z / F, ph = ((X / 0.22) % 1 + 1) % 1;
+        let c = ph < 0.12 ? RIB[3] : ph < 0.5 ? RIB[2] : ph < 0.62 ? RIB[0] : RIB[1];
+        if (Math.abs(((Z + 0.2) % 3) - 1.5) > 1.38) c = RIB[0];      // steel joists across
+        put(x, y, mixc(c, [6, 6, 9], Math.min(1, Math.max(0, (Z - 3) / 9)))); continue;
+      }
+      if (y < yFloorBack) {                                  // the back wall: painted block, washed in purple from the lights
+        const X = (x - W / 2) * BACK / F, Y = (VY - y) * BACK / F, row = Math.floor(Y / 0.2), off = row & 1 ? 0.2 : 0;
+        const mortar = (((Y / 0.2) % 1 + 1) % 1) < 0.14 || ((((X + off) / 0.4) % 1 + 1) % 1) < 0.07;
+        let c = mortar ? WALL[2] : hash(Math.floor((X + off) / 0.4), row) % 3 ? WALL[0] : WALL[1];
+        c = mixc(c, PURPLE, Math.max(0, Math.min(0.35, (Y + 1.2) / 6)));
+        put(x, y, c); continue;
+      }
+      // the floor: polished concrete, cloudy, with saw-cut joints
+      const Z = F * -FLOOR / (y - VY), X = (x - W / 2) * Z / F, n = noise(X * 1.3, Z * 1.3) * 0.7 + noise(X * 5, Z * 5) * 0.3;
+      let c = n < 0.38 ? FL[0] : n < 0.66 ? FL[1] : FL[2];
+      if (Math.abs(((X + 30) % 3) - 1.5) > 1.47 || Math.abs(((Z + 30) % 2.5) - 1.25) > 1.23) c = JOINT;
+      c = mixc(c, [12, 12, 16], Math.min(0.7, Math.max(0, (Z - 4) / 9)));
+      put(x, y, c);
+    }
+    g.putImageData(id, 0, 0);
+    const { R, quad } = pen(g);
+    R(0, yFloorBack - 2, W, 2, '#0d0d11');                    // the base along the back wall
+
+    // the mezzanine, back right: a steel deck on posts, cable railing, the dark space under it with a roll-up door
+    const M = L.mezz, dk = M.deck;
+    { const a = P(M.X0, dk, M.Z0), f2 = P(M.X0, dk - 0.32, M.Z0), fl0 = P(M.X0, FLOOR, M.Z0);
+      g.fillStyle = '#0b0b0e'; g.fillRect(Math.round(a.x), Math.round(f2.y), W, Math.round(fl0.y - f2.y));
+      const dl = P(2.6, FLOOR, BACK), dr = P(4.8, FLOOR, BACK), dt = P(2.6, FLOOR + 2.3, BACK);
+      R(dl.x, dt.y, dr.x - dl.x, dl.y - dt.y, '#1c1d22'); for (let y = Math.round(dt.y) + 1; y < dl.y; y += 2) R(dl.x, y, dr.x - dl.x, 1, '#24262c');
+      R(a.x, a.y, W, Math.max(2, f2.y - a.y), '#050506'); R(a.x, a.y, W, 1, '#2a2c33');
+      [M.X0 + 0.05, 3.6].forEach(X => { const t = P(X, dk - 0.32, M.Z0), f = P(X, FLOOR, M.Z0); R(t.x - 1, t.y, 3, f.y - t.y, '#060607'); R(t.x - 1, t.y, 1, f.y - t.y, '#22242a'); });
+      const rt = P(M.X0, dk + 1.05, M.Z0);
+      for (let X = M.X0 + 0.02; X < 7; X += 1.15) { const t = P(X, dk + 1.05, M.Z0), bt = P(X, dk, M.Z0); R(t.x, t.y, 1, bt.y - t.y, '#0a0a0c'); }
+      R(rt.x, rt.y, W, 1, '#0a0a0c'); for (let k = 1; k <= 5; k++) { const c = P(M.X0, dk + 1.05 * k / 6, M.Z0); R(rt.x, c.y, W, 1, k % 2 ? '#7d828c' : '#5d626b'); }
+    }
+
+    // the sign's mount: two thin wires up to the ceiling
+    { const S = L.sign, hw = S.w / 2, top = S.Y + S.w * 284 / 500 / 2;
+      [-hw * 0.8, hw * 0.8].forEach(dx => { const a = P(S.X + dx, top, BACK - 0.05), b = P(S.X + dx, CEIL, BACK - 0.05); R(a.x, b.y, 1, a.y - b.y, '#3a3b44'); }); }
+
+    { const Lm = L.lamp; [Lm.Z - 0.5, Lm.Z + 0.5].forEach(Z => { const a = P(Lm.X, CEIL, Z), b = P(Lm.X, Lm.Y + 0.14, Z); R(a.x, a.y, 1, b.y - a.y, '#2b2c33'); }); }   // the pool lamp's wires
+    // the TV: a big black panel on the back wall, a soundbar under it (the picture is its own canvas)
+    const T = L.tv, th = (T.X1 - T.X0) * 9 / 16, tz = BACK - 0.06;
+    const ta = P(T.X0, T.Y + th / 2, tz), tb = P(T.X1, T.Y - th / 2, tz);
+    R(ta.x - 1, ta.y - 1, tb.x - ta.x + 3, tb.y - ta.y + 3, '#050506');
+    R(ta.x, ta.y, tb.x - ta.x, tb.y - ta.y, '#0c0c0f'); R(ta.x, ta.y, tb.x - ta.x, 1, '#2c2d34');
+    const tvRect = { x:Math.round(ta.x) + 1, y:Math.round(ta.y) + 1, w:Math.round(tb.x - ta.x) - 2, h:Math.round(tb.y - ta.y) - 2 };
+    { const a = P(T.X0 + 0.7, T.Y - th / 2 - 0.2, tz), b = P(T.X1 - 0.7, T.Y - th / 2 - 0.36, tz); R(a.x, a.y, b.x - a.x, b.y - a.y, '#141418'); R(a.x, a.y, b.x - a.x, 1, '#2a2b31'); }
+
+    // the couch, under the TV, its back to you: cognac leather, three cushions, rolled arms
+    { const C = L.couch, cz = C.Z, cp = F / cz, x0 = P(C.X0, FLOOR, cz).x, x1 = P(C.X1, FLOOR, cz).x, fl = P(C.X0, FLOOR, cz).y;
+      const yAt = (h) => P(0, FLOOR + h, cz).y, bt = yAt(0.9), at = yAt(0.64), aw = Math.max(3, 0.24 * cp);
+      R(x0 + 1, bt, x1 - x0 - 2, 1, '#9a7a68'); R(x0, bt + 1, x1 - x0, fl - bt - 1, '#5a3322'); R(x0, bt + 1, x1 - x0, 1, '#7b4b31');
+      R(x0, bt + 2, x1 - x0, 1, '#6a3e28');
+      for (let i = 1; i < 3; i++) { const x = x0 + aw + (x1 - x0 - 2 * aw) * i / 3; R(x, bt + 2, 1, fl - bt - 5, '#391c10'); }
+      [x0 - 1, x1 - aw + 1].forEach(x => { R(x, at, aw, fl - at, '#663a26'); R(x, at, aw, 1, '#8c5a3c'); R(x, at + 1, 1, fl - at - 1, '#7a4a31'); });
+      R(x0 - 1, fl - 2, x1 - x0 + 2, 2, '#24130b'); R(x0 - 1, fl, x1 - x0 + 2, 1, '#0a0a0c'); }
+
+    // the honeycomb of tube lights on the ceiling, and their reflection in the floor
+    const glow = document.createElement('canvas'); glow.width = W; glow.height = H; const gg = glow.getContext('2d');
+    const edges = []; HEX.centers.forEach(c => { for (let k = 0; k < 6; k++) { const a0 = k * Math.PI / 3, a1 = (k + 1) * Math.PI / 3;
+      edges.push([{ X:c.X + Math.cos(a0) * HEX.R, Z:c.Z + Math.sin(a0) * HEX.R }, { X:c.X + Math.cos(a1) * HEX.R, Z:c.Z + Math.sin(a1) * HEX.R }]); } });
+    const tube = (Yp, ctx, col, wf) => edges.forEach(([a, b]) => { for (let i = 0; i < 24; i++) { const t0 = i / 24, t1 = (i + 1) / 24;
+      const A = P(a.X + (b.X - a.X) * t0, Yp, a.Z + (b.Z - a.Z) * t0), B = P(a.X + (b.X - a.X) * t1, Yp, a.Z + (b.Z - a.Z) * t1), Zm = a.Z + (b.Z - a.Z) * (t0 + t1) / 2;
+      const n = Math.ceil(Math.hypot(B.x - A.x, B.y - A.y)) + 1, wd = wf(Zm); ctx.fillStyle = col;
+      for (let j = 0; j <= n; j++) { const t = j / n; ctx.fillRect(Math.round(A.x + (B.x - A.x) * t - (wd - 1) / 2), Math.round(A.y + (B.y - A.y) * t - (wd - 1) / 2), wd, wd); } } });
+    const mirror = FLOOR - (CEIL - FLOOR) - 0.02;
+    g.globalAlpha = 0.06; tube(mirror, g, '#c9d2ff', () => 1); g.globalAlpha = 1;
+    tube(CEIL - 0.02, g, '#f7f9ff', (Z) => Math.max(1, Math.round(F * 0.055 / Z)));
+    tube(CEIL - 0.02, gg, '#bcc8ff', (Z) => Math.max(2, Math.round(F * 0.16 / Z)));
+    gg.globalAlpha = 0.12; tube(mirror, gg, '#8f9cff', () => 2); gg.globalAlpha = 1;
+    { const c = P(HEX.centers[0].X, FLOOR, HEX.centers[0].Z), rg = g.createRadialGradient(c.x, c.y, 2, c.x, c.y, 70); rg.addColorStop(0, 'rgba(190,200,255,.16)'); rg.addColorStop(1, 'rgba(190,200,255,0)');
+      g.save(); g.translate(c.x, c.y); g.scale(1, 0.32); g.translate(-c.x, -c.y); g.fillStyle = rg; g.fillRect(c.x - 80, c.y - 80, 160, 160); g.restore(); }
+    // the TV throws green light on the wall; the pool lamp throws a warm cone on the table
+    gg.fillStyle = 'rgba(110,210,160,.5)'; gg.fillRect(tvRect.x - 3, tvRect.y - 3, tvRect.w + 6, tvRect.h + 6);
+    { const Q = L.pool, Lm = L.lamp; const pg = pen(gg);
+      pg.quad([P(Lm.X - 0.2, Lm.Y, Lm.Z - 0.65), P(Lm.X + 0.2, Lm.Y, Lm.Z - 0.65), P(Q.X1, Q.top, Q.Z0), P(Q.X0, Q.top, Q.Z0)], 'rgba(255,196,120,.16)');
+      pg.quad([P(Q.X0, Q.top, Q.Z0), P(Q.X1, Q.top, Q.Z0), P(Q.X1, Q.top, Q.Z1), P(Q.X0, Q.top, Q.Z1)], 'rgba(255,214,150,.3)'); }
+
+    // a rug under the rep: dark, with a gold border
+    { const at = (pts) => pts.map(([X, Z]) => P(X, FLOOR, Z));
+      quad(at([[-0.85, 2.4], [0.85, 2.4], [0.85, 3.6], [-0.85, 3.6]]), '#7d6431');
+      quad(at([[-0.76, 2.47], [0.76, 2.47], [0.76, 3.53], [-0.76, 3.53]]), '#151417');
+      const ins2 = at([[-0.66, 2.56], [0.66, 2.56], [0.66, 3.44], [-0.66, 3.44]]); g.strokeStyle = 'rgba(125,100,49,.6)'; g.lineWidth = 1; g.beginPath(); ins2.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke(); }
+
+    // ---- the front layer: things that stand in front of the car and the TV ----
+    const fg = document.createElement('canvas'); fg.width = W; fg.height = H;
+    const f = fg.getContext('2d'), fp = pen(f);
+
+    // the pool table: dark wood, green felt, a few balls and a cue lying across it
+    { const Q = L.pool, top = Q.top, ap = 0.22, v = P;
+      fp.quad([v(Q.X0 - 0.12, FLOOR, Q.Z0 - 0.08), v(Q.X1 + 0.12, FLOOR, Q.Z0 - 0.08), v(Q.X1 + 0.12, FLOOR, Q.Z1 + 0.08), v(Q.X0 - 0.12, FLOOR, Q.Z1 + 0.08)], 'rgba(0,0,0,.42)');
+      [[Q.X0 + 0.1, Q.Z1 - 0.1], [Q.X1 - 0.1, Q.Z1 - 0.1], [Q.X0 + 0.1, Q.Z0 + 0.1], [Q.X1 - 0.1, Q.Z0 + 0.1]].forEach(([X, Z]) => {
+        const a = v(X, top - ap, Z), b = v(X, FLOOR, Z), lw = Math.max(2, F / Z * 0.13); fp.R(a.x - lw / 2, a.y, lw, b.y - a.y, '#2a160b'); fp.R(a.x - lw / 2, a.y, 1, b.y - a.y, '#4a2a17'); });
+      fp.quad([v(Q.X1, top, Q.Z0), v(Q.X1, top, Q.Z1), v(Q.X1, top - ap, Q.Z1), v(Q.X1, top - ap, Q.Z0)], '#341b0e');
+      fp.quad([v(Q.X0, top, Q.Z0), v(Q.X1, top, Q.Z0), v(Q.X1, top - ap, Q.Z0), v(Q.X0, top - ap, Q.Z0)], '#4a2814');
+      fp.quad([v(Q.X0, top, Q.Z0), v(Q.X1, top, Q.Z0), v(Q.X1, top, Q.Z1), v(Q.X0, top, Q.Z1)], '#6a3a1f');
+      const i0 = 0.13; fp.quad([v(Q.X0 + i0, top, Q.Z0 + i0), v(Q.X1 - i0, top, Q.Z0 + i0), v(Q.X1 - i0, top, Q.Z1 - i0), v(Q.X0 + i0, top, Q.Z1 - i0)], '#1f6d47');
+      const i1 = 0.2; fp.quad([v(Q.X0 + i1, top, Q.Z0 + i1 + 0.3), v(Q.X1 - i1, top, Q.Z0 + i1 + 0.3), v(Q.X1 - i1, top, Q.Z1 - i1 - 0.3), v(Q.X0 + i1, top, Q.Z1 - i1 - 0.3)], '#2a8456');
+      const zm = (Q.Z0 + Q.Z1) / 2;
+      [[Q.X0 + i0, Q.Z0 + i0], [Q.X1 - i0, Q.Z0 + i0], [Q.X0 + i0, zm], [Q.X1 - i0, zm], [Q.X0 + i0, Q.Z1 - i0], [Q.X1 - i0, Q.Z1 - i0]].forEach(([X, Z]) => { const p = v(X, top, Z); fp.R(p.x - 1, p.y - 1, 2, 2, '#060606'); });
+      [[-2.0, 5.35, '#f3f0e6'], [-2.32, 4.6, '#f2c21b'], [-1.85, 4.82, '#c9282d'], [-2.45, 5.3, '#1f4fb0'], [-2.18, 5.5, '#0b0b0b'], [-1.75, 4.35, '#e0662a']].forEach(([X, Z, c]) => {
+        const p = v(X, top + 0.03, Z); fp.R(p.x, p.y - 1, 2, 2, c); fp.R(p.x, p.y - 1, 1, 1, 'rgba(255,255,255,.7)'); });
+      { const a = v(Q.X0 + 0.35, top + 0.04, Q.Z0 + 0.3), b = v(Q.X1 - 0.3, top + 0.04, Q.Z1 - 0.45), n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
+        for (let i = 0; i <= n; i++) fp.R(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, 1, 1, i < n * 0.35 ? '#3a2416' : i > n - 2 ? '#2a5ea8' : '#d9b98a'); }
+    }
+    // the billiard lamp over it, hung on two wires
+    { const Lm = L.lamp, z0 = Lm.Z - 0.65, z1 = Lm.Z + 0.65, lw = 0.2, hy = Lm.Y + 0.14;
+      fp.quad([P(Lm.X - lw, hy, z0), P(Lm.X + lw, hy, z0), P(Lm.X + lw, hy, z1), P(Lm.X - lw, hy, z1)], '#1d3a2b');
+      fp.quad([P(Lm.X - lw, hy, z0), P(Lm.X + lw, hy, z0), P(Lm.X + lw, Lm.Y, z0), P(Lm.X - lw, Lm.Y, z0)], '#132a1f');
+      fp.quad([P(Lm.X + lw, hy, z0), P(Lm.X + lw, hy, z1), P(Lm.X + lw, Lm.Y, z1), P(Lm.X + lw, Lm.Y, z0)], '#0f2219');
+      const a = P(Lm.X - lw, Lm.Y, z0), b = P(Lm.X + lw, Lm.Y, z0); fp.R(a.x, a.y, b.x - a.x, 1, '#ffd9a0'); }
+
+    // the rack: black iron pipe, floor flanges, a row of clothes on hangers, shoe boxes underneath
+    const K = L.rack, pz = K.Z, ppm = F / pz;
+    { const R = fp.R, fl = (X) => P(X, FLOOR, pz), tp = (X) => P(X, K.top, pz), pw = Math.max(2, Math.round(ppm * 0.045));
+      [[K.X0 + 0.12, '#e0662a', '#b24c1c', 0], [K.X0 + 0.5, '#1d1d22', '#111114', 0], [K.X0 + 0.2, '#e0662a', '#b24c1c', 0.17]].forEach(([X, c, cd, up], i) => {
+        const b = P(X, FLOOR + up, pz - 0.05), w = ppm * 0.34, h = ppm * 0.17; R(b.x, b.y - h, w, h, c); R(b.x, b.y - h, w, 1, 'rgba(255,255,255,.14)'); R(b.x + w - 2, b.y - h, 2, h, cd); R(b.x + 3, b.y - h * 0.6, w * 0.4, 2, i === 1 ? '#daae5d' : '#fff3e0'); });
+      const GAR = [
+        { kind:'hoodie', c:'#3a3c44' }, { kind:'tee', c:'#f1efe9', logo:'#e0662a' }, { kind:'jacket', c:'#3f5b7e' },
+        { kind:'hoodie', c:'#e0662a', logo:'#fff3e0' }, { kind:'tee', c:'#16161a', logo:'#daae5d' }, { kind:'polo', c:'#2f4b3a' } ];
+      const x0 = tp(K.X0).x + 5, x1 = tp(K.X1).x - 5, ty = tp(K.X0).y;
+      GAR.forEach((gm, i) => {
+        const cx = Math.round(x0 + (x1 - x0) * (i + 0.5) / GAR.length), c = rgb(gm.c), hi = `rgb(${mixc(c, [255, 255, 255], 0.18)})`, lo = `rgb(${mixc(c, [0, 0, 0], 0.35)})`, base = gm.c;
+        const sh = Math.round(ppm * 0.21), len = Math.round(ppm * (gm.kind === 'jacket' ? 0.62 : gm.kind === 'polo' ? 0.56 : 0.6)), top = ty + 4;
+        R(cx, ty, 1, 3, '#9aa0a8'); R(cx - sh + 2, top, sh * 2 - 3, 1, '#9aa0a8');
+        for (let r = 0; r <= len; r++) {
+          const sl = r < 3 ? sh - 3 + r : r < len * 0.42 ? sh + 3 : sh - 1, y = top + 1 + r;
+          R(cx - sl, y, sl * 2 + 1, 1, base); R(cx - sl, y, 1, 1, '#0b0b0d'); R(cx + sl, y, 1, 1, '#0b0b0d'); R(cx - sl + 1, y, 1, 1, hi); R(cx + sl - 1, y, 1, 1, lo);
+          if (r >= 3 && r < len * 0.42) { R(cx - sh + 1, y, 1, 1, lo); R(cx + sh - 1, y, 1, 1, lo); }
+        }
+        R(cx - (sh - 1), top + len + 1, (sh - 1) * 2 + 1, 1, '#0b0b0d');
+        if (gm.kind === 'hoodie') { R(cx - 3, top + 1, 7, 3, lo); R(cx - 1, top + 4, 1, 5, '#d8d4c8'); R(cx + 1, top + 4, 1, 5, '#d8d4c8'); R(cx - 4, top + len - 6, 9, 3, lo); }
+        if (gm.kind === 'jacket') { R(cx, top + 2, 1, len - 1, '#c9c6bd'); R(cx - 3, top + 1, 2, 4, hi); R(cx + 2, top + 1, 2, 4, lo); }
+        if (gm.kind === 'polo') { R(cx - 2, top + 1, 5, 2, '#f1efe9'); R(cx, top + 3, 1, 4, lo); }
+        if (gm.logo) R(cx - 2, top + Math.round(len * 0.3), 5, 3, gm.logo);
+      });
+      [K.X0, K.X1].forEach(X => { const a = tp(X), b = fl(X); R(a.x - pw / 2, a.y, pw, b.y - a.y, '#111115'); R(a.x - pw / 2, a.y, 1, b.y - a.y, '#4a4d55');
+        R(b.x - pw, b.y - 2, pw * 2, 2, '#0d0d10'); R(b.x - pw, b.y - 2, pw * 2, 1, '#3a3d44'); R(a.x - pw / 2 - 1, a.y - 1, pw + 2, pw + 2, '#18181c'); });
+      const a = tp(K.X0), b = tp(K.X1); R(a.x, a.y, b.x - a.x, pw, '#111115'); R(a.x, a.y, b.x - a.x, 1, '#5a5e67');
+      const mid = P((K.X0 + K.X1) / 2, FLOOR + 0.18, pz); R(a.x, mid.y, b.x - a.x, 1, '#1a1a1f');
+    }
+    const rackBox = (() => { const a = P(K.X0, K.top, K.Z), b = P(K.X1, FLOOR, K.Z); return { x:a.x - 4, y:a.y - 4, w:b.x - a.x + 8, h:b.y - a.y + 6 }; })();
+    return { bg, glow, fg, L, rackBox, tvRect };
+  }
+
+  // ---- the car: a white wedge supercar in side view, sitting flat on the floor, drawn smooth and high-res ----
+  // Lengths in meters; x runs from the tail (0) to the nose (4.15), y up from the floor. Its own polished-floor reflection.
+  const CAR_PAD = { l:0.35, r:0.3, up:1.42, down:0.7 };
+  const paintCar = (s) => {
+    const dpr = Math.min(3, window.devicePixelRatio || 2), u = s * dpr;
+    const c = document.createElement('canvas'); c.width = Math.round((CAR_LEN + CAR_PAD.l + CAR_PAD.r) * u); c.height = Math.round((CAR_PAD.up + CAR_PAD.down) * u);
+    const body = document.createElement('canvas'); body.width = c.width; body.height = Math.round(CAR_PAD.up * u);
+    const g = body.getContext('2d'), gx = (x) => (x + CAR_PAD.l) * u, gy = (y) => (CAR_PAD.up - y) * u;
+    const poly = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(gx(x), gy(y)) : g.moveTo(gx(x), gy(y))); g.closePath(); };
+    const outline = () => { g.beginPath();
+      g.moveTo(gx(0.1), gy(0.22)); g.lineTo(gx(0.03), gy(0.4)); g.lineTo(gx(0), gy(0.78));
+      g.quadraticCurveTo(gx(0), gy(0.93), gx(0.12), gy(0.94)); g.lineTo(gx(0.6), gy(0.97)); g.lineTo(gx(1.45), gy(1.03));
+      g.quadraticCurveTo(gx(1.6), gy(1.075), gx(1.82), gy(1.08)); g.lineTo(gx(2.1), gy(1.074));
+      g.lineTo(gx(2.97), gy(0.83)); g.lineTo(gx(3.98), gy(0.62));
+      g.quadraticCurveTo(gx(4.13), gy(0.59), gx(4.15), gy(0.5)); g.lineTo(gx(4.13), gy(0.33));
+      g.quadraticCurveTo(gx(4.1), gy(0.21), gx(3.94), gy(0.2)); g.lineTo(gx(0.22), gy(0.2)); g.closePath(); };
+    const WHEELS = [[0.86, 0.355, 0.355], [3.3, 0.33, 0.33]];
+    // the paint: bright on top, the dark floor and the purple light reflected low on the sides
+    outline(); const pg = g.createLinearGradient(0, gy(1.08), 0, gy(0.2));
+    [[0, '#ffffff'], [0.16, '#f6f7fa'], [0.34, '#ebebef'], [0.5, '#d3d4dc'], [0.64, '#b0b1bd'], [0.82, '#8a8b98'], [1, '#5c5d68']].forEach(([o, col]) => pg.addColorStop(o, col));
+    g.fillStyle = pg; g.fill();
+    g.save(); outline(); g.clip();
+    { const sh = g.createLinearGradient(0, gy(0.82), 0, gy(0.69)); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.85)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sh; g.fillRect(gx(0.15), gy(0.82), gx(3.95) - gx(0.15), gy(0.69) - gy(0.82)); }
+    { const lo = g.createLinearGradient(0, gy(0.56), 0, gy(0.2)); lo.addColorStop(0, 'rgba(60,48,140,0)'); lo.addColorStop(1, 'rgba(60,48,140,.22)'); g.fillStyle = lo; g.fillRect(0, gy(0.56), body.width, gy(0.2) - gy(0.56)); }
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, 0.012 * u); g.beginPath(); g.moveTo(gx(3.95), gy(0.53)); g.lineTo(gx(0.08), gy(0.6)); g.stroke();   // the side crease
+    g.fillStyle = '#25262c'; g.fillRect(gx(1.2), gy(0.29), gx(2.9) - gx(1.2), gy(0.2) - gy(0.29));                                                  // the sill
+    WHEELS.forEach(([x, y, r]) => { g.fillStyle = '#08080a'; g.beginPath(); g.arc(gx(x), gy(y), (r + 0.085) * u, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(1, 0.01 * u); g.beginPath(); g.arc(gx(x), gy(y), (r + 0.095) * u, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); });
+    g.strokeStyle = 'rgba(30,32,40,.6)'; g.lineWidth = Math.max(1, 0.01 * u);
+    [[[2.86, 0.83], [2.8, 0.3]], [[1.76, 0.86], [1.7, 0.3]]].forEach(([a, b]) => { g.beginPath(); g.moveTo(gx(a[0]), gy(a[1])); g.lineTo(gx(b[0]), gy(b[1])); g.stroke(); });   // door shut lines
+    { poly([[1.7, 0.81], [1.22, 0.87], [1.19, 0.6], [1.45, 0.6]]); const ig = g.createLinearGradient(gx(1.2), 0, gx(1.7), 0); ig.addColorStop(0, '#0a0a0d'); ig.addColorStop(1, '#2c2d35'); g.fillStyle = ig; g.fill();   // the side intake
+      g.strokeStyle = 'rgba(0,0,0,.6)'; for (let i = 1; i < 4; i++) { const y = 0.6 + i * 0.065; g.beginPath(); g.moveTo(gx(1.2), gy(y)); g.lineTo(gx(1.45 + i * 0.06), gy(y)); g.stroke(); } }
+    g.restore();
+    // glass: dark tint with one streak of light
+    const glass = (pts) => { poly(pts); const gl = g.createLinearGradient(0, gy(1.06), 0, gy(0.85)); gl.addColorStop(0, '#323848'); gl.addColorStop(1, '#0b0d12'); g.fillStyle = gl; g.fill();
+      g.save(); poly(pts); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(gx(2.5), gy(1.1)); g.lineTo(gx(2.7), gy(1.1)); g.lineTo(gx(2.25), gy(0.8)); g.lineTo(gx(2.05), gy(0.8)); g.closePath(); g.fill(); g.restore();
+      poly(pts); g.strokeStyle = '#111216'; g.lineWidth = Math.max(1, 0.014 * u); g.stroke(); };
+    glass([[2.84, 0.85], [2.12, 1.048], [1.8, 1.044], [1.82, 0.868]]); glass([[1.7, 1.04], [1.47, 1.012], [1.56, 0.885], [1.7, 0.878]]);
+    g.strokeStyle = '#17181d'; g.lineWidth = Math.max(1, 0.022 * u); g.beginPath(); g.moveTo(gx(2.97), gy(0.83)); g.lineTo(gx(2.1), gy(1.074)); g.stroke();   // the A-pillar
+    poly([[2.83, 0.86], [2.72, 0.935], [2.6, 0.935], [2.66, 0.86]]); g.fillStyle = '#15161b'; g.fill();                                                 // mirror
+    // the wing on its pylon
+    poly([[0.16, 0.94], [0.64, 0.97], [0.47, 1.17], [0.29, 1.17]]); { const wg = g.createLinearGradient(0, gy(1.17), 0, gy(0.94)); wg.addColorStop(0, '#f2f2f5'); wg.addColorStop(1, '#b8b9c3'); g.fillStyle = wg; g.fill(); }
+    poly([[-0.22, 1.245], [0.95, 1.215], [0.98, 1.175], [-0.2, 1.185]]); { const wg = g.createLinearGradient(0, gy(1.25), 0, gy(1.17)); wg.addColorStop(0, '#ffffff'); wg.addColorStop(1, '#a9aab5'); g.fillStyle = wg; g.fill(); }
+    // the chin, the tail, the lamps
+    poly([[3.7, 0.23], [4.12, 0.27], [4.1, 0.2], [3.72, 0.19]]); g.fillStyle = '#16171c'; g.fill();
+    poly([[0.03, 0.42], [0.25, 0.42], [0.22, 0.24], [0.1, 0.22]]); g.fillStyle = '#16171c'; g.fill();
+    g.save(); g.shadowColor = '#ffb347'; g.shadowBlur = 0.1 * u; poly([[3.9, 0.565], [4.08, 0.535], [4.09, 0.475], [3.9, 0.5]]); g.fillStyle = '#ffae3c'; g.fill();
+    g.shadowColor = '#ffe066'; g.shadowBlur = 0.16 * u; g.fillStyle = '#ffe36e'; g.beginPath(); g.ellipse(gx(4.11), gy(0.335), 0.03 * u, 0.04 * u, 0, 0, Math.PI * 2); g.fill();
+    g.shadowColor = '#ff3b2f'; g.shadowBlur = 0.12 * u; poly([[0.0, 0.74], [0.07, 0.745], [0.07, 0.63], [0.01, 0.625]]); g.fillStyle = '#e33a2e'; g.fill(); g.restore();
+    // the wheels: black tires, white five-hole rims
+    WHEELS.forEach(([x, y, r]) => { const cx = gx(x), cy = gy(y), R = r * u, rr = R * 0.64;
+      g.fillStyle = '#0d0d10'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+      const sw = g.createRadialGradient(cx, cy, rr, cx, cy, R); sw.addColorStop(0, '#1d1e23'); sw.addColorStop(1, '#09090b'); g.fillStyle = sw; g.beginPath(); g.arc(cx, cy, R * 0.97, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = Math.max(1, 0.012 * u); g.beginPath(); g.arc(cx, cy, R * 0.9, Math.PI * 1.1, Math.PI * 1.6); g.stroke();
+      const rg = g.createRadialGradient(cx - rr * 0.3, cy - rr * 0.35, rr * 0.1, cx, cy, rr); rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.7, '#e9e9ec'); rg.addColorStop(1, '#b4b5bd');
+      g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#8f9099'; g.lineWidth = Math.max(1, 0.012 * u); g.stroke();
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5 + x, hx = cx + Math.cos(a) * rr * 0.56, hy = cy + Math.sin(a) * rr * 0.56;
+        g.fillStyle = '#25262d'; g.beginPath(); g.arc(hx, hy, rr * 0.21, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#4b4c55'; g.beginPath(); g.arc(hx + rr * 0.04, hy + rr * 0.04, rr * 0.11, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#d9d9de'; g.beginPath(); g.arc(cx, cy, rr * 0.2, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2b2c33'; g.beginPath(); g.arc(cx, cy, rr * 0.07, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(10,10,40,.2)'; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI); g.fill(); });
+    // the hex lights catching the top edge
+    g.strokeStyle = 'rgba(226,230,255,.95)'; g.lineWidth = Math.max(1, 0.014 * u); g.lineJoin = 'round'; g.beginPath();
+    [[0, 0.8], [0.02, 0.9], [0.12, 0.94], [0.6, 0.97], [1.45, 1.03], [1.82, 1.08], [2.1, 1.074], [2.97, 0.83], [3.98, 0.62], [4.12, 0.58]].forEach(([x, y], i) => i ? g.lineTo(gx(x), gy(y)) : g.moveTo(gx(x), gy(y)));
+    g.stroke(); g.beginPath(); g.moveTo(gx(-0.22), gy(1.245)); g.lineTo(gx(0.95), gy(1.215)); g.stroke();
+    // onto the floor: a soft contact shadow, the reflection, then the car
+    const m = c.getContext('2d'), gl = gy(0);
+    const shadow = (cx, rx, ry, a) => { const sg = m.createRadialGradient(gx(cx), gl, 0, gx(cx), gl, rx * u); sg.addColorStop(0, `rgba(0,0,0,${a})`); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      m.save(); m.translate(gx(cx), gl); m.scale(1, ry / rx); m.translate(-gx(cx), -gl); m.fillStyle = sg; m.fillRect(gx(cx - rx), gl - rx * u, rx * 2 * u, rx * 2 * u); m.restore(); };
+    const refl = document.createElement('canvas'); refl.width = c.width; refl.height = c.height - body.height; const rx = refl.getContext('2d');
+    rx.translate(0, body.height); rx.scale(1, -1); rx.drawImage(body, 0, 0); rx.setTransform(1, 0, 0, 1, 0, 0);
+    rx.globalCompositeOperation = 'destination-in'; const fade = rx.createLinearGradient(0, 0, 0, refl.height); fade.addColorStop(0, 'rgba(0,0,0,.4)'); fade.addColorStop(0.7, 'rgba(0,0,0,0)'); rx.fillStyle = fade; rx.fillRect(0, 0, refl.width, refl.height);
+    m.drawImage(refl, 0, body.height);
+    shadow(CAR_LEN / 2, CAR_LEN * 0.58, 0.16, 0.8); WHEELS.forEach(([x]) => shadow(x, 0.42, 0.07, 0.9));
+    m.drawImage(body, 0, 0);
+    return c;
+  };
+
+  // ---- the TV: SLAB 89, Video Library 0, 3rd quarter, the same run play over and over ----
+  const makeTV = (c, wCss, hCss) => {
+    const dpr = Math.min(3, window.devicePixelRatio || 2); c.width = Math.round(wCss * dpr); c.height = Math.round(hCss * dpr);
+    const g = c.getContext('2d'), w = c.width, h = c.height;
+    const FAR = 0.17, NEAR = 1.1, ppy = w / 22, LOOP = 6.4, TACKLE = 4.45;
+    const sy = (fy) => h * (FAR + (NEAR - FAR) * fy), sc = (fy) => 0.6 + 0.4 * fy;
+    const cl = (t) => t < 0 ? 0 : t > 1 ? 1 : t, ez = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
+    const lp = (a, b, t) => ({ x:a.x + (b.x - a.x) * t, y:a.y + (b.y - a.y) * t });
+    const path = (K, t) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const [t0, a] = K[i - 1], [t1, b] = K[i], q = (t - t0) / (t1 - t0); return lp(a, b, q * 0.7 + ez(q) * 0.3); } return K[K.length - 1][1]; };
+    const RB = [[0, { x:54.6, y:0.53 }], [1.0, { x:54.6, y:0.53 }], [1.45, { x:56.8, y:0.51 }], [1.95, { x:60.3, y:0.45 }], [2.6, { x:67, y:0.37 }], [3.3, { x:75, y:0.43 }], [4.0, { x:83, y:0.34 }], [TACKLE, { x:87.5, y:0.31 }]];
+    const QB = [[0, { x:57.7, y:0.5 }], [1.0, { x:57.7, y:0.5 }], [1.35, { x:56.6, y:0.5 }], [2.6, { x:56.3, y:0.47 }], [4.6, { x:58.2, y:0.45 }]];
+    const rb = (t) => path(RB, Math.min(t, TACKLE)), END = RB[RB.length - 1][1];
+    const SL = { j:'#e8672a', p:'#17171b', hm:'#121215' }, VL = { j:'#3d7cc9', p:'#eceef2', hm:'#f4f5f7' };
+    const OL = [0.36, 0.43, 0.5, 0.57, 0.64].map(y => ({ x:59.3, y })), DL = [0.39, 0.47, 0.55, 0.63].map(y => ({ x:60.8, y }));
+    const LB = [{ x:64.5, y:0.32 }, { x:64, y:0.5 }, { x:64.5, y:0.69 }], WR = [{ x:59.3, y:0.1 }, { x:59.3, y:0.92 }], CB = [{ x:61.8, y:0.1 }, { x:61.8, y:0.92 }];
+    const TE = { x:59.1, y:0.71 }, SAF = [{ x:72, y:0.36 }, { x:73, y:0.66 }];
+    const crowd = Array.from({ length:260 }, (_, i) => ({ x:(hash(i, 7) % 1000) / 1000, y:(hash(i, 11) % 1000) / 1000, c:['#c9c3b5', '#e8672a', '#3d7cc9', '#2a2c36', '#8d8f99', '#e8672a'][hash(i, 3) % 6] }));
+    const fs = Math.round(h * 0.105);
+    return (t) => {
+      const tt = Math.min(t, TACKLE + 0.7), cam = Math.min(89, Math.max(62, rb(tt).x + 1.5)), sx = (X, fy) => w / 2 + (X - cam) * ppy * sc(fy);
+      // the stands, the field, the stripes, the lines
+      g.fillStyle = '#151821'; g.fillRect(0, 0, w, h);
+      crowd.forEach(p => { const x = (((p.x * w * 2 - cam * ppy * 0.6) % (w * 2)) + w * 2) % (w * 2) - w * 0.5, y = p.y * sy(0) * 0.92; g.fillStyle = p.c; g.fillRect(x, y, Math.max(1, dpr), Math.max(1, dpr)); });
+      g.fillStyle = '#20242c'; g.fillRect(0, sy(0) - h * 0.03, w, h * 0.03);
+      const quad = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+      for (let X = Math.floor((cam - 30) / 5) * 5; X < cam + 30; X += 5)
+        quad([[sx(X, 0), sy(0)], [sx(X + 5, 0), sy(0)], [sx(X + 5, 1), sy(1)], [sx(X, 1), sy(1)]], X >= 110 ? '#1f5a2a' : X >= 100 ? '#c4561f' : (X / 5) % 2 ? '#2f7f3d' : '#2a7436');
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, sy(0) - dpr * 0.5, w, Math.max(1, dpr));
+      for (let X = Math.ceil((cam - 30) / 5) * 5; X <= Math.min(110, cam + 30); X += 5) {
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = (X === 100 ? 2.4 : 0.9) * dpr; g.beginPath(); g.moveTo(sx(X, 0), sy(0)); g.lineTo(sx(X, 1), sy(1)); g.stroke();
+        if (X % 10 === 0 && X > 0 && X < 100) { g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `700 ${Math.round(h * 0.09)}px Barlow, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(X <= 50 ? X : 100 - X), sx(X, 0.8), sy(0.8)); }
+      }
+      { g.save(); g.translate(sx(105, 0.5), sy(0.5)); g.rotate(-Math.PI / 2); g.fillStyle = 'rgba(255,255,255,.9)'; g.font = `800 ${Math.round(h * 0.13)}px Barlow, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SLAB', 0, 0); g.restore(); }
+      const lineA = 1 - ez((t - 2.2) / 0.6);
+      if (lineA > 0) { g.globalAlpha = lineA; [[60, '#3f7dff'], [70, '#ffd51c']].forEach(([X, col]) => { g.strokeStyle = col; g.lineWidth = 1.4 * dpr; g.beginPath(); g.moveTo(sx(X, 0), sy(0)); g.lineTo(sx(X, 1), sy(1)); g.stroke(); }); g.globalAlpha = 1; }
+      // the players
+      const P = [], lag = (k, d) => rb(tt - d);
+      OL.forEach((p, i) => P.push({ ...lp(p, { x:p.x + 1.3, y:p.y }, ez((tt - 1) / 1.1)), T:SL, run:i }));
+      DL.forEach((p, i) => { const eng = lp(p, { x:p.x - 0.3, y:p.y }, ez((tt - 1) / 0.8)); P.push({ ...lp(eng, lag(i, 1.3), ez((tt - 2.0) / 3.2) * 0.45), T:VL, run:i + 2 }); });
+      LB.forEach((p, i) => { const r = lag(i, 0.55); P.push({ ...lp(p, { x:r.x - 1.6 - i * 0.6, y:r.y + (i - 1) * 0.07 }, ez((tt - 1.35) / 2.7)), T:VL, run:i + 5 }); });
+      WR.forEach((p, i) => { const wr = lp(p, { x:p.x + 17, y:p.y + (i ? -0.1 : 0.1) }, ez((tt - 1) / 2.8)); P.push({ ...wr, T:SL, run:i + 8 });
+        P.push({ ...lp(CB[i], { x:wr.x + 0.9, y:wr.y + 0.02 }, ez((tt - 1) / 0.7)), T:VL, run:i + 9 }); });
+      P.push({ ...lp(TE, { x:62.5, y:0.64 }, ez((tt - 1) / 1.2)), T:SL, run:11 });
+      P.push({ ...path(QB, tt), T:SL, run:12 });
+      const fall = ez((t - TACKLE) / 0.35);
+      P.push({ ...rb(tt), T:SL, run:13, rot:fall * 1.45, ball:t >= 1.4 });
+      P.push({ ...lp(SAF[0], END, ez((tt - 1.3) / (TACKLE - 1.3))), x:lp(SAF[0], END, ez((tt - 1.3) / (TACKLE - 1.3))).x - fall * 0.5, T:VL, run:14, rot:-fall * 1.3 });
+      P.push({ ...lp(SAF[1], { x:END.x + 0.8, y:END.y + 0.07 }, ez((tt - 1.3) / (TACKLE + 0.4 - 1.3))), T:VL, run:15 });
+      const moving = (t > 1 && t < TACKLE + 0.6);
+      P.sort((a, b) => a.y - b.y).forEach(p => {
+        const x = sx(p.x, p.y), y = sy(p.y), s = h * 0.16 * sc(p.y);
+        g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x + s * 0.1, y, s * 0.3, s * 0.07, 0, 0, Math.PI * 2); g.fill();
+        g.save(); g.translate(x, y); g.rotate(p.rot || 0);
+        const sw = moving ? Math.sin(t * 16 + p.run * 1.7) * s * 0.13 : 0;
+        g.strokeStyle = p.T.p; g.lineWidth = s * 0.13; g.lineCap = 'round'; g.beginPath(); g.moveTo(-s * 0.06, -s * 0.45); g.lineTo(-s * 0.06 + sw, -s * 0.04); g.moveTo(s * 0.06, -s * 0.45); g.lineTo(s * 0.06 - sw, -s * 0.04); g.stroke();
+        g.fillStyle = p.T.j; g.beginPath(); g.ellipse(0, -s * 0.8, s * 0.22, s * 0.09, 0, 0, Math.PI * 2); g.fill(); g.fillRect(-s * 0.17, -s * 0.84, s * 0.34, s * 0.42);
+        g.fillStyle = p.T.hm; g.beginPath(); g.arc(0, -s * 0.98, s * 0.14, 0, Math.PI * 2); g.fill();
+        if (p.ball || (p.run === 12 && t < 1.4)) { g.fillStyle = '#7a4320'; g.beginPath(); g.ellipse(s * 0.16, -s * 0.66, s * 0.1, s * 0.06, -0.4, 0, Math.PI * 2); g.fill(); }
+        g.restore();
+      });
+      if (t < 1) { g.fillStyle = '#7a4320'; g.beginPath(); g.ellipse(sx(59.6, 0.5), sy(0.5) - h * 0.01, h * 0.012, h * 0.008, 0, 0, Math.PI * 2); g.fill(); }
+      // the score bug
+      g.font = `800 ${fs}px Barlow, sans-serif`; g.textBaseline = 'middle';
+      const rowH = Math.round(fs * 1.32), pad = Math.round(fs * 0.45), swW = Math.round(fs * 0.34);
+      const nameW = Math.max(g.measureText('SLAB').width, g.measureText('VIDEO LIBRARY').width), scW = g.measureText('89').width;
+      const boxW = Math.round(swW + pad + nameW + pad * 1.6 + scW + pad), bx = Math.round(w * 0.035), by = Math.round(h - rowH * 2 - h * 0.05);
+      g.fillStyle = 'rgba(10,11,16,.93)'; g.fillRect(bx, by, boxW, rowH * 2);
+      [['SLAB', '89', '#e8672a', '#ffffff'], ['VIDEO LIBRARY', '0', '#3d7cc9', 'rgba(255,255,255,.72)']].forEach(([n, sc0, col, tc], i) => {
+        const y = by + i * rowH + rowH / 2; g.fillStyle = col; g.fillRect(bx, by + i * rowH, swW, rowH);
+        g.fillStyle = tc; g.textAlign = 'left'; g.fillText(n, bx + swW + pad, y); g.textAlign = 'right'; g.fillText(sc0, bx + boxW - pad, y); });
+      g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(bx, by + rowH, boxW, Math.max(1, dpr * 0.5));
+      const qW = Math.round(g.measureText('7:42').width + pad * 2), qx = bx + boxW + Math.max(1, dpr);
+      g.fillStyle = 'rgba(28,30,39,.95)'; g.fillRect(qx, by, qW, rowH * 2); g.textAlign = 'center';
+      g.fillStyle = '#ffb35c'; g.fillText('3RD', qx + qW / 2, by + rowH / 2); g.fillStyle = '#ffffff'; g.fillText('7:42', qx + qW / 2, by + rowH * 1.5);
+      // glass glare, and a quick cut back to the snap
+      const gr = g.createLinearGradient(0, 0, w * 0.6, h); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const fade = Math.max(cl((t - (LOOP - 0.4)) / 0.4), 1 - cl(t / 0.25)); if (fade > 0) { g.fillStyle = `rgba(0,0,0,${fade})`; g.fillRect(0, 0, w, h); }
+    };
+  };
+  const TV_LOOP = 6.4;
+
+  // ---- the neon sign: the SLAB logo in tubes, orange hexagon, warm white letters ----
+  let logoImg = null;
+  const logoReady = (() => { try { const v = getComputedStyle(document.documentElement).getPropertyValue('--slab-mask').trim(), m = v.match(/url\(["']?(.*?)["']?\)$/);
+    if (!m) return Promise.resolve(null); const img = new Image(); img.src = m[1]; return img.decode().then(() => (logoImg = img)).catch(() => null); } catch (e) { return Promise.resolve(null); } })();
+  const paintSign = (c, wCss, hCss) => {
+    const dpr = Math.min(3, window.devicePixelRatio || 2); c.width = Math.round(wCss * dpr); c.height = Math.round(hCss * dpr);
+    const g = c.getContext('2d'); if (!logoImg) return;
+    const tint = (col) => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const x = t.getContext('2d'); x.drawImage(logoImg, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return t; };
+    const orange = tint('#ff9a3c'), white = tint('#fff4e2'), core = tint('#fffaf2');
+    const inner = [c.width * 0.13, c.height * 0.27, c.width * 0.73, c.height * 0.46];
+    g.save(); g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(inner[0], inner[1], inner[2], inner[3]); g.clip('evenodd');
+    g.shadowColor = '#ff7a1a'; g.shadowBlur = 6 * dpr; g.drawImage(orange, 0, 0); g.shadowBlur = 0; g.globalAlpha = 0.55; g.drawImage(core, 0, 0); g.restore();
+    g.save(); g.beginPath(); g.rect(inner[0], inner[1], inner[2], inner[3]); g.clip();
+    g.shadowColor = '#ffb366'; g.shadowBlur = 5 * dpr; g.drawImage(white, 0, 0); g.shadowBlur = 0; g.drawImage(core, 0, 0); g.restore();
+  };
+
+  // ---- the rep, facing you; with their ride if they have one ----
+  const drawRep = (c, look, bob) => {
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
+    if (typeof hasRide === 'function' && hasRide(look) && typeof drawRiderFit === 'function') { drawRiderFit(c, look, { pose:'down-0', mood:'happy', cx:0, cw:RIDER_W, bob }); return; }
+    g.drawImage(spriteCanvas(look, 'idle', 'happy'), Math.round(RIDER_OX - SPR_W / 2), RIDER_OY - SPR_H + 1 + (bob || 0));
+  };
+
+  let open = null;
+  function closeHomeBase(){
+    if (!open || !open.el) return; const o = open; open = null;
+    clearInterval(o.timer); cancelAnimationFrame(o.tvRaf.id); window.removeEventListener('keydown', o.onKey);
+    o.el.classList.add('leaving'); setTimeout(() => o.el.remove(), 320);
+    btn.focus({ preventScroll:true });
+  }
+  async function openHomeBase(opts){
+    if (open) return;
+    open = { pending:true };
+    if (typeof closeProfile === 'function') closeProfile();
+    await logoReady;
+    const el = document.createElement('div'); el.className = 'hb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Home base');
+    phone.appendChild(el);
+    const PW = el.clientWidth || 375, PH = el.clientHeight || 812, k = PW / W, H = Math.ceil(PH / k);
+    const room = paintRoom(H), { L } = room, { P } = L;
+    el.innerHTML = `<div class="hb-scene"></div><div class="hb-shade"></div>
+      <div class="hb-top"><button type="button" class="hb-back" aria-label="Back to the Lab"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+        <div class="hb-title">Home base<small>${bookEsc(meName())}'s warehouse</small></div></div>
+      <div class="hb-panel" role="region" aria-label="Your locker"><div class="hb-panel-head"><div><b>Your locker</b><span>Tap a piece to put it on.</span></div><button type="button" class="hb-done">Done</button></div><div class="hb-creator"></div></div>`;
+    const scene = el.querySelector('.hb-scene');
+    const add = (c, cls, x, y, w, h) => { c.className = cls || ''; Object.assign(c.style, { left:x + 'px', top:y + 'px', width:w + 'px', height:h + 'px' }); scene.appendChild(c); return c; };
+    add(room.bg, 'hb-bg', 0, 0, W * k, H * k);
+    add(room.glow, 'hb-glow', 0, 0, W * k, H * k);
+    // the sign, and its smear of light on the floor
+    const S = L.sign, sw = F * S.w / BACK * k, shh = sw * 284 / 500, sc = P(S.X, S.Y, BACK);
+    const sign = document.createElement('canvas'); paintSign(sign, sw, shh); add(sign, 'hb-sign hb-hd', sc.x * k - sw / 2, sc.y * k - shh / 2, sw, shh);
+    const sref = document.createElement('canvas'); paintSign(sref, sw, shh); const sr = P(S.X, FLOOR - (S.Y - FLOOR), BACK); add(sref, 'hb-sign-refl hb-hd', sr.x * k - sw / 2, sr.y * k - shh / 2, sw, shh);
+    // the game on the TV
+    const tr = room.tvRect, tv = add(document.createElement('canvas'), 'hb-tv hb-hd', tr.x * k, tr.y * k, tr.w * k, tr.h * k), tvDraw = makeTV(tv, tr.w * k, tr.h * k);
+    const tvRaf = { id:0 }, t0 = performance.now(); let last = 0;
+    const tvTick = (now) => { if (now - last > 32) { last = now; tvDraw(((now - t0) / 1000) % TV_LOOP); } tvRaf.id = requestAnimationFrame(tvTick); };
+    if (reduceMotion) tvDraw(3.4); else tvRaf.id = requestAnimationFrame(tvTick);
+    // the car, parked under the sign
+    { const C = L.car, s = F / C.Z * k, tail = P(C.X - CAR_LEN / 2, FLOOR, C.Z), car = paintCar(s);
+      add(car, 'hb-car hb-hd', tail.x * k - CAR_PAD.l * s, tail.y * k - CAR_PAD.up * s, (CAR_LEN + CAR_PAD.l + CAR_PAD.r) * s, (CAR_PAD.up + CAR_PAD.down) * s); }
+    add(room.fg, 'hb-fg', 0, 0, W * k, H * k);
+    // the rep, on the rug, and their reflection
+    const feet = P(L.me.X, FLOOR, L.me.Z), rs = (F / L.me.Z) * 1.78 / 48 * k;
+    const mk = () => { const c = document.createElement('canvas'); c.width = RIDER_W; c.height = RIDER_H; return c; };
+    const refl = add(mk(), 'hb-me-refl', feet.x * k - RIDER_OX * rs, feet.y * k - (RIDER_H - RIDER_OY) * rs, RIDER_W * rs, RIDER_H * rs);
+    const me = add(mk(), 'hb-me', feet.x * k - RIDER_OX * rs, feet.y * k - RIDER_OY * rs, RIDER_W * rs, RIDER_H * rs);
+    let tick = 0;
+    const redraw = () => { const bob = reduceMotion ? 0 : tick % 2; drawRep(me, ME.look, bob); drawRep(refl, ME.look, bob); };
+    redraw();
+    const timer = setInterval(() => { tick++; redraw(); }, 480);
+    // the rack: a button over it, and the nudge
+    const rb = room.rackBox, hit = document.createElement('button');
+    hit.type = 'button'; hit.className = 'hb-rack-hit'; hit.setAttribute('aria-label', 'Open your clothes rack');
+    Object.assign(hit.style, { left:rb.x * k + 'px', top:rb.y * k + 'px', width:rb.w * k + 'px', height:rb.h * k + 'px' });
+    scene.appendChild(hit);
+    const tip = document.createElement('div'); tip.className = 'hb-tip'; tip.textContent = 'Tap the rack to change your fit';
+    const rc = (rb.x + rb.w / 2) * k, tx = Math.min(PW - 112, Math.max(112, rc)); Object.assign(tip.style, { left:tx + 'px', top:((rb.y + rb.h) * k + 12) + 'px' });
+    tip.style.setProperty('--hb-tail', 'calc(50% + ' + Math.round(rc - tx) + 'px)');
+    scene.appendChild(tip);
+    // dressing: the view lifts so the rep stays in sight, and the locker grows out of the rack
+    const panelTop = PH - Math.min(PH * 0.55, 470), topBar = el.querySelector('.hb-top'), barBottom = topBar.offsetTop + topBar.offsetHeight;
+    const headY = feet.y * k - 50 * rs, feetY = feet.y * k;
+    const lift = Math.max(0, Math.min(headY - barBottom - 10, feetY - panelTop + 26));
+    el.style.setProperty('--hb-lift', -lift + 'px');
+    el.style.setProperty('--hb-ox', ((rb.x + rb.w / 2) * k) + 'px'); el.style.setProperty('--hb-oy', ((rb.y + rb.h / 2) * k - lift - panelTop) + 'px');
+    let creator = null;
+    const dress = (on) => {
+      el.classList.toggle('dressing', on);
+      if (on && !creator) creator = mountCreator(el.querySelector('.hb-creator'), () => ME.look, (patch) => {
+        Object.assign(ME.look, patch); saveMe(); redraw();
+        try { applyMe(); } catch (e) {} try { if (typeof refreshStreetRide === 'function') refreshStreetRide(); } catch (e) {}
+      }, { tab:'top' });
+      if (on) haptic('tap'); else hit.focus({ preventScroll:true });
+    };
+    hit.addEventListener('click', () => dress(true));
+    el.querySelector('.hb-done').addEventListener('click', () => dress(false));
+    el.querySelector('.hb-back').addEventListener('click', closeHomeBase);
+    const onKey = (e) => { if (e.key !== 'Escape') return; if (el.classList.contains('dressing')) dress(false); else closeHomeBase(); };
+    window.addEventListener('keydown', onKey);
+    open = { el, timer, onKey, tvRaf };
+    if (opts && opts.dress) setTimeout(() => dress(true), 350);
+    setTimeout(() => el.querySelector('.hb-back').focus({ preventScroll:true }), 60);
+  }
+  window.openHomeBase = openHomeBase; window.closeHomeBase = closeHomeBase;
+
+  // ---- the profile's locker now lives here ----
+  if (typeof renderProfile === 'function') {
+    const baseProfile = renderProfile;
+    renderProfile = function(){
+      baseProfile.apply(this, arguments);
+      const cr = $('me-creator'); if (!cr) return;
+      const h = cr.previousElementSibling; if (h && h.classList.contains('me-h')) h.remove();
+      cr.outerHTML = `<div class="me-card me-hb-card" id="me-creator"><p><b>Your locker is at Home base</b>Change your fit on the rack in your warehouse.</p>
+        <button class="btn btn-primary" type="button" id="me-hb-go">${ICON}Go</button></div>`;
+      $('me-hb-go').addEventListener('click', () => openHomeBase({ dress:true }));
+    };
+  }
+});
+
+
+// ============ COURSE ADS: TOP REPS SELL THEIR OWN COURSES ============
+// After every lesson a Solo rep finishes, a top rep pitches their course: for now Zak Kornfeld. His neon sign, the
+// line "Learn from real pitches how the best in the industry do it.", and Zak himself, talking. "What do I get?"
+// flies the rep there: a jet through the clouds over "Loading...", the page reloads as Zak's version of the app
+// (tools/game/visit.js), the plane picks back up, then it cuts to the rep getting out of a car on Zak's street and
+// Zak introduces himself. His tour comes next (Alston will spec it). A "Back to my app" pill leaves the visit.
+if ((SOLO_HOOD || (typeof VISIT !== 'undefined' && VISIT)) && typeof buildAvatarFrames === 'function') appSafe('course ads', () => {
+  const ZK_LOGO = 'https://www.slabtraining.com/brands/zak/logo.png';
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .zk-ad{ position:absolute; inset:0; z-index:92; display:flex; align-items:flex-end; justify-content:center; padding:0 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
+      background:rgba(4,3,2,.62); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); animation:zkFade .3s ease; }
+    .zk-ad.leaving{ opacity:0; transition:opacity .25s ease; }
+    @keyframes zkFade{ from{ opacity:0; } }
+    .zk-card{ position:relative; width:100%; max-width:420px; padding:18px 18px 14px; border-radius:24px; color:#f4e9d4; text-align:center;
+      background:radial-gradient(120% 70% at 50% 0%, rgba(255,122,26,.18), transparent 60%), linear-gradient(#1c1713, #120f0c);
+      border:1px solid rgba(255,122,26,.42); box-shadow:0 24px 60px rgba(0,0,0,.6), 0 0 40px rgba(255,122,26,.12);
+      animation:zkUp .45s var(--ease-out, cubic-bezier(.2,.8,.2,1)); }
+    @keyframes zkUp{ from{ transform:translateY(40px); opacity:0; } }
+    .zk-x{ position:absolute; right:10px; top:10px; width:34px; height:34px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center;
+      background:rgba(255,255,255,.07); color:rgba(244,233,212,.7); font-size:18px; }
+    .zk-kick{ font:800 11px/1 'Barlow', sans-serif; letter-spacing:.2em; color:#ff9a4a; margin:2px 0 10px; }
+    .zk-logo{ display:block; height:64px; max-width:86%; margin:0 auto 8px; object-fit:contain; filter:drop-shadow(0 0 14px rgba(255,122,26,.35)); }
+    .zk-logo-txt{ font:800 30px/1 'Barlow Condensed', 'Barlow', sans-serif; letter-spacing:.06em; color:#ffb070; text-shadow:0 0 6px #ff7a1a, 0 0 18px rgba(255,122,26,.6); margin:4px 0 12px; }
+    .zk-card h2{ margin:0 auto 14px; max-width:320px; font:800 21px/1.15 'Barlow', sans-serif; color:#fff7ea; }
+    .zk-coach{ display:flex; align-items:flex-end; gap:6px; margin:0 0 14px; text-align:left; }
+    .zk-face{ width:104px; height:95px; flex:none; margin-left:-6px; }
+    .zk-say{ position:relative; flex:1; min-height:64px; margin-bottom:12px; padding:11px 13px; border-radius:16px 16px 16px 4px; background:#f4e9d4; color:#1b1510;
+      font:700 14px/1.3 'Barlow', sans-serif; }
+    .zk-say::before{ content:''; position:absolute; left:-7px; bottom:8px; border:7px solid transparent; border-right-color:#f4e9d4; border-left:0; }
+    .zk-say b{ display:block; font:800 11px/1 'Barlow', sans-serif; letter-spacing:.12em; color:#c4561f; margin-bottom:5px; }
+    .zk-go{ width:100%; height:50px; border:0; border-radius:14px; cursor:pointer; background:linear-gradient(#ff8a2e, #ff6a0a); color:#160f09;
+      font:800 17px/1 'Barlow', sans-serif; letter-spacing:.01em; box-shadow:0 8px 22px rgba(255,106,10,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+    .zk-go:active{ transform:scale(.98); }
+    .zk-later{ display:block; margin:8px auto 0; padding:8px 14px; border:0; background:none; cursor:pointer; color:rgba(244,233,212,.55); font:600 13.5px/1 'Barlow', sans-serif; }
+
+    .vz-fly{ position:fixed; inset:0; z-index:2147483646; overflow:hidden; background:linear-gradient(#3f7fc2, #8fbfe8 58%, #dcebf8); animation:zkFade .35s ease; }
+    .vz-fly.leaving{ opacity:0; transition:opacity .5s ease; }
+    .vz-fly.cont{ animation:none; }
+    .vz-cloud{ position:absolute; left:100%; height:calc(var(--w) * .34); width:var(--w); border-radius:999px; background:#fff; opacity:var(--o);
+      filter:blur(var(--b)); animation:vzDrift var(--d) linear infinite; animation-delay:var(--dl); will-change:transform; }
+    .vz-cloud::before, .vz-cloud::after{ content:''; position:absolute; background:inherit; border-radius:50%; }
+    .vz-cloud::before{ width:48%; height:120%; left:14%; bottom:30%; }
+    .vz-cloud::after{ width:38%; height:95%; left:48%; bottom:38%; }
+    @keyframes vzDrift{ from{ transform:translateX(0); } to{ transform:translateX(calc(-100vw - var(--w) - 40px)); } }
+    .vz-plane{ position:absolute; left:50%; top:38%; width:min(76vw, 330px); transform:translate(-50%, -50%); animation:vzBob 2.6s ease-in-out infinite; z-index:2; }
+    .vz-plane svg{ display:block; width:100%; height:auto; filter:drop-shadow(0 10px 14px rgba(20,50,90,.28)); }
+    @keyframes vzBob{ 0%, 100%{ transform:translate(-50%, -50%) rotate(-1.2deg); } 50%{ transform:translate(-50%, calc(-50% - 9px)) rotate(.6deg); } }
+    .vz-near{ z-index:3; }
+    .vz-load{ position:absolute; left:50%; top:calc(38% + min(19vw, 86px)); z-index:4; transform:translateX(-50%); padding:10px 18px 10px 22px; border-radius:999px;
+      background:rgba(22,48,86,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); color:#fff; font:800 17px/1 'Barlow', sans-serif;
+      letter-spacing:.16em; text-transform:uppercase; white-space:nowrap; box-shadow:0 8px 24px rgba(20,50,90,.25); }
+    .vz-load span{ animation:vzDot 1.2s infinite; }
+    .vz-load span:nth-child(2){ animation-delay:.2s; } .vz-load span:nth-child(3){ animation-delay:.4s; }
+    @keyframes vzDot{ 0%, 20%{ opacity:.15; } 40%, 100%{ opacity:1; } }
+    @media (prefers-reduced-motion: reduce){ .vz-cloud, .vz-plane, .vz-load span{ animation:none; } .vz-cloud{ left:auto; right:var(--r, 10%); } }
+
+    .zk-intro{ position:absolute; left:10px; right:10px; z-index:92; bottom:calc(var(--zk-nav, 76px) + 10px); padding:14px 14px 12px; border-radius:22px; color:#f4e9d4;
+      background:linear-gradient(#1f1914, #15110d); border:1px solid rgba(255,122,26,.42); box-shadow:0 18px 44px rgba(0,0,0,.6); animation:zkUp .45s var(--ease-out, ease-out); }
+    .zk-intro.leaving{ opacity:0; transform:translateY(16px); transition:opacity .25s ease, transform .25s ease; }
+    .zk-intro .zk-coach{ margin:0 0 10px; }
+    .zk-intro .zk-face{ width:120px; height:110px; }
+    .zk-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .zk-step{ font:700 12px/1 'Barlow', sans-serif; color:rgba(244,233,212,.5); }
+    .zk-next{ height:42px; padding:0 20px; border:0; border-radius:13px; cursor:pointer; background:linear-gradient(#ff8a2e, #ff6a0a); color:#160f09; font:800 15px/1 'Barlow', sans-serif; }
+    .zk-home{ position:absolute; right:14px; z-index:40; display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 15px 0 12px; border-radius:20px; cursor:pointer;
+      background:rgba(18,15,12,.9); border:1px solid rgba(255,122,26,.45); color:#f4e9d4; font:700 13px/1 'Barlow', sans-serif; box-shadow:0 8px 22px rgba(0,0,0,.5); }
+    .zk-home i{ color:#ff9a4a; font-size:16px; }
+  </style>`);
+
+  // ---- Zak's face, talking: the same 8-frame sheet his own app uses (blink, idle, mouth shapes) ----
+  let frames = null; const ready = buildAvatarFrames(ZK_COACH_SHEET).then(f => (frames = f)).catch(() => null);
+  const talker = (cv) => {
+    const g = cv.getContext('2d'); let timers = [], typing = null;
+    const draw = (i) => { g.clearRect(0, 0, cv.width, cv.height); if (frames && frames[i]) g.drawImage(frames[i], 0, 0); };
+    const clear = () => { timers.forEach(clearTimeout); timers = []; clearInterval(typing); };
+    const idle = () => { draw(0); if (reduceMotion) return; const blink = () => { draw(1); timers.push(setTimeout(() => { draw(0); timers.push(setTimeout(blink, 2600 + Math.random() * 3000)); }, 140)); }; timers.push(setTimeout(blink, 1600)); };
+    return {
+      idle, stop:clear,
+      say(p, text, done){
+        clear(); p.textContent = '';
+        if (reduceMotion) { p.textContent = text; draw(0); idle(); if (done) done(); return; }
+        let n = 0, f = 4;
+        typing = setInterval(() => {
+          n++; p.textContent = text.slice(0, n); const ch = text[n - 1] || '';
+          if (/[.,!?:]/.test(ch)) draw(f = 4); else if (n % 3 === 0) { const o = f === 6 ? [5, 7, 4] : f === 7 ? [6, 5] : [5, 6, 6, 7]; draw(f = o[Math.floor(Math.random() * o.length)]); }
+          if (n >= text.length) { clearInterval(typing); timers.push(setTimeout(() => { idle(); if (done) done(); }, 220)); }
+        }, 26);
+      } };
+  };
+  const logoHtml = `<img class="zk-logo" src="${ZK_LOGO}" alt="Zak Kornfeld" onerror="this.outerHTML='<div class=&quot;zk-logo-txt&quot;>ZAK KORNFELD</div>'">`;
+
+  // ---- the plane: a white jet with Zak's orange stripe, flying through the clouds over "Loading..." ----
+  const JET = `<svg viewBox="0 0 230 84" aria-hidden="true">
+    <defs><linearGradient id="vzB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef1f5"/><stop offset="1" stop-color="#b8c2cd"/></linearGradient>
+      <linearGradient id="vzW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe5ec"/><stop offset="1" stop-color="#a9b4c0"/></linearGradient></defs>
+    <path d="M108 52 L140 52 L104 80 L88 80 Z" fill="url(#vzW)"/>
+    <path d="M34 42 L16 8 L34 8 L60 40 Z" fill="url(#vzB)"/>
+    <path d="M22 12 L34 12 L50 30 L40 30 Z" fill="#ff7a1a"/>
+    <path d="M8 9 L42 6 L45 11 L11 13 Z" fill="#dfe5ec"/>
+    <path d="M26 40 C 44 33, 158 31, 194 35 C 212 37, 224 43, 225 47 C 222 52, 206 54, 188 55 L 44 56 C 32 56, 24 50, 26 40 Z" fill="url(#vzB)"/>
+    <path d="M40 48.5 L210 46 L215 49.5 L42 52 Z" fill="#ff7a1a"/>
+    ${[96, 108, 120, 132, 144, 156, 168].map(x => `<rect x="${x}" y="38.5" width="6" height="5" rx="2.4" fill="#1f2c3b"/>`).join('')}
+    <path d="M196 37.5 L210 40 L206 43.5 L194 42 Z" fill="#1f2c3b"/>
+    <path d="M182 37 L182 53" stroke="#c7d0da" stroke-width=".8"/>
+    <path d="M50 30 L88 30 C 95 30, 97 37, 90 39 L 52 39 C 45 39, 44 30, 50 30 Z" fill="#e6ebf0"/>
+    <path d="M86 31 C 92 31, 94 37, 88 38.5" fill="none" stroke="#9aa6b3" stroke-width="1.6"/>
+    <path d="M60 39 L66 42" stroke="#c7d0da" stroke-width="2"/>
+    <path d="M30 52 C 60 57, 160 57, 200 53" fill="none" stroke="rgba(60,80,110,.25)" stroke-width="2"/>
+  </svg>`;
+  const flight = (cont) => {
+    const el = document.createElement('div'); el.className = 'vz-fly' + (cont ? ' cont' : ''); el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Loading');
+    const cloud = (near) => { const w = near ? 150 + Math.random() * 110 : 70 + Math.random() * 110, d = near ? 1.6 + Math.random() * 0.8 : 6 + Math.random() * 6;
+      return `<div class="vz-cloud${near ? ' vz-near' : ''}" style="--w:${w | 0}px; --d:${d.toFixed(2)}s; --dl:-${(Math.random() * d).toFixed(2)}s; --o:${near ? (0.4 + Math.random() * 0.2).toFixed(2) : (0.55 + Math.random() * 0.4).toFixed(2)}; --b:${near ? 3 : 1}px; --r:${(Math.random() * 80) | 0}%; top:${near ? (20 + Math.random() * 60) | 0 : (4 + Math.random() * 88) | 0}%;"></div>`; };
+    el.innerHTML = Array.from({ length:11 }, () => cloud(false)).join('') + `<div class="vz-plane">${JET}</div>` + Array.from({ length:3 }, () => cloud(true)).join('')
+      + '<div class="vz-load">Loading<span>.</span><span>.</span><span>.</span></div>';
+    document.body.appendChild(el);
+    return el;
+  };
+
+  // ======== in the Solo rep's own app: the ad after every lesson ========
+  if (SOLO_HOOD) {
+    let shown = null;
+    const go = () => {
+      haptic('success');
+      const fly = flight();
+      try { sessionStorage.setItem('slab.visit', JSON.stringify({ to:'zak', stage:'arrive', at:Date.now() })); } catch (e) {}
+      if (shown) { shown.remove(); shown = null; }
+      setTimeout(() => location.reload(), reduceMotion ? 600 : 2600);
+      return fly;
+    };
+    const showAd = () => {
+      if (shown || document.querySelector('.hb, .vz-fly, .coach, #onboard, .lv-open') || (typeof dropoffRunning !== 'undefined' && dropoffRunning)) return;
+      const el = document.createElement('div'); el.className = 'zk-ad'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'zk-ad-h');
+      el.innerHTML = `<div class="zk-card"><button type="button" class="zk-x" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+        <div class="zk-kick">TOP REP COURSE</div>${logoHtml}
+        <h2 id="zk-ad-h">Learn from real pitches how the best in the industry do it.</h2>
+        <div class="zk-coach"><canvas class="zk-face" width="${AVATAR_W}" height="${AVATAR_H}" aria-hidden="true"></canvas><div class="zk-say"><b>ZAK KORNFELD</b><p style="margin:0"></p></div></div>
+        <button type="button" class="zk-go">What do I get?</button><button type="button" class="zk-later">Not now</button></div>`;
+      $('phone').appendChild(el); shown = el;
+      const face = talker(el.querySelector('.zk-face')), line = 'I’ve won two Golden Doors. Let me show you everything I know about selling pest control.';
+      ready.then(() => { if (shown === el) { face.idle(); setTimeout(() => { if (shown === el) face.say(el.querySelector('.zk-say p'), line); }, 450); } });
+      const close = () => { if (shown !== el) return; shown = null; face.stop(); window.removeEventListener('keydown', onKey); el.classList.add('leaving'); setTimeout(() => el.remove(), 260); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      window.addEventListener('keydown', onKey);
+      el.addEventListener('click', (e) => { if (e.target === el) close(); });
+      el.querySelector('.zk-x').addEventListener('click', close);
+      el.querySelector('.zk-later').addEventListener('click', close);
+      el.querySelector('.zk-go').addEventListener('click', () => { face.stop(); window.removeEventListener('keydown', onKey); go(); });
+      setTimeout(() => el.querySelector('.zk-go').focus({ preventScroll:true }), 80);
+      haptic('tap');
+    };
+    window.showCourseAd = showAd;
+    // a hidden test trigger: hold the XP pill for a second to see the ad without finishing a lesson
+    { const pill = $('xp-pill');
+      if (pill) { let hold = null;
+        pill.style.webkitTouchCallout = 'none'; pill.style.webkitUserSelect = 'none'; pill.style.userSelect = 'none';
+        const cancel = () => { clearTimeout(hold); hold = null; };
+        pill.addEventListener('pointerdown', () => { cancel(); hold = setTimeout(() => { hold = null; haptic('success'); showAd(); }, 900); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => pill.addEventListener(ev, cancel));
+        pill.addEventListener('contextmenu', (e) => e.preventDefault()); } }
+    if (typeof completeLesson === 'function') {
+      const baseComplete = completeLesson;
+      completeLesson = function(){ const r = baseComplete.apply(this, arguments); setTimeout(showAd, 1600); return r; };
+    }
+  }
+
+  // ======== on a visit to Zak's app: the landing, the drop-off, Zak says hi ========
+  if (typeof VISIT !== 'undefined' && VISIT) {
+    const phone = $('phone');
+    const leave = () => { haptic('tap'); try { sessionStorage.removeItem('slab.visit'); } catch (e) {} flight(); setTimeout(() => location.reload(), reduceMotion ? 400 : 1600); };
+    const home = document.createElement('button'); home.type = 'button'; home.className = 'zk-home';
+    home.innerHTML = '<i class="ph ph-caret-left" aria-hidden="true"></i>Back to my app'; home.addEventListener('click', leave);
+    const navH = () => { const nav = phone.querySelector('.navbar'); return nav ? nav.offsetHeight : 76; };
+    const placeHome = () => { home.style.bottom = (navH() + 14) + 'px'; phone.style.setProperty('--zk-nav', navH() + 'px'); };
+    const onLab = () => { const pg = $('page-courses'); home.style.display = pg && pg.classList.contains('visible') && !phone.querySelector('.zk-intro') ? '' : 'none'; };
+
+    const intro = () => {
+      const el = document.createElement('div'); el.className = 'zk-intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Zak Kornfeld');
+      el.innerHTML = `<div class="zk-coach"><canvas class="zk-face" width="${AVATAR_W}" height="${AVATAR_H}" aria-hidden="true"></canvas><div class="zk-say"><b>ZAK KORNFELD</b><p style="margin:0"></p></div></div>
+        <div class="zk-row"><span class="zk-step num"></span><button type="button" class="zk-next">Next</button></div>`;
+      phone.appendChild(el); onLab();
+      const LINES = [
+        'Yo! I’m Zak Kornfeld. Welcome to my neighborhood.',
+        'This is my version of SLAB. I’ve won two Golden Doors, and everything I know about selling pest control lives in here.',
+        'Stick with me. I’ll show you around.',
+      ];
+      const face = talker(el.querySelector('.zk-face')), p = el.querySelector('.zk-say p'), next = el.querySelector('.zk-next'), step = el.querySelector('.zk-step');
+      let i = 0;
+      const show = () => { step.textContent = (i + 1) + ' of ' + LINES.length; next.textContent = i === LINES.length - 1 ? 'Let’s go' : 'Next'; face.say(p, LINES[i]); };
+      next.addEventListener('click', () => { haptic('tap'); i++; if (i < LINES.length) show(); else { face.stop(); el.classList.add('leaving'); setTimeout(() => { el.remove(); onLab(); }, 260); } });
+      ready.then(show);
+      setTimeout(() => next.focus({ preventScroll:true }), 80);
+    };
+
+    // the driver's line, on Zak's street
+    new MutationObserver((ms) => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('st-carsay')) n.textContent = 'Here’s Zak’s neighborhood. He’s waiting on you.'; })))
+      .observe(document.body, { childList:true, subtree:true });
+
+    const arrive = VISIT.stage === 'arrive';
+    try { sessionStorage.setItem('slab.visit', JSON.stringify(Object.assign({}, VISIT, { stage:'here' }))); } catch (e) {}
+    if (arrive) { try { localStorage.setItem('slab.dropoff.v2', '1'); } catch (e) {} }   // the drop-off below is the visit's own; keep the start-up one from firing too
+    const fly = arrive ? flight(true) : null;
+    document.documentElement.classList.remove('visit-cover');
+    const t0 = Date.now();
+    const land = () => {
+      if (!document.body.contains(home)) phone.appendChild(home);
+      placeHome(); onLab();
+      const pg = $('page-courses'); if (pg) new MutationObserver(onLab).observe(pg, { attributes:true, attributeFilter:['class'] });
+      if (!arrive) return;
+      const ok = typeof street !== 'undefined' && street.el && street.stops && street.stops.length && pg && pg.classList.contains('visible') && !street.busy;
+      if ((!ok && Date.now() - t0 < 9000) || Date.now() - t0 < 2400) { setTimeout(land, 200); return; }
+      fly.classList.add('leaving'); setTimeout(() => fly.remove(), 520);
+      setTimeout(async () => {
+        try { if (ok && typeof playDropoff === 'function') await playDropoff(true); } catch (e) {}
+        setTimeout(intro, 500);
+      }, 300);
+    };
+    setTimeout(land, 60);
+    window.addEventListener('resize', placeHome);
+  }
+});
+
+
+// ============ NO "NOT REGISTERED WITH A COMPANY" ============
+// Solo reps have their own Lab now (the courses above), so nothing tells them they need a company (Alston 2026-12-11):
+//   the banner under the progress card is gone; the Library stays shut (nothing in it for them yet) but says it's
+//   coming soon; the leaderboard is just the global one, no locked My Company tab; the welcome sheet and the tour
+//   walk through the Lab's three courses. Any other "not registered" toast says the lesson isn't open yet.
+if (SOLO_HOOD) appSafe('no company talk', () => {
+  const sb = $('solo-banner'); if (sb) sb.remove();
+  document.head.insertAdjacentHTML('beforeend', '<style>html.solo #lb-scope{ display:none; }</style>');
+
+  // the Library tab: this runs before the company lock (window capture comes first) and says it's coming
+  window.addEventListener('click', (e) => {
+    if (!e.target.closest || !e.target.closest('.navbtn[data-page="library"]')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    haptic('tap'); showToast('The Library is coming soon', 'ph-book-open');
+  }, true);
+  if (typeof showToast === 'function') {
+    const baseToast = showToast;
+    showToast = function(msg, icon){
+      if (typeof NO_COMPANY !== 'undefined' && msg === NO_COMPANY) return baseToast.call(this, 'This lesson isn’t open yet', icon);
+      return baseToast.apply(this, arguments);
+    };
+  }
+
+  // the welcome sheet: what's theirs, the Lab first
+  if (typeof openSoloWelcome === 'function') openSoloWelcome = function(){
+    closeSoloWelcome();
+    try { localStorage.setItem(SOLO_SEEN, '1'); } catch (e) {}
+    const wrap = document.createElement('div');
+    wrap.className = 'ss-wrap solo-wrap'; wrap.id = 'solo-wrap';
+    const item = (icon, title, text) => `<li><i class="ph-fill ${icon}" aria-hidden="true"></i><span><b>${title}</b>${text}</span></li>`;
+    wrap.innerHTML = `<div class="ss-backdrop" data-close></div>
+      <div class="streak-sheet solo-sheet" role="dialog" aria-modal="true" aria-labelledby="solo-h">
+        <div class="ss-grab" aria-hidden="true"></div>
+        <div class="solo-kick">WELCOME TO SLAB</div>
+        <h2 class="solo-h" id="solo-h">Here’s what’s yours</h2>
+        <p class="solo-p">Everything you need to start training today.</p>
+        <ul class="solo-list">
+          ${item('ph-map-trifold', 'The Lab', 'Three courses: Sales basics, Selling DIY and Switchovers.')}
+          ${item('ph-headphones', 'Real pitches', 'Full days of top reps in the Vault, door by door.')}
+          ${item('ph-chat-teardrop-text', 'Ask Marshall', 'Objections, price, what to say. Ask anything.')}
+          ${item('ph-play-circle', 'Marshall’s videos', 'On his page in the Vault.')}
+          ${item('ph-trophy', 'Global leaderboard', 'Every SLAB rep, ranked by XP.')}
+        </ul>
+        <button class="btn btn-primary" id="solo-tour" type="button">Show me around</button>
+        <button class="btn btn-quiet" type="button" data-close>Not now</button>
+      </div>`;
+    $('phone').appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add('show'));
+    wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSoloWelcome()));
+    $('solo-tour').addEventListener('click', () => { closeSoloWelcome(); setTimeout(runTour, 380); });
+  };
+
+  // the tour: the Lab and its courses, no company talk
+  if (typeof TOUR !== 'undefined' && typeof tourGo === 'function') TOUR.splice(0, TOUR.length,
+    { sel:'#xp-pill', go: () => tourGo('courses'), text:'This is your XP. Lessons, the Vault and every question you ask Marshall add to it, and more XP unlocks more gear.' },
+    { sel:'#so-courses', go: () => tourGo('courses'), text:'The Lab has three courses: Sales basics, Selling DIY and Switchovers. Pick one here and your manager drives you over.' },
+    { sel:'#vx .vx-reps', go: typeof tourVault === 'function' ? tourVault : () => tourGo('recordings'), text:'This is the Vault: real pitches, full days of top reps knocking doors. Pick a rep and listen door by door while you drive. Marshall’s page has his videos too.' },
+    { sel:'.nav-marshall', go: () => tourGo('courses'), text:'Tap Marshall to ask him anything: objections, price, what to say at the door.' },
+    { sel:'#page-leaderboard .lb-list, #leaderboard', go: () => tourGo('leaderboard'), text:'Every SLAB rep, ranked by XP. See where you stack up.' },
+    { sel:'#hb-btn', go: () => tourGo('courses'), text:'Home base is your warehouse. Change your fit on the rack anytime.' },
+  );
+});
+
+
+// ============ BODY LANGUAGE IS PRO ============
+// Alston 2026-12-11: any rep can ride out to the beach and look around. Tapping one of its lessons asks a Free rep to
+// start SLAB Pro, before they walk up to the door. (With plans off, everyone counts as Pro and the lessons just open.)
+if (SOLO_HOOD && typeof onHouseTap === 'function') appSafe('beach paywall', () => {
+  const baseTap = onHouseTap;
+  onHouseTap = function(st){
+    if (soloCourse && soloCourse.paid && !street.busy && typeof planIsPro === 'function' && !planIsPro() && stopStatus(st) !== 'locked') {
+      haptic('wrong'); closePopups();
+      if (typeof openGoPro === 'function') openGoPro('Body language comes with SLAB Pro.');
+      return;
+    }
+    return baseTap.apply(this, arguments);
+  };
+});
+
+
+// ============ LIFE ON THE BEACH ============
+// Alston 2026-12-11: the beach is busy. Out on the water waves build, roll in and crash up the sand, and surfers ride
+// them; now and then dolphins jump, and once in a while a shark's fin cruises by. On the sand: a volleyball game,
+// people working out (jumping jacks, push-ups, squats), a jogger on the wet sand, people tanning on their towels.
+// The people are the reps' own sprites in swimwear: board shorts, bare shoulders or a tank.
+if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === 'function') appSafe('beach life', () => {
+  const hsh = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
+  const wob = (sv) => 1.6 * Math.sin(sv / 9) + 0.8 * Math.sin(sv / 4.3 + 1);
+  const SHORTS = ['#e0705a', '#3d8fb0', '#f2c94a', '#5bb08a', '#7d5ba6', '#1f2430', '#f08fb0'], TANKS = ['#ffffff', '#e0705a', '#4fb3b5', '#f2d985', '#f08fb0'];
+  const HAIR = ['short', 'buzz', 'fade', 'messy', 'curly', 'afro', 'waves', 'locs', 'long', 'bob', 'pony', 'bun'];
+  const lookFor = (i) => { const h = hsh(i * 7 + 3, 41), hair = HAIR[(h >>> 3) % HAIR.length], fem = ['long', 'bob', 'pony', 'bun'].includes(hair);
+    return { skin:h % 8, eyes:(h >>> 7) % 2, eyeStyle:'dot', hair, hairColor:(h >>> 9) % 7, face:'none', top:'tank', bare:!fem && (h >>> 12) % 3 !== 0,
+      tk:TANKS[(h >>> 13) % TANKS.length], hat:'none', pants:'shorts', bs:SHORTS[(h >>> 15) % SHORTS.length], shoes:'slippers', extra:(h >>> 18) % 4 === 0 ? 'glasses' : 'none', ride:'none' }; };
+  // a beach sprite: the sprite's shorts and tank, recolored while it's drawn (the look carries the colors, so each
+  // combination caches on its own)
+  const person = (look, pose) => {
+    const kS = PANTS.shorts, kT = TOPS.tank;
+    PANTS.shorts = look.bs || kS; TOPS.tank = { body:look.bare ? (SKINS[look.skin] || SKINS[2]) : (look.tk || '#ffffff'), sleeve:'none' };
+    try { return spriteCanvas(look, pose, 'happy'); } finally { PANTS.shorts = kS; TOPS.tank = kT; }
+  };
+  document.head.insertAdjacentHTML('beforeend', '<style>.so-bl{ position:absolute; left:0; top:0; image-rendering:pixelated; pointer-events:none; }</style>');
+
+  let timer = 0, els = [];
+  const stop = () => { clearInterval(timer); timer = 0; els.forEach(e => e.remove()); els = []; };
+  const baseRender = renderStreet;
+  renderStreet = function(){
+    baseRender.apply(this, arguments);
+    stop();
+    if (SO_TK !== 'beach' || !window.SO_BEACH || !street.ground) return;
+    const wrap = $('path-wrap'); if (!wrap) return;
+    const S = street.S, G = SO_ROAD.geo(), LY = SO_BEACH.layout(), WL = SO_BEACH.WL;
+    const pt = (sv, off) => { const p = SO_ROAD.roadAt(sv, off, G); return { x:p.u - p.v + street.X0, y:(p.u + p.v) / 2 + street.Y0, u:p.u, v:p.v, th:p.th }; };
+    const mk = (w, h, z) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'so-bl'; c.setAttribute('aria-hidden', 'true');
+      c.style.width = Math.round(w * S) + 'px'; c.style.height = Math.round(h * S) + 'px'; if (z != null) c.style.zIndex = z; wrap.appendChild(c); els.push(c); return c; };
+    const at = (el, x, y, ox, oy, extra) => { el.style.transform = 'translate(' + Math.round((x - ox) * S) + 'px, ' + Math.round((y - oy) * S) + 'px)' + (extra || ''); };
+    const zAt = (q) => objZ(q.u, q.v);
+    const blit = (c, src, flip, rot) => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.save();
+      if (rot) { g.translate(c.width / 2, c.height / 2); g.rotate(rot); g.drawImage(src, -src.width / 2, -src.height / 2); }
+      else { if (flip) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(src, 0, 0); }
+      g.restore(); };
+    const anims = [];
+
+    // ---- the neighborhood: the volleyball court in the first yard (where Zak's pickleball court is), and people in the
+    // yards between the huts, lounging on beach chairs under big umbrellas or lifting. Nothing on the sand ----
+    const VX = street.verts, NS = street.stops.length, PD = window.SO_PALM || { fx:26, fy:105 };
+    const toUV = (x, y) => { const a = x - street.X0, b = 2 * (y - street.Y0); return { u:(b + a) / 2, v:(b - a) / 2 }; };
+    const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    const place = (c, u, v, ox, oy, dz) => { const q = isoPt(u, v); c.style.zIndex = objZ(u, v) + (dz || 1); at(c, q.x, q.y, ox, oy); return q; };
+    const standUV = (u, v, look, pose, flip) => { const c = mk(SPR_W, SPR_H), q = place(c, u, v, SPR_W / 2, SPR_H - 2); blit(c, person(look, pose), flip); return { c, q, look, flip }; };
+    let who = 0;
+    const allTrees = () => [...wrap.querySelectorAll('canvas.st-tree')].filter(t => t.style.display !== 'none').map(t => ({ t, ...toUV(parseFloat(t.style.left) / S + PD.fx, parseFloat(t.style.top) / S + PD.fy) }));
+
+    // the court
+    const c0 = VX[0], cu = { u0:c0.u + 16, u1:c0.u + 146, v0:c0.v - 98, v1:c0.v - 34 }, cmid = (cu.u0 + cu.u1) / 2, cvm = (cu.v0 + cu.v1) / 2;
+    { const cs = [[cu.u0, cu.v0], [cu.u1, cu.v0], [cu.u0, cu.v1], [cu.u1, cu.v1]].map(([u, v]) => isoPt(u, v)), x0 = Math.min(...cs.map(q => q.x)), x1 = Math.max(...cs.map(q => q.x)), y0 = Math.min(...cs.map(q => q.y)), y1 = Math.max(...cs.map(q => q.y));
+      allTrees().forEach(o => { const q = isoPt(o.u, o.v);
+        if (o.u > cu.u0 - 12 && o.u < cu.u1 + 12 && o.v > cu.v0 - 12 && o.v < cu.v1 + 30) o.t.style.display = 'none'; }); }
+    { const g = street.ground.getContext('2d'), P = (u, v, c) => { const q = isoPt(u, v); R(g, Math.round(q.x), Math.round(q.y), 1, 1, c); };
+      for (let u = cu.u0 - 3; u <= cu.u1 + 3; u += 0.5) for (let v = cu.v0 - 3; v <= cu.v1 + 3; v += 0.5) {
+        const inC = u >= cu.u0 && u <= cu.u1 && v >= cu.v0 && v <= cu.v1, h = hsh(Math.round(u * 2), Math.round(v * 2));
+        if (!inC) { P(u, v, h % 3 ? '#e2c98f' : '#d6ba7e'); continue; }
+        const line = u - cu.u0 < 1 || cu.u1 - u < 1 || v - cu.v0 < 1 || cu.v1 - v < 1 || Math.abs(u - cmid) < 0.6;
+        P(u, v, line ? '#2f6fa8' : h % 7 === 0 ? '#e6cf98' : h % 5 === 0 ? '#fbf0cf' : '#f3e2b4'); } }
+    { const a = isoPt(cmid, cu.v0 - 2), b = isoPt(cmid, cu.v1 + 2), x0 = Math.floor(Math.min(a.x, b.x)) - 2, y0 = Math.floor(Math.min(a.y, b.y)) - 28;
+      const net = mk(Math.ceil(Math.abs(a.x - b.x)) + 5, Math.ceil(Math.abs(a.y - b.y)) + 31); net.style.zIndex = objZ(cmid, cvm) + 1; at(net, x0, y0, 0, 0);
+      const g = net.getContext('2d'), P = (x, y, c) => R(g, Math.round(x - x0), Math.round(y - y0), 1, 1, c);
+      for (let t = 0; t <= 1; t += 0.01) { const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+        for (let z = 15; z <= 25; z++) if (z >= 24 || z === 15 || (Math.round(x) + z) % 2 === 0) P(x, y - z, z >= 24 ? '#f4f1ea' : '#2a2a30'); }
+      [a, b].forEach(q => { for (let z = 0; z <= 26; z++) { P(q.x, q.y - z, '#e8e4da'); P(q.x + 1, q.y - z, '#a8a294'); } }); }
+    const team = [[cu.u0 + 26, cvm - 15, false], [cu.u0 + 46, cvm + 15, false], [cu.u1 - 26, cvm + 15, true], [cu.u1 - 46, cvm - 15, true]].map(([u, v, flip]) => ({ ...standUV(u, v, lookFor(who++), 'side-0', flip), hit:0 }));
+    { const ball = mk(7, 7, 0), shB = mk(7, 3, 0);
+      { const g = ball.getContext('2d'); for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) { const dx = x - 3, dy = y - 3, r = Math.hypot(dx, dy); if (r > 3.4) continue;
+          R(g, x, y, 1, 1, dx + dy > 2 ? '#c9c2b0' : (Math.abs(dx - dy) < 1 ? '#f2c94a' : Math.abs(dx + dy * 0.3) < 0.8 ? '#3d8fb0' : '#f8f4ea')); }
+        const h = shB.getContext('2d'); R(h, 1, 0, 5, 3, 'rgba(80,58,30,.3)'); R(h, 0, 1, 7, 1, 'rgba(80,58,30,.3)'); }
+      let from = 0, to = 2, t0 = 0;
+      anims.push((t) => {
+        if (!t0) t0 = t;
+        const f = Math.min(1, (t - t0) / 1250), A = team[from].q, B = team[to].q;
+        const gx = A.x + (B.x - A.x) * f, gy = A.y + (B.y - A.y) * f, hy = 40 + 46 * Math.sin(Math.PI * f);
+        at(ball, gx, gy - hy, 3.5, 3.5); ball.style.zIndex = Math.max(+team[from].c.style.zIndex, +team[to].c.style.zIndex) + 2;
+        at(shB, gx, gy, 3.5, 1.5); shB.style.zIndex = objZ(cmid, cvm);
+        team.forEach(p => { const up = t < p.hit; if (p.up !== up) { p.up = up; blit(p.c, person(p.look, up ? 'win' : 'side-0'), p.flip); } });
+        if (f >= 1) { team[to].hit = t + 320; from = to; to = (to < 2 ? 2 : 0) + ((t / 997) | 0) % 2; t0 = t; }
+      }); }
+
+    // open spots in the yards: off the walks, clear of the huts and their decks, the court, the palms and the props
+    const segs = []; for (let k = -1; k < NS; k++) if (VX[k] && VX[k + 1]) segs.push([VX[k], VX[k + 1]]);
+    const dSeg = (u, v, [a, b]) => { const du = b.u - a.u, dv = b.v - a.v, l2 = du * du + dv * dv || 1, t = Math.max(0, Math.min(1, ((u - a.u) * du + (v - a.v) * dv) / l2)); return Math.hypot(u - a.u - du * t, v - a.v - dv * t); };
+    const trees = allTrees();
+    const props = [...wrap.querySelectorAll('canvas')].filter(c => c.style.left && !/st-ground|st-tree|so-bl/.test(c.className) && parseFloat(c.style.width) / S < 70)
+      .map(c => toUV(parseFloat(c.style.left) / S + parseFloat(c.style.width) / S / 2, parseFloat(c.style.top) / S + parseFloat(c.style.height) / S));
+    const blocked = (u, v, r) => {
+      if (segs.some(sg => dSeg(u, v, sg) < 12 + r)) return true;
+      if (street.stops.some(st => u > st.ub - 8 - r && u < st.U + 24 + r && v > st.vb - 8 - r && v < st.V + 24 + r)) return true;
+      if (u > cu.u0 - 14 - r && u < cu.u1 + 14 + r && v > cu.v0 - 14 - r && v < cu.v1 + 14 + r) return true;
+      const q = isoPt(u, v); if (q.x < 34 || q.x > street.WW - 34) return true;
+      if (SO_ROAD.toRoad(u, v, G).off < ROAD_HALF + 26 + r) return true;
+      if (trees.some(o => Math.hypot(o.u - u, o.v - v) < 8 + r) || props.some(o => Math.hypot(o.u - u, o.v - v) < 12 + r)) return true;
+      return false; };
+    const us = street.stops.flatMap(st => [st.ub, st.U]), vs = street.stops.flatMap(st => [st.vb, st.V]);
+    // each open spot with how much room it has around it
+    const roomAt = (u, v) => { if (blocked(u, v, 8)) return 0; let r = 8; while (r < 40 && !blocked(u, v, r + 4)) r += 4; return r; };
+    const cands = [];
+    for (let u = Math.min(...us) - 40; u <= Math.max(...us) + 40; u += 6) for (let v = Math.min(...vs) - 40; v <= Math.max(...vs) + 40; v += 6) { const r = roomAt(u, v); if (r) cands.push({ u, v, r }); }
+    const taken = [], far = (c, d) => taken.every(o => Math.hypot(o.u - c.u, o.v - c.v) > d);
+
+    // a beach chair, someone stretched out on it, head up on the raised back
+    const CHAIR = [['#e0705a', '#f6f1e6'], ['#3d8fb0', '#f6f1e6'], ['#f2c94a', '#4fb3b5'], ['#5bb08a', '#f6f1e6'], ['#f08fb0', '#ffffff']];
+    const lounger = (u, v, look, cols, flip) => {
+      const c = mk(68, 44), g = c.getContext('2d'); place(c, u, v, 34, 41);
+      if (flip) { g.translate(68, 0); g.scale(-1, 1); }
+      R(g, 2, 41, 62, 2, 'rgba(80,58,30,.22)');
+      [3, 28, 50].forEach(x => { R(g, x, 33, 2, 8, '#e9e6de'); R(g, x + 1, 33, 1, 8, '#bdb8ac'); });
+      for (let k = 0; k <= 15; k++) { const x = 50 + k, y = 30 - Math.round(k * 1.4); R(g, x, y, 1, 4, Math.floor(k / 3) % 2 ? cols[0] : cols[1]); R(g, x, y + 4, 1, 1, '#a9a498'); }
+      for (let x = 1; x <= 50; x++) { R(g, x, 29, 1, 4, Math.floor(x / 4) % 2 ? cols[0] : cols[1]); R(g, x, 33, 1, 1, '#a9a498'); }
+      g.save(); g.translate(33, 20); g.rotate(Math.PI / 2 - 0.22); g.drawImage(person(look, 'down-0'), -SPR_W / 2, -SPR_H / 2); g.restore();
+      return c; };
+    // a big beach umbrella
+    const umbrella = (u, v, cols) => {
+      const c = mk(64, 64), g = c.getContext('2d'); place(c, u, v, 32, 62, 3);
+      for (let y = -4; y <= 4; y++) for (let x = -24; x <= 24; x++) if ((x / 24) * (x / 24) + (y / 4.5) * (y / 4.5) <= 1) R(g, 38 + x, 58 + y, 1, 1, 'rgba(80,58,30,.2)');
+      R(g, 31, 14, 2, 49, '#f4f1ea'); R(g, 32, 14, 1, 49, '#cfcac0');
+      for (let x = -30; x <= 30; x++) { const hc = Math.round(13 * Math.sqrt(Math.max(0, 1 - (x / 30.5) * (x / 30.5)))), col = Math.floor((x + 32) / 6) % 2 ? cols[0] : cols[1];
+        for (let z = 0; z <= hc; z++) R(g, 32 + x, 19 - z, 1, 1, z === 0 ? mix(col, '#282828', 0.3) : z === hc ? mix(col, '#ffffff', 0.25) : col);
+        if (((x + 32) % 6) < 3) R(g, 32 + x, 20, 1, 1, mix(col, '#282828', 0.3)); }
+      R(g, 31, 4, 2, 3, '#f4f1ea');
+      return c; };
+    const RR = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    const limb = (g, a, b, w, c) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2) + 1;
+      for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n; RR(g, Math.round(x - w / 2), Math.round(y - w / 2), w, w, c); } };
+    const OUT = '#1d1612';
+    // a weight plate, seen from the side, outlined like the sprites
+    const plate = (g, cx, cy, r) => { for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = Math.hypot(x, y); if (d > r + 0.6) continue;
+        RR(g, Math.round(cx + x), Math.round(cy + y), 1, 1, d > r - 0.5 ? OUT : d < 1.2 ? '#c9ccd1' : (x + y < -r * 0.6 ? '#4a4a54' : '#2c2c33')); } };
+    // the bench press: the rep's side-view sprite laid flat on their back, lower legs hanging off the end to the sand,
+    // pressing the bar up from the chest and bringing it back down
+    const bench = (u, v, look) => {
+      const W = 64, H = 52, X = 10, Y = 48, c = mk(W, H), g = c.getContext('2d'); place(c, u, v, 32, 46);
+      const side = person(look, 'side-0'), knock = person(look, 'knockside-2');
+      anims.push((t) => { const f = (1 - Math.cos(t / 1600 * 2 * Math.PI)) / 2;       // 0 at the chest, 1 locked out
+        g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+        RR(g, 4, Y - 3, 52, 2, 'rgba(80,58,30,.25)');
+        // the rack behind the head and the bench under the body
+        [X - 7, X - 3].forEach(x => { RR(g, x, 6, 3, Y - 8, OUT); RR(g, x + 1, 7, 1, Y - 10, '#b8bcc2'); });
+        RR(g, X - 8, 10, 8, 3, OUT); RR(g, X - 7, 11, 6, 1, '#8d9298');
+        [X + 4, X + 34].forEach(x => { RR(g, x, Y - 12, 4, 8, OUT); RR(g, x + 1, Y - 12, 2, 7, '#4a4a54'); });
+        RR(g, X - 1, Y - 13, 42, 5, OUT); RR(g, X, Y - 12, 40, 3, '#3a3a44'); RR(g, X, Y - 12, 40, 1, '#5a5a66');
+        // the body, flat on its back (sprite rows run head to toe along the bench, face up), cut at the knee
+        g.save(); g.translate(X, Y); g.rotate(-Math.PI / 2); g.beginPath(); g.rect(0, 0, 36, 40); g.clip(); g.drawImage(side, 0, 0); g.restore();
+        // the lower legs, upright, feet on the sand past the end of the bench
+        g.drawImage(side, 13, 37, 9, 13, X + 34, Y - 17, 9, 13);
+        // the pressing arm: the sprite's own forearm and hand, rising straight up off the chest
+        const L = Math.round(3 + 11 * f), ax = X + 20, chest = Y - 24;
+        for (let k = 0; k < L; k++) g.drawImage(knock, 25, 20, 1, 6, ax, chest - k, 6, 1);           // a slice of the sleeve, run upward
+        RR(g, ax - 1, chest - L, 1, L + 1, OUT); RR(g, ax + 6, chest - L, 1, L + 1, OUT);
+        g.save(); g.translate(ax, chest - L); g.rotate(-Math.PI / 2); g.drawImage(knock, 26, 20, 8, 6, 0, 0, 8, 6); g.restore();
+        plate(g, ax + 3, chest - L - 6, 6); });
+      return c; };
+    // squats: an overhead squat, both arms up holding the bar, sitting down and standing back up
+    const squat = (u, v, look) => {
+      const W = 46, H = 60, c = mk(W, H), g = c.getContext('2d'); place(c, u, v, 23, 57);
+      const win = person(look, 'win');
+      // both arms up: the sprite's raised arm, mirrored onto the other side
+      const up = document.createElement('canvas'); up.width = 36; up.height = 52; { const q = up.getContext('2d'); q.drawImage(win, 0, 0);
+        q.save(); q.beginPath(); q.rect(0, 0, 18, 52); q.clip(); q.clearRect(0, 0, 18, 52); q.translate(36, 0); q.scale(-1, 1); q.drawImage(win, 0, 0); q.restore(); }
+      anims.push((t) => { const f = (1 - Math.cos(t / 2000 * 2 * Math.PI)) / 2, d = Math.round(9 * f), ox = 5, oy = 6;
+        g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+        RR(g, ox + 6, oy + 49, 24, 2, 'rgba(80,58,30,.25)');
+        // legs: squashed down and knees out as they sit, the shoes staying put on the sand
+        const lw = Math.round(36 * (1 + 0.012 * d)), lx = ox + Math.round((36 - lw) / 2);
+        g.drawImage(up, 0, 46, 36, 6, lx, oy + 46, lw, 6);
+        g.drawImage(up, 0, 36, 36, 10, lx, oy + 36 + d, lw, 10 - d);
+        // the upper body, lowered with them
+        g.drawImage(up, 0, 0, 36, 36, ox, oy + d, 36, 36);
+        // the bar overhead in both hands, a plate at each end
+        const by = oy + d + 3;
+        RR(g, ox - 3, by - 1, 42, 3, OUT); RR(g, ox - 2, by, 40, 1, '#b8bcc2');
+        plate(g, ox - 3, by, 6); plate(g, ox + 39, by, 6); });
+      return c; };
+
+    // one thing going on in each yard down the street, in its roomiest spot
+    const KINDS = ['lounge', 'bench', 'lounge', 'squat'];
+    for (let k = 1, n = 0; k < NS - 1; k++) {
+      const a = street.stops[k], b = street.stops[k + 1], mu = (a.ub + a.U + b.ub + b.U) / 4, mv = (a.vb + a.V + b.vb + b.V) / 4;
+      let best = null, bs = -1e9;
+      cands.forEach(c => { if (c.r < 16 || !far(c, 80)) return; const sc = c.r * 2 - Math.hypot(c.u - mu, c.v - mv) * 0.5; if (sc > bs) { bs = sc; best = c; } });
+      if (!best) continue;
+      taken.push(best);
+      const h = hsh(k, 77), cols = CHAIR[h % CHAIR.length], kd = KINDS[n++ % KINDS.length];
+      if (kd === 'bench') bench(best.u, best.v, lookFor(who++));
+      else if (kd === 'squat') squat(best.u, best.v, lookFor(who++));
+      else { lounger(best.u, best.v, lookFor(who++), cols, false); umbrella(best.u + 16, best.v - 16, cols); }
+    }
+
+    // ---- things in the sand: sand castles, beach balls, a pail and shovel, crabs scuttling about ----
+    const paintCrab = (g, fr) => {
+      R(g, 3, 9, 10, 1, 'rgba(80,58,30,.3)');
+      [[4, 5], [6, 5], [9, 5], [11, 5]].forEach(([x, y], i) => { const up = (i + fr) % 2; R(g, x - (x < 8 ? 1 : -1), y + 2 + up, 1, 2 - up, '#b8401f'); });
+      R(g, 4, 4, 8, 4, '#e2552f'); R(g, 5, 3, 6, 1, '#e2552f'); R(g, 5, 4, 5, 1, '#f07a4e'); R(g, 4, 7, 8, 1, '#b8401f');
+      R(g, 6, 1, 1, 2, '#b8401f'); R(g, 9, 1, 1, 2, '#b8401f'); R(g, 6, 0, 1, 1, '#1d1d21'); R(g, 9, 0, 1, 1, '#1d1d21');
+      R(g, 1, 2 + fr, 3, 2, '#e2552f'); R(g, 1, 2 + fr, 1, 1, '#f07a4e'); R(g, 12, 2 + (1 - fr), 3, 2, '#e2552f'); R(g, 14, 2 + (1 - fr), 1, 1, '#f07a4e');
+    };
+    const SAND = '#e8c98e', SANDL = '#f6deaa', SANDD = '#c6a46a', SANDDD = '#a88a56';
+    const deco = (kind, u, v, h) => {
+      if (kind === 'crab') { const c = mk(16, 10), g = c.getContext('2d'), q = isoPt(u, v), ph = h % 5000; c.style.zIndex = objZ(u, v) + 1;
+        anims.push((t) => { const tt = (t + ph) % 5000, on = tt < 1800, mv = on ? Math.sin(tt / 1800 * Math.PI * 2) * 7 : 0, fr = on ? Math.floor(t / 90) % 2 : 0;
+          g.clearRect(0, 0, 16, 10); paintCrab(g, fr); at(c, q.x + mv, q.y, 8, 9); }); return; }
+      if (kind === 'ball') { const c = mk(14, 14), g = c.getContext('2d'); place(c, u, v, 7, 12);
+        const SEG = ['#e0482a', '#f6f1e6', '#2a7ad8', '#f2c94a', '#f6f1e6', '#5bb08a'], rot = (h % 6);
+        for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const dx = x - 7, dy = y - 6, r = Math.hypot(dx, dy);
+          if (y === 12 && Math.abs(dx) < 5) R(g, x, y, 1, 1, 'rgba(80,58,30,.3)');
+          if (r > 5.6) continue;
+          let col = r < 1.4 ? '#f6f1e6' : SEG[(Math.floor((Math.atan2(dy, dx) + Math.PI) / (Math.PI / 3)) + rot) % 6];
+          if (dx + dy > 4) col = mix(col, '#1d1d21', 0.22); if (dx + dy < -5) col = mix(col, '#ffffff', 0.3); R(g, x, y, 1, 1, col); }
+        return; }
+      if (kind === 'pail') { const c = mk(18, 16), g = c.getContext('2d'); place(c, u, v, 9, 14); const pc = h % 2 ? '#3d8fb0' : '#e0482a', pl = h % 2 ? '#6fb6d4' : '#f07a5e';
+        R(g, 1, 14, 16, 1, 'rgba(80,58,30,.28)');
+        for (let y = 6; y <= 13; y++) { const w = 3 + Math.round((y - 6) * 0.15); R(g, 6 - w, y, w * 2 + 1, 1, pc); R(g, 6 - w, y, 1, 1, pl); }
+        R(g, 2, 5, 9, 1, pl); R(g, 3, 5, 7, 1, SAND); R(g, 4, 4, 5, 1, SAND);
+        for (let x = 2; x <= 10; x++) R(g, x, 2 + Math.round(Math.abs(x - 6) * 0.5), 1, 1, '#e8e4da');
+        for (let y = 0; y <= 9; y++) R(g, 14 - Math.round(y * 0.15), y, 1, 1, '#f2c94a');
+        R(g, 12, 10, 4, 3, '#f2c94a'); R(g, 12, 13, 4, 1, SANDD); return; }
+      // a sand castle: a mound, walls and towers with crenellations, a door, a flag (or just two towers)
+      const big = kind === 'castle', c = mk(32, 30), g = c.getContext('2d'); place(c, u, v, 16, 28);
+      R(g, 2, 28, 30, 1, 'rgba(80,58,30,.25)');
+      for (let x = 1; x <= 30; x++) { const hgt = Math.round(3 * Math.sqrt(Math.max(0, 1 - ((x - 15.5) / 15) ** 2))); R(g, x, 27 - hgt, 1, hgt + 1, x < 14 ? SANDL : x < 22 ? SAND : SANDD); }
+      const block = (x0, x1, y0, y1, cren) => { for (let x = x0; x <= x1; x++) R(g, x, y0, 1, y1 - y0, x < x0 + (x1 - x0) * 0.35 ? SANDL : x > x1 - 1 ? SANDDD : x > x0 + (x1 - x0) * 0.7 ? SANDD : SAND);
+        if (cren) for (let x = x0; x <= x1; x += 2) R(g, x, y0 - 2, 1, 2, x < (x0 + x1) / 2 ? SANDL : SANDD); };
+      if (big) { block(7, 24, 15, 25, true); block(3, 9, 9, 25, true); block(22, 28, 9, 25, true); block(12, 19, 6, 15, true);
+        R(g, 14, 20, 4, 5, '#8c6c40'); R(g, 15, 19, 2, 1, '#8c6c40'); R(g, 15, 0, 1, 6, '#6e5c44'); R(g, 16, 0, 4, 3, h % 2 ? '#e0482a' : '#2a7ad8');
+        [[5, 14], [24, 14], [14, 10]].forEach(([x, y]) => R(g, x, y, 2, 2, SANDDD)); R(g, 9, 22, 2, 1, '#fff4dc'); R(g, 21, 23, 2, 1, '#f4b8c8'); }
+      else { block(6, 13, 14, 25, true); block(17, 25, 11, 25, true); block(13, 17, 19, 25, false); R(g, 20, 17, 2, 2, SANDDD); R(g, 9, 21, 2, 1, '#fff4dc'); }
+    };
+    const DECO = ['castle', 'ball', 'crab', 'pail', 'castle2', 'crab', 'ball', 'crab'];
+    const shuffled = cands.filter(c => c.r >= 10).map(c => ({ ...c, h:hsh(Math.round(c.u * 3), Math.round(c.v * 7)) })).sort((a, b) => a.h - b.h);
+    let nd = 0;
+    shuffled.forEach(c => { if (nd >= Math.round(NS * 1.6) || !far(c, 52)) return; taken.push(c); deco(DECO[nd++ % DECO.length], c.u, c.v, c.h); });
+
+    // on the ground itself: little sand hills and pebbles, then the whole beach in the sunset's warm light
+    { const gc = street.ground, gx = gc.getContext('2d'), GW = gc.width, GH = gc.height, im = gx.getImageData(0, 0, GW, GH), d = im.data;
+      const isSand = (i) => Math.abs(d[i] - 234) < 22 && Math.abs(d[i + 1] - 214) < 22 && Math.abs(d[i + 2] - 164) < 28;
+      const put = (x, y, rgb, a) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= GW || y >= GH) return; const i = (y * GW + x) * 4; d[i] += (rgb[0] - d[i]) * a; d[i + 1] += (rgb[1] - d[i + 1]) * a; d[i + 2] += (rgb[2] - d[i + 2]) * a; };
+      let nh = 0;
+      shuffled.slice().reverse().forEach(c => { if (nh >= NS || !far(c, 30)) return; const q = isoPt(c.u, c.v), i0 = (Math.round(q.y) * GW + Math.round(q.x)) * 4; if (!isSand(i0)) return;
+        taken.push(c); nh++; const rx = 9 + c.h % 6, ry = 4 + (c.h >>> 4) % 2;
+        for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 1; x <= rx + 1; x++) { const e = (x / rx) ** 2 + (y / ry) ** 2; if (e > 1.15) continue;
+          if (e > 0.85) { if (x + y * 2 > 0) put(q.x + x, q.y + y, [168, 132, 84], 0.35); continue; }
+          const k = (-x / rx - y / ry) * 0.5; put(q.x + x, q.y + y, k > 0.1 ? [255, 244, 214] : k < -0.25 ? [176, 140, 92] : [240, 222, 176], k > 0.1 ? 0.45 : k < -0.25 ? 0.4 : 0.15); } });
+      const PEB = [[154, 143, 130], [125, 116, 106], [180, 170, 156], [140, 120, 104]];
+      for (let y = 0; y < GH; y += 1) for (let x = 0; x < GW; x += 1) { const hh = hsh(x * 7, y * 13); if (hh % 520) continue; const i = (y * GW + x) * 4; if (!isSand(i)) continue;
+        const n = 1 + (hh >>> 10) % 3; for (let k = 0; k < n; k++) { const px2 = x + ((hh >>> (12 + k * 3)) % 5) - 2, py2 = y + ((hh >>> (14 + k * 2)) % 3) - 1, col = PEB[(hh >>> (5 + k)) % 4];
+          put(px2, py2, col, 1); if ((hh >>> (20 + k)) & 1) put(px2 + 1, py2, col, 0.8); put(px2, py2 + 1, [120, 96, 62], 0.3); } }
+      for (let y = 0; y < GH; y++) { const kk = 0.1 + 0.16 * Math.pow(Math.max(0, 1 - y / Math.min(GH, 700)), 1.4);
+        for (let x = 0; x < GW; x++) { const i = (y * GW + x) * 4; d[i] += (246 - d[i]) * kk; d[i + 1] += (146 - d[i + 1]) * kk; d[i + 2] += (104 - d[i + 2]) * kk; } }
+      gx.putImageData(im, 0, 0); }
+
+    // ---- a guy fishing for sharks at the far left corner of the beach: back to us, a heavy surf rod held up high, the line out
+    // past the breakers, his cooler and a spare rod in a sand spike beside him. Every so often something big takes it ----
+    { const E = SO_ROAD.ends(G); let fsv = E.a + 30;
+      for (let sv = E.a; sv < E.b; sv += 2) { if (pt(sv, WL + 15).x >= 30) { fsv = sv; break; } }
+      const q = pt(fsv, WL + 15), z = zAt(q) + 1, FW = 120, FH = 100, ox = 22, oy = 96;
+      const c = mk(FW, FH, z), g = c.getContext('2d'); at(c, q.x, q.y, ox, oy);
+      const look = { ...lookFor(9), bare:false, tk:'#7d8a6a', hat:'cap', bs:'#4a5a6a' }, body = person(look, 'up-0');
+      const room = Math.max(30, Math.min(60, q.y - 6));
+      window.SO_FISH = { x:q.x, y:q.y, top:q.y - room - 2 };
+      const butt = [33, 76], tip0 = [74, oy - room], end = [112, oy - room + 30];
+      let fight = 0, nextF = 9000 + Math.random() * 8000, t00 = 0;
+      const curve = (a, b, ctl, col, w) => { for (let i = 0; i <= 60; i++) { const s = i / 60, x = (1 - s) * (1 - s) * a[0] + 2 * (1 - s) * s * ctl[0] + s * s * b[0], y = (1 - s) * (1 - s) * a[1] + 2 * (1 - s) * s * ctl[1] + s * s * b[1]; R(g, Math.round(x), Math.round(y), w, w, col); } };
+      anims.push((t) => {
+        if (!t00) t00 = t; const tl = t - t00;
+        if (!fight && tl > nextF) fight = tl;
+        let k = 0; if (fight) { const ft = (tl - fight) / 3800; if (ft >= 1) { fight = 0; nextF = tl + 16000 + Math.random() * 14000; } else k = Math.sin(Math.PI * ft) * (0.7 + 0.3 * Math.sin(tl / 90)); }
+        g.clearRect(0, 0, FW, FH);
+        R(g, 8, oy - 1, 30, 3, 'rgba(80,58,30,.28)');
+        // the cooler and the spare rod in its spike
+        R(g, 42, oy - 9, 14, 9, '#f4f1ea'); R(g, 42, oy - 9, 14, 3, '#3d8fb0'); R(g, 54, oy - 9, 2, 9, '#c9c5bb'); R(g, 47, oy - 11, 4, 2, '#3d8fb0'); R(g, 41, oy, 16, 1, 'rgba(80,58,30,.3)');
+        R(g, 62, oy - 12, 2, 12, '#e8e4da'); limb(g, [63, oy - 12], [86, oy - 70 + 20], 1, '#2a2a30'); R(g, 62, oy - 16, 2, 4, '#1d1d21');
+        // him, and the rod he's holding, bending harder when something's on
+        g.drawImage(body, 4, oy - 50);
+        const tip = [tip0[0] + 10 * k, tip0[1] + 22 * k], ctl = [(butt[0] + tip[0]) / 2 + 2 + 6 * k, (butt[1] + tip[1]) / 2 - 4 + 6 * k];
+        curve(butt, tip, ctl, '#2a2a30', 1); R(g, butt[0] - 1, butt[1] - 1, 3, 4, '#1d1d21'); R(g, butt[0] + 2, butt[1] - 5, 3, 3, '#c9ccd1');
+        // the line out to the water: slack with a sag, pulled tight when he's fighting it
+        const e = [end[0] + 4 * Math.sin(tl / 160) * k, end[1]];
+        const lc = [(tip[0] + e[0]) / 2, Math.max(tip[1], e[1]) + 10 * (1 - k)];
+        curve(tip, e, lc, 'rgba(240,240,236,.85)', 1);
+        if (k > 0.15) { for (let a = 0; a < 14; a++) { const an = a / 14 * 2 * Math.PI, r = 2 + 4 * k + (a % 2) * 2; R(g, Math.round(e[0] + Math.cos(an) * r), Math.round(e[1] + Math.sin(an) * r * 0.45 - (a % 3) * k * 2), 1, 1, 'rgba(255,240,226,.9)'); }
+          if (k > 0.5) [[0, -5], [1, -4], [2, -3], [-1, -3], [3, -2], [-2, -2], [0, -4], [1, -3], [0, -3]].forEach(([dx, dy]) => R(g, Math.round(e[0] - 6 + dx), Math.round(e[1] + dy), 1, 1, '#54626e')); }
+        else for (let x = -2; x <= 2; x++) R(g, Math.round(e[0]) + x, Math.round(e[1]) + 1, 1, 1, 'rgba(255,240,226,.6)');
+      });
+    }
+    // gulls: now and then one, two or three fly over, flapping
+    { const GULL = [['.WW.....WW.', 'W..W.B.W..W', '....BBB....'], ['...........', '.WWWWBWWWW.', 'W...BBB...W']];
+      const COL = { W:'#d9d1cf', B:'#fff3ea' }, TIPC = '#4a4450';
+      const gfr = GULL.map(rows => { const cv = document.createElement('canvas'); cv.width = 11; cv.height = 3; const g = cv.getContext('2d');
+        rows.forEach((row, y) => { for (let x = 0; x < 11; x++) if (row[x] !== '.') R(g, x, y, 1, 1, (row[x] === 'W' && (x < 2 || x > 8)) ? TIPC : COL[row[x]]); }); return cv; });
+      let flock = [], nextG = 3000 + Math.random() * 5000, g0 = 0;
+      anims.push((t) => {
+        if (!g0) g0 = t; const tl = t - g0;
+        if (!flock.length && tl > nextG) { const dir = Math.random() < 0.5 ? 1 : -1, n = 1 + Math.floor(Math.random() * 3), y0 = 10 + Math.random() * 70, sc = 1.6 + Math.random() * 0.8;
+          for (let i = 0; i < n; i++) { const el = mk(11, 3, 2000000); el.style.width = Math.round(11 * S * sc) + 'px'; el.style.height = Math.round(3 * S * sc) + 'px';
+            flock.push({ el, dir, x:dir > 0 ? -20 - i * 16 : street.WW + 20 + i * 16, y:y0 + i * 7 - (i % 2) * 12, ph:i * 120 + Math.random() * 200, sc, fr:-1 }); }
+          nextG = tl + 10000 + Math.random() * 14000; }
+        flock = flock.filter(o => { o.x += o.dir * 0.85; const fr = Math.floor((t + o.ph) / 230) % 2;
+          if (fr !== o.fr) { o.fr = fr; const g = o.el.getContext('2d'); g.clearRect(0, 0, 11, 3); g.drawImage(gfr[fr], 0, 0); }
+          at(o.el, o.x, o.y + Math.sin((t + o.ph) / 700) * 3, 5.5, 1.5, o.dir < 0 ? ' scaleX(-1)' : '');
+          if (o.x < -40 || o.x > street.WW + 40) { o.el.remove(); return false; } return true; });
+      });
+    }
+
+    // ---- the water: waves, surfers, dolphins, sharks ----
+    const gcv = street.ground, Wc = gcv.width, top = Math.min(gcv.height, 360);
+    const XS = [], YS = [], WS = [], SS = [];
+    let ymax = 0;
+    for (let y = 0; y < top; y++) for (let x = 0; x < Wc; x++) {
+      const a = x - street.X0, b = 2 * (y - street.Y0), r = SO_ROAD.toRoad((b + a) / 2, (b - a) / 2, G), w = r.off - WL + wob(r.s);
+      if (w > -130 && w < 16) { XS.push(x); YS.push(y); WS.push(w); SS.push(r.s); if (y > ymax) ymax = y; }
+    }
+    const wave = mk(Wc, ymax + 1, 2); at(wave, 0, 0, 0, 0);
+    const wg = wave.getContext('2d'), img = wg.createImageData(Wc, ymax + 1), D = img.data, N = XS.length;
+    const SURF = ['....h....', '...hhs...', '....s....', '.sWWWWWs.', '...WWW...', '...WWW...', '..W...W..', '.W.....W.', 'BBBBBBBBBBB', '.BBBBBBBBB.'];
+    const DOL = ['........d......', '.......dd......', 'd..dddddddddd..', 'dddddddddddde..', 'd..bbbbbbbbbbdd', '.....bbbbbb....'];
+    const FIN = ['..g....', '..gg...', '..ggg..', '.gggg..', '.ggggg.', 'gggggg.'];
+    const Z = 3;
+    const blk = (x, y, c) => { for (let a = 0; a < Z; a++) for (let b = 0; b < Z; b++) px(x + a, y + b, c[0], c[1], c[2], 1); };
+    // where the water meets the sand in each column of the screen: sea life keeps well out from it, up toward the horizon
+    const SHY = new Array(Wc).fill(0);
+    for (let x = 0; x < Wc; x++) { let y = 0; for (; y < top; y++) { const a = x - street.X0, b = 2 * (y - street.Y0), r = SO_ROAD.toRoad((b + a) / 2, (b - a) / 2, G); if (r.off - WL + wob(r.s) > -4) break; } SHY[x] = y; }
+    const shy = (x) => SHY[Math.max(0, Math.min(Wc - 1, Math.round(x)))];
+    const okX = (min) => { const xs = []; for (let x = 40; x < Wc - 40; x++) if (shy(x) >= min) xs.push(x); return xs; };
+    const DY = (x) => Math.max(30, Math.round(shy(x) * 0.42)), SY = (x) => Math.max(22, Math.round(shy(x) * 0.38));
+    const farOut = (h, o0, o1, ymin) => { for (let k = 0; k < 14; k++) { const hh = hsh(h, k), sv = LY.jog.a + 50 + hh % Math.max(1, LY.jog.b - LY.jog.a - 100), off = o0 - (hh >>> 7) % (o0 - o1), q = pt(sv, off);
+        if (q.y >= ymin && q.x > 40 && q.x < Wc - 40) return { sv, off }; } return null; };
+    const px = (x, y, r, g, b, a) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= Wc || y > ymax) return; const i = (y * Wc + x) * 4;
+      const a0 = D[i + 3] / 255, an = a + a0 * (1 - a); if (an <= 0) return; D[i] = (r * a + D[i] * a0 * (1 - a)) / an; D[i + 1] = (g * a + D[i + 1] * a0 * (1 - a)) / an; D[i + 2] = (b * a + D[i + 2] * a0 * (1 - a)) / an; D[i + 3] = an * 255; };
+    const tmpl = (rows, x, y, cols, flip) => { const h = rows.length, w = rows[0].length;
+      rows.forEach((row, ry) => { for (let rx = 0; rx < w; rx++) { const ch = row[flip ? w - 1 - rx : rx], c = cols[ch]; if (c) px(x - (w >> 1) + rx, y - h + 1 + ry, c[0], c[1], c[2], 1); } }); };
+    const T = 6200, NW = 2, splashes = [], BOARDS = [[242, 201, 74], [79, 179, 181], [224, 112, 90], [246, 241, 230]];
+    let dol = [], nextDol = 4000, shark = null, nextShark = 9000, t00 = 0;
+    const tick = () => {
+      if (document.hidden || !document.contains(wave)) return;
+      const t = performance.now(); if (!t00) t00 = t; const tl = t - t00;
+      D.fill(0);
+      // waves
+      for (let i = 0; i < NW; i++) {
+        const ph = (tl / T + i / NW), p = ph % 1, cyc = Math.floor(ph), base = -4 - 72 * Math.pow(1 - p, 1.15), fade = Math.min(1, p / 0.15);
+        for (let j = 0; j < N; j++) {
+          const w = WS[j], sv = SS[j], wc = base + 1.6 * Math.sin(sv / 13 + cyc * 1.7 + i * 2), d = w - wc;
+          if (p < 0.7) {
+            const gr = 0.4 + 0.6 * p / 0.7;           // the swell stands up as it comes in
+            if (d > -1.6 * gr - 0.5 && d < 1.6 * gr + 0.5) px(XS[j], YS[j], 255, 232, 208, 0.97 * fade);
+            else if (d > 0 && d < 3 + 6 * gr) px(XS[j], YS[j], 52, 54, 108, (0.3 + 0.3 * gr) * fade);
+            else if (d < 0 && d > -3 - 5 * gr) px(XS[j], YS[j], 236, 168, 136, 0.35 * fade);
+          } else if (p < 0.84) {
+            const k = (p - 0.7) / 0.14, band = 3 + 11 * k;
+            if (d > -band && d < 3 && hsh(j, (tl / 120) | 0) % 6) px(XS[j], YS[j], 255, 238, 220, 0.97);
+            else if (d >= 3 && d < 7) px(XS[j], YS[j], 52, 54, 108, 0.4);
+          } else {
+            const q = (p - 0.84) / 0.16, front = -8 + 21 * Math.sin(Math.PI * Math.min(1, q * 1.3)), fq = 1 - q;
+            if (w > Math.max(-14, front - 20) && w < front) { if (w > front - 1.5) px(XS[j], YS[j], 255, 242, 228, fq); else if (hsh(j, cyc) % 5 < 3) px(XS[j], YS[j], 250, 226, 206, 0.8 * fq); else px(XS[j], YS[j], 230, 190, 170, 0.5 * fq); }
+          }
+        }
+      }
+      // dolphins: a jump now and then, sometimes two
+      if (tl > nextDol && !dol.length && LY.jog) {
+        const h = hsh(tl | 0, 9), dir = h & 1 ? 1 : -1, xs = okX(56);
+        if (xs.length) { const x0 = xs[h % xs.length] - dir * 22; dol.push({ x0, dir, t0:tl }); if ((h >>> 9) % 3 === 0) dol.push({ x0:x0 - dir * 24, dir, t0:tl + 300 }); }
+        nextDol = tl + 6000 + (h >>> 12) % 7000;
+      }
+      dol = dol.filter(o => {
+        const f = (tl - o.t0) / 1400, xe = o.x0 + o.dir * 46; if (f < 0) return true; if (f > 1) { splashes.push({ x:xe, y:DY(xe), t0:tl }); return false; }
+        if (!o.out) { o.out = true; splashes.push({ x:o.x0, y:DY(o.x0), t0:tl }); }
+        const qx = o.x0 + o.dir * 46 * f, q = { x:qx, y:DY(qx) }, h = Math.min(40, q.y - 4) * Math.sin(Math.PI * f), ang = -0.95 * Math.cos(Math.PI * f), ca = Math.cos(ang), sa = Math.sin(ang);
+        DOL.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) { const ch = row[o.dir < 0 ? row.length - 1 - rx : rx]; if (ch === '.') continue;
+          const lx = (rx - 7) * o.dir, ly = ry - 3, X = lx * ca - ly * sa * o.dir, Y = lx * sa * o.dir + ly * ca;
+          const c = ch === 'b' ? [207, 219, 226] : ch === 'e' ? [26, 20, 32] : [95, 127, 150]; blk(Math.round(q.x + X * o.dir * Z), Math.round(q.y - h + Y * Z), c); } });
+        return true; });
+      // a shark's fin, cruising by
+      if (!shark && tl > nextShark) { const h = hsh(tl | 0, 31), dir = h & 1 ? 1 : -1, xs = okX(50);
+        if (xs.length > 40) { const a = xs[0], b = xs[xs.length - 1]; shark = { s0:dir > 0 ? a : b, s1:dir > 0 ? b : a, dir, t0:tl, dur:Math.max(6000, (b - a) * 40) }; } else nextShark = tl + 20000; }
+      if (shark) { const f = (tl - shark.t0) / shark.dur;
+        if (f >= 1) { shark = null; nextShark = tl + 16000 + (hsh(tl | 0, 3) % 14000); }
+        else { const sx = shark.s0 + (shark.s1 - shark.s0) * f, q = { x:Math.round(sx), y:Math.round(SY(sx)) }, bob = Math.round(Math.sin(tl / 300));
+          if (q.y >= 20) {
+            for (let k = 1; k < 26; k++) for (let w2 = 0; w2 < 2; w2++) { px(q.x - shark.dir * (6 + k), q.y + Math.round(k * 0.4) + w2, 255, 226, 204, 0.65 - k * 0.024); px(q.x - shark.dir * (6 + k), q.y - Math.round(k * 0.25) + w2, 255, 226, 204, 0.5 - k * 0.019); }
+            FIN.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) { const ch = row[shark.dir < 0 ? row.length - 1 - rx : rx]; if (ch !== '.') blk(q.x + (rx - 3) * Z, q.y + bob + (ry - FIN.length + 1) * Z, rx > 3 === shark.dir > 0 ? [70, 82, 94] : [96, 110, 122]); } });
+            for (let x = -10; x <= 10; x++) px(q.x + x, q.y + bob + 2, 255, 230, 210, 0.7); } } }
+      // splashes
+      for (let k = splashes.length - 1; k >= 0; k--) { const sp = splashes[k], f = (tl - sp.t0) / 450; if (f > 1) { splashes.splice(k, 1); continue; }
+        for (let a = 0; a < 24; a++) { const an = a / 24 * 2 * Math.PI, r = 2 + 12 * f; px(sp.x + Math.cos(an) * r, sp.y + Math.sin(an) * r * 0.5 - 3 * Math.sin(Math.PI * f) * (a % 2), 255, 238, 220, 0.9 * (1 - f)); } }
+      wg.putImageData(img, 0, 0);
+      anims.forEach(fn => fn(t));
+    };
+    tick();
+    if (!reduceMotion) timer = setInterval(tick, 50);
+  };
+  const hexToRgb = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+});
