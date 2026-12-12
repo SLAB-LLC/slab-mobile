@@ -72,7 +72,7 @@ function introKit(g, T){
   const walk = () => 'side-' + (Math.floor(T / 150) % 2);
   let rideCv = introKit.ride; if (!rideCv) { rideCv = introKit.ride = document.createElement('canvas'); rideCv.width = RIDER_W; rideCv.height = RIDER_H; }
   const rider = (look, x, y, flip, moving, buddy) => {
-    if (look === CHAD_LOOK && chadBody) {           // his real art, with room for a passenger
+    if (look === CHAD_LOOK && (chadBody || chadSeg.front)) {           // his real art, with room for a passenger
       const S = introKit.S || 3;
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
       chadRide(g, Math.round(x) * S, Math.round(y) * S, S, { dir: flip ? -1 : 1, moving, T, buddy: buddy && buddy.look ? buddy.look : buddy,

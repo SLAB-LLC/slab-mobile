@@ -88,12 +88,38 @@ if (CHAD_SHEET) buildAvatarFrames(CHAD_SHEET).then(f => { chadFrameSet = f; if (
 const CHAD_BODY = /*CHAD_BODY*/null;
 let chadBody = null;
 if (CHAD_BODY) { const im = new Image(); im.onload = () => { chadBody = im; }; im.src = CHAD_BODY; }
-// Chad on his Segway. g is in real canvas pixels and u is how many of them make one stage pixel. (x, y) is where
+// Chad on his Segway, as drawn art (tools/game/chad-seg-front|side|back.webp, put here by build.py): facing us when
+// he is parked or talking, three-quarter view when he rolls right, his back when a scene asks for it (o.pose).
+const CHAD_SEG = /*CHAD_SEG*/null;
+const chadSeg = {};
+if (CHAD_SEG) Object.keys(CHAD_SEG).forEach(k => { const im = new Image(); im.onload = () => { chadSeg[k] = im; }; im.src = CHAD_SEG[k]; });
+function chadSegRide(g, x, y, u, o){
+  const dir = o.dir === -1 ? -1 : 1, T = o.T || 0, mv = !!o.moving;
+  const im = chadSeg[o.pose] || (mv && dir === 1 && chadSeg.side) || chadSeg.front;
+  const by = y + (mv ? Math.round(Math.sin(T / 90)) * u : 0), h = 88 * u, w = h * im.naturalWidth / im.naturalHeight;
+  g.save();
+  if (o.buddy) {                                  // the passenger stands on the back and hangs on
+    const c = spriteCanvas(o.buddy, 'idle', mv ? 'shout' : 'happy');
+    g.imageSmoothingEnabled = false;
+    const bx = x - dir * 17 * u, lean = mv ? -dir * u : 0;
+    g.drawImage(c, Math.round(bx - SPR_W * u / 2 + lean), Math.round(by - (SPR_H + 7) * u), SPR_W * u, SPR_H * u);
+    if (o.buddyOver) o.buddyOver(bx + lean, by - 7 * u);
+  }
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.translate(Math.round(x), Math.round(by)); if (mv) g.rotate(dir * .05);
+  g.drawImage(im, -w / 2, -h, w, h);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (mv) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(Math.round(x - dir * 30 * u - 3 * u), Math.round(by - 9 * u), 6 * u, Math.max(1, Math.round(u * .8))); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(Math.round(x - dir * 36 * u - 4 * u), Math.round(by - 4 * u), 8 * u, Math.max(1, Math.round(u * .8))); }
+  g.restore();
+  return true;
+}
+// Chad on his Segway (older art: his standing figure on a Segway drawn here). g is in real canvas pixels and u is how many of them make one stage pixel. (x, y) is where
 // the wheel meets the ground. o.dir 1 rolls right, -1 left; o.buddy is a look that rides along behind him;
 // o.T is the clock (wheel spin and bounce), o.moving turns those on. Returns false until the art has loaded.
 function chadRide(g, x, y, u, o){
-  if (!chadBody) return false;
   o = o || {};
+  if (chadSeg.front) return chadSegRide(g, x, y, u, o);
+  if (!chadBody) return false;
   const dir = o.dir === -1 ? -1 : 1, T = o.T || 0, mv = !!o.moving;
   const by = y + (mv ? Math.round(Math.sin(T / 90)) * u : 0);
   const R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x + a * u), Math.round(by + b * u), Math.round(w * u), Math.round(h * u)); };
@@ -149,9 +175,15 @@ function chadFrames(){
 // Chad doesn't "chat". He texts: black screen, grey bubbles from him, blue from you.
 document.head.insertAdjacentHTML('beforeend', `<style>
   .chad-chat #page-chat{ background:#000; }
+  /* black all the way to the edges while his chat is open, so it never sits as a black box on the textured page */
+  .chad-chat #screen:has(#page-chat.visible), .chad-chat #screen-wrap:has(#page-chat.visible){ background:#000 !important; background-image:none !important; }
+  .chad-chat #screen:has(#page-chat.visible)::before, .chad-chat #screen:has(#page-chat.visible)::after, .chad-chat #screen-wrap:has(#page-chat.visible)::before, .chad-chat #screen-wrap:has(#page-chat.visible)::after{ opacity:0 !important; }
+  .chad-pro{ display:flex; align-items:center; gap:10px; align-self:flex-start; max-width:76%; margin:2px 0 8px; padding:10px 12px; border:0; border-radius:14px; background:#1c1c1e; color:#fff; text-align:left; cursor:pointer; font:400 13px/1.3 -apple-system, system-ui, 'Barlow', sans-serif; }
+  .chad-pro i{ flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:9px; background:#F4711E; color:#0b0b0d; font-size:20px; }
+  .chad-pro b{ display:block; font-weight:600; font-size:14.5px; } .chad-pro span span{ color:#8e8e93; } .chad-pro em{ margin-left:auto; padding-left:6px; font-style:normal; color:#0a84ff; font-weight:600; white-space:nowrap; }
   .chad-chat #page-chat .mascot-wrap{ padding-bottom:10px; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1); text-align:center; }
-  .chad-chat #page-chat .mascot-name{ font:600 16px/1.2 -apple-system, system-ui, 'Barlow', sans-serif; letter-spacing:0; }
-  .chad-chat #page-chat .chat-status{ font:400 11.5px/1.3 -apple-system, system-ui, 'Barlow', sans-serif; color:#8e8e93; }
+  .chad-chat #page-chat .mascot-name{ font:700 26px/1.15 -apple-system, system-ui, 'Barlow', sans-serif; letter-spacing:0; }
+  .chad-chat #page-chat .chat-status{ margin-top:3px; font:400 13.5px/1.3 -apple-system, system-ui, 'Barlow', sans-serif; color:#8e8e93; }
   .chad-chat #chat-bubbles::before{ content:'Text Message · Today'; display:block; margin:2px 0 10px; text-align:center; font:500 11px/1 -apple-system, system-ui, 'Barlow', sans-serif; color:#8e8e93; }
   .chad-chat #chat-bubbles .bubble{ max-width:76%; padding:8px 13px; border:0; border-radius:19px; font:400 16px/1.32 -apple-system, system-ui, 'Barlow', sans-serif; box-shadow:none; }
   .chad-chat #chat-bubbles .bubble.bot{ background:#26262a; color:#fff; border-bottom-left-radius:5px; }
@@ -201,3 +233,25 @@ if (APP) {
   // the company coach's own sheet loads first (its frames are what Chad hands back), then Chad takes the tab
   const chadWait = setInterval(() => { if (avatarFrames.marshall) { clearInterval(chadWait); appSafe('chad', chadApply); } }, 200);
 }
+
+// When Chad points at Marshall, Kornfeld, the Vault or Pro, the message gets a link card under it that opens the
+// Pro sheet, the way a text with a link shows a preview. Only for his own replies, never his hello.
+const CHAD_PRO_RE = /\b(Marshall|Kornfeld|Golden Door|the Vault|Pro)\b/;
+function chadProLinks(){
+  const box = $('chat-bubbles'); if (!box || !chadOn()) return;
+  box.querySelectorAll('.bubble.bot').forEach((b, i) => {
+    if (i === 0 || b.dataset.chadPro || !CHAD_PRO_RE.test(b.textContent || '')) return;
+    b.dataset.chadPro = '1';
+    if (b.nextElementSibling && b.nextElementSibling.classList.contains('chad-pro')) return;
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'chad-pro';
+    a.innerHTML = '<i class="ph-fill ph-lightning" aria-hidden="true"></i><span><b>SLAB Pro</b><span>Marshall, the whole Vault, no ads</span></span><em>Get it ›</em>';
+    a.onclick = () => { haptic('tap'); openGoPro('Chad only knows the basics.'); };
+    b.after(a);
+  });
+}
+if (APP) appSafe('chad pro links', () => {
+  const box = $('chat-bubbles'); if (!box) return;
+  let t = 0;
+  // replies type themselves out, so wait until the text has stopped changing
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(chadProLinks, 700); }).observe(box, { childList:true, subtree:true, characterData:true });
+});
