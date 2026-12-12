@@ -192,8 +192,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .in-dots s{ position:absolute; left:0; top:0; bottom:0; width:0; background:#F4711E; text-decoration:none; }
   .in-tr{ display:flex; gap:8px; }
   .in-cap{ cursor:pointer; transition:background .25s, border-color .25s; }
-  .in-cap.chad{ background:#0a84ff; border-color:#0a84ff; color:#fff; border-radius:20px 20px 20px 6px; }
-  .in-cap.chad b{ color:rgba(255,255,255,.75); }
   .in-caret{ display:inline-block; width:2px; height:1em; margin-left:2px; vertical-align:-2px; background:currentColor; animation:in-caret 1s steps(2) infinite; }
   @keyframes in-caret{ 50%{ opacity:0; } }
   .in-hint{ margin:10px 16px 0; text-align:center; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.2em; color:#55554f; cursor:pointer; }
