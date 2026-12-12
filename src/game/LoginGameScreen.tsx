@@ -164,6 +164,9 @@ export default function LoginGameScreen() {
           scrollEnabled={false}
           overScrollMode="never"
           textZoom={100}
+          // the app never zooms
+          setBuiltInZoomControls={false}
+          setDisplayZoomControls={false}
           hideKeyboardAccessoryView
           keyboardDisplayRequiresUserAction={false}
           style={styles.web}

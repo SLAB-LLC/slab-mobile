@@ -510,6 +510,9 @@ export default function GameScreen() {
         overScrollMode="never"
         setSupportMultipleWindows={false}
         textZoom={100}
+        // the app never zooms
+        setBuiltInZoomControls={false}
+        setDisplayZoomControls={false}
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
         style={[styles.web, { backgroundColor: shellBg }]}
