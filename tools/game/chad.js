@@ -69,7 +69,7 @@ spriteCanvas = function(look, pose, mood, flash){
   chadCache.set(key, c);
   return c;
 };
-const CHAD_HELLO = 'Yo. Chad. I work for SLAB. You get three questions a day, rook, so make them count. What’s going on out there?';
+const CHAD_HELLO = 'Yo, I work for SLAB. You get three questions a day, rook, so make them count. What’s going on out there?';
 function chadOn(){ return !!(APP && PLAN && PLAN.plan === 'free'); }
 
 // his energy drink: a white can with four claw slashes (drawn here, on our own art)

@@ -143,6 +143,14 @@ const basicsById = (id) => BASICS.find(l => l.id === id);
 
 // ---- the training: Chad and his slideshow ----
 document.head.insertAdjacentHTML('beforeend', `<style>
+  /* solo reps: the leaderboard title is the pixel face, centered, with no line under it; a bigger SLAB logo up top */
+  html.solo #page-leaderboard .page-head{ text-align:center; margin-bottom:18px; }
+  html.solo #page-leaderboard .page-title{ font:400 19px/1.3 'Press Start 2P', ui-monospace, monospace; letter-spacing:0; color:#F4711E; text-shadow:3px 3px 0 #000; }
+  html.solo #page-leaderboard .page-sub{ display:none; }
+  html.solo .topbar .brand .slab-logo{ height:36px; }
+  /* the locked Vault: the clips sit behind the door, not over its rim */
+  .vault-wrap .vault-peek{ z-index:0; }
+  .vault-wrap .vault{ z-index:1; }
   .lv-real.ct{ aspect-ratio:auto; height:362px; background:#101014; user-select:none; -webkit-user-select:none; cursor:pointer; }
   .ct-screen{ position:absolute; left:14px; right:14px; top:12px; height:178px; padding:14px 14px 10px; border-radius:6px; background:#f3f2ee; color:#141416; box-shadow:0 0 0 3px #2a2a30, 0 10px 24px rgba(0,0,0,.5); overflow:hidden; }
   .ct-screen::before{ content:''; position:absolute; left:0; right:0; top:0; height:5px; background:#F4711E; }

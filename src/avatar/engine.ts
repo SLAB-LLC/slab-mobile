@@ -679,6 +679,8 @@ function composeSprite(look, pose, mood){
     if (col[y][x]) continue;
     if ((col[y - 1] && col[y - 1][x]) || (col[y + 1] && col[y + 1][x]) || col[y][x - 1] || col[y][x + 1]) res[y][x] = OUTLINE;
   }
+  // a hat or hair that reaches the very top row has no room for its outline, so that row closes the shape itself
+  for (let x = 0; x < W; x++) if (res[0][x]) res[0][x] = OUTLINE;
   return res;
 }
 

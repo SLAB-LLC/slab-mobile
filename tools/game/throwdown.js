@@ -17,17 +17,29 @@ const tdLeft = (iso) => {
   return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}:${String(x).padStart(2, '0')}`;
 };
 
+document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap">');
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .td-strip{ display:flex; align-items:center; gap:12px; width:100%; margin:0 0 14px; padding:12px 14px; border-radius:14px; border:1px solid rgba(244,113,30,.5);
-    background:linear-gradient(100deg, rgba(200,40,30,.22), rgba(244,113,30,.10) 60%, transparent), var(--surface); color:var(--text); text-align:left; cursor:pointer; }
+  .td-strip{ position:relative; display:block; width:100%; margin:0 0 14px; padding:14px 14px 13px; border-radius:16px; border:1px solid rgba(244,113,30,.55); overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%, rgba(244,113,30,.20), transparent 62%), linear-gradient(180deg, #1c1410, #121214); color:var(--text); text-align:center; cursor:pointer;
+    box-shadow:0 5px 0 #5c240a, 0 10px 24px rgba(244,113,30,.16); transition:transform .12s, box-shadow .12s; -webkit-tap-highlight-color:transparent; }
+  .td-strip::after{ content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, transparent 38%, rgba(255,220,180,.13) 49%, transparent 58%) no-repeat; background-size:250% 100%; animation:prize-sweep 4.5s ease-in-out infinite; }
+  .td-strip:active{ transform:translateY(3px); box-shadow:0 2px 0 #5c240a, 0 4px 12px rgba(244,113,30,.14); }
   .td-strip.live{ border-color:#e0432c; animation:tdPulse 1.6s ease-in-out infinite; }
-  @keyframes tdPulse{ 50%{ box-shadow:0 0 0 4px rgba(224,67,44,.18); } }
-  .td-strip .k{ display:block; font:700 10.5px/1.2 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; color:#ff8a4a; }
-  .td-strip .t{ display:block; margin-top:2px; font:700 15px/1.25 'Barlow', sans-serif; }
-  .td-strip .s{ display:block; margin-top:1px; font-size:12.5px; color:var(--text-dim); }
-  .td-strip > span{ flex:1; min-width:0; }
-  .td-strip > b{ flex:none; padding:8px 12px; border-radius:10px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; }
-  .td-strip.off > b{ background:var(--surface-2, #1f1f22); color:var(--text-dim); }
+  @keyframes tdPulse{ 50%{ box-shadow:0 5px 0 #5c240a, 0 0 0 4px rgba(224,67,44,.2); } }
+  .td-strip.deny{ animation:claim-deny .5s ease-in-out; border-color:#e8413a; background:radial-gradient(120% 90% at 50% 0%, rgba(232,65,58,.34), transparent 62%), linear-gradient(180deg, #2a1210, #141012); box-shadow:0 5px 0 #5a1512; }
+  .td-strip .td-ttl{ display:block; font:900 25px/1.02 'Orbitron', 'Barlow Condensed', 'Barlow', sans-serif; font-style:italic; letter-spacing:.04em; text-transform:uppercase; transform:skewX(-9deg) scaleX(1.08);
+    background:linear-gradient(180deg, #ffd27a 8%, #ff9a2e 48%, #f0561a 92%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)); }
+  .td-strip .td-rule{ display:block; width:62%; height:2px; margin:8px auto 9px; background:linear-gradient(90deg, transparent, #f0561a 18% 82%, transparent); }
+  .td-strip .td-count{ display:block; font:400 10px/1.5 'Press Start 2P', ui-monospace, monospace; color:#ffd9b8; letter-spacing:0; }
+  .td-strip .td-count b{ color:#fff; font-weight:400; }
+  .td-strip .t{ display:block; margin-top:9px; font:700 15px/1.25 'Barlow', sans-serif; }
+  .td-strip .s{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:9px; font:600 13px/1.3 'Barlow', sans-serif; color:var(--text-dim); }
+  .td-strip .s svg{ flex:none; width:18px; height:18px; image-rendering:pixelated; shape-rendering:crispEdges; }
+  .td-strip .td-go{ display:inline-block; margin-top:10px; padding:8px 16px; border-radius:10px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; }
+  .td-strip .td-deny{ display:flex; align-items:center; justify-content:center; gap:7px; font-size:12.5px; color:#ffb3a8; max-height:0; opacity:0; overflow:hidden; transition:max-height .3s, opacity .3s, margin .3s; }
+  .td-strip .td-deny.on{ max-height:44px; opacity:1; margin-top:9px; }
+  .td-strip .td-deny i{ color:#ff6b5c; font-size:15px; }
+  .td-strip .td-deny b{ color:#fff; }
   .td-chip{ background:#c8402c !important; color:#fff !important; font-weight:700; letter-spacing:.04em; }
   .td-list{ display:grid; gap:8px; max-height:46vh; overflow-y:auto; margin:4px 0 6px; }
   .td-pick{ display:flex; align-items:center; gap:12px; width:100%; padding:8px 12px; border-radius:12px; border:1px solid transparent; background:var(--surface-2, #1f1f22); color:var(--text); text-align:left; cursor:pointer; }
@@ -149,30 +161,61 @@ lbChips = function(rep){
   return tag + tdBaseChips(rep);
 };
 
+// The clock on the box runs on Mountain time, like the server's Thursday: until Thursday it counts down to the
+// start, on Thursday to midnight.
+function tdClock(){
+  let wd = 0, sec = 0;
+  try {
+    const p = {}; new Intl.DateTimeFormat('en-US', { timeZone:'America/Denver', weekday:'short', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' }).formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+    wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday); sec = (+p.hour % 24) * 3600 + (+p.minute) * 60 + (+p.second);
+  } catch (e) { const d = new Date(); wd = d.getDay(); sec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); }
+  const on = wd === 4, left = on ? 86400 - sec : ((4 - wd + 7) % 7) * 86400 - sec;
+  const d = Math.floor(left / 86400), h = Math.floor((left % 86400) / 3600), m = Math.floor((left % 3600) / 60), x = left % 60, z = (n) => String(n).padStart(2, '0');
+  return { on, left, text:(d ? d + 'D ' : '') + z(h) + ':' + z(m) + ':' + z(x), short:d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${x}s` };
+}
+const tdClockHTML = () => { const c = tdClock(); return `${c.on ? 'ENDS IN' : 'STARTS IN'} <b>${c.text}</b>`; };
+// a little pixel skull for the stakes line
+const TD_SKULL = (() => {
+  const rows = ['..XXXXX..', '.XXXXXXX.', 'XXXXXXXXX', 'X..XXX..X', 'X..XXX..X', 'XXXX.XXXX', '.XXXXXXX.', '.X.X.X.X.', '.XXXXXXX.'];
+  let r = '';
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === 'X') r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; });
+  return `<svg viewBox="0 0 9 9" fill="#f3ede2" aria-hidden="true" style="height:18px;width:18px">${r}</svg>`;
+})();
+const TD_STAKES = 'Most XP by midnight wins, the Loser will pay';
 function tdStripHTML(){
   if (!APP || !TD) return '';
   const c = TD.current, l = TD.last;
-  const strip = (cls, k, t, s, b) => `<button class="td-strip ${cls}" id="td-strip" type="button"><span><span class="k">${k}</span><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${b ? `<b>${b}</b>` : ''}</button>`;
-  if (c && c.status === 'active') return strip('live', 'Throwdown · live', `You ${c.me.xp} · ${esc(tdFirst(c.them.name))} ${c.them.xp}`, `Most XP by midnight wins. ${tdLeft(c.endsAt)} left.`, 'Fight');
-  if (c && c.status === 'pending' && !c.iStarted) return strip('live', 'Throwdown Thursday', `${esc(tdFirst(c.them.name))} called you out`, 'Accept or decline before midnight.', 'Answer');
-  if (c && c.status === 'pending') return strip('off', 'Throwdown Thursday', `Waiting on ${esc(tdFirst(c.them.name))}`, 'They have until midnight to answer.', '');
-  if (l && l.result) return strip('', 'Throwdown · final', l.result === 'won' ? `You beat ${esc(tdFirst(l.them.name))}` : l.result === 'lost' ? `${esc(tdFirst(l.them.name))} beat you` : `You and ${esc(tdFirst(l.them.name))} tied`,
-    `${l.me.xp} to ${l.them.xp} XP${l.result === 'won' && !l.punishment ? '. Pick their punishment.' : ''}`, l.result === 'won' && !l.punishment ? 'Pick' : 'View');
-  if (TD.thursday && !TD.sentToday) return strip('', 'Throwdown Thursday', 'Call someone out', TD.canStart ? 'Most XP by midnight wins. Loser pays 15 XP.' : 'Pro reps start throwdowns. You can still accept one.', TD.canStart ? 'Pick' : 'Go Pro');
-  if (TD.thursday) return strip('off', 'Throwdown Thursday', 'You used today’s call-out', 'One a week. Back next Thursday.', '');
-  return strip('off', 'Throwdown Thursday', 'Call-outs open every Thursday', 'Most XP by midnight wins. Loser pays 15 XP.', '');
+  const strip = (cls, t, b) => `<button class="td-strip ${cls}" id="td-strip" type="button"><span class="td-ttl">Throwdown<br>Thursday</span><span class="td-rule"></span><span class="td-count" id="td-count">${tdClockHTML()}</span>${t ? `<span class="t">${t}</span>` : ''}<span class="s">${TD_SKULL}<span>${TD_STAKES}</span></span>${b ? `<span class="td-go">${b}</span>` : ''}<span class="td-deny" id="td-deny" aria-live="polite"></span></button>`;
+  if (c && c.status === 'active') return strip('live', `Live: you ${c.me.xp} · ${esc(tdFirst(c.them.name))} ${c.them.xp}`, 'Fight');
+  if (c && c.status === 'pending' && !c.iStarted) return strip('live', `${esc(tdFirst(c.them.name))} called you out. Answer before midnight.`, 'Answer');
+  if (c && c.status === 'pending') return strip('off', `Waiting on ${esc(tdFirst(c.them.name))}. They have until midnight.`, '');
+  if (l && l.result) return strip('', (l.result === 'won' ? `You beat ${esc(tdFirst(l.them.name))}` : l.result === 'lost' ? `${esc(tdFirst(l.them.name))} beat you` : `You and ${esc(tdFirst(l.them.name))} tied`) + `, ${l.me.xp} to ${l.them.xp} XP`,
+    l.result === 'won' && !l.punishment ? 'Pick their punishment' : 'View');
+  if (TD.thursday && !TD.sentToday) return strip('', TD.canStart ? '' : 'Pro reps start throwdowns. You can still accept one.', TD.canStart ? 'Call someone out' : 'Go Pro');
+  if (TD.thursday) return strip('off', 'You used this week’s call-out.', '');
+  return strip('off', '', '');
+}
+// Tapping the box when there is nothing to do: it shakes red and says why, like a locked prize
+function tdDeny(html){
+  const s = $('td-strip'), d = $('td-deny'); if (!s || !d) return;
+  haptic('wrong');
+  s.classList.remove('deny'); void s.offsetWidth; s.classList.add('deny');
+  d.innerHTML = `<i class="ph-fill ph-lock-simple" aria-hidden="true"></i><span>${html}</span>`; d.classList.add('on');
+  clearTimeout(tdDeny.t); tdDeny.t = setTimeout(() => { const s2 = $('td-strip'), d2 = $('td-deny'); if (s2) s2.classList.remove('deny'); if (d2) d2.classList.remove('on'); }, 3200);
 }
 function tdStripTap(){
   haptic('tap');
   const c = TD.current, l = TD.last;
   if (c && c.status === 'active') return openArena(c);
   if (c && c.status === 'pending' && !c.iStarted) return openIncoming(c);
-  if (c) return;
+  if (c) return tdDeny(`Waiting on <b>${esc(tdFirst(c.them.name))}</b> to answer.`);
   if (l && l.result) return openArena(l);
-  if (!TD.thursday || TD.sentToday) return;
+  if (!TD.thursday) return tdDeny(`Locked until Throwdown Thursday. <b>${tdClock().short}</b> to go.`);
+  if (TD.sentToday) return tdDeny('One call-out a week. Back next Thursday.');
   if (!TD.canStart) { if (typeof openGoPro === 'function') openGoPro('Pro reps can start a throwdown.'); return; }
   openCallOut();
 }
+setInterval(() => { const k = $('td-count'); if (k && k.offsetParent) k.innerHTML = tdClockHTML(); }, 1000);
 const tdBaseBoard = renderLeaderboard;
 renderLeaderboard = function(changed){
   tdBaseBoard(changed);
