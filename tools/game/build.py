@@ -756,12 +756,32 @@ appSafe('rep', initRep);
     pro = open(os.path.join(HERE, 'pro.js'), encoding='utf-8').read()
     ads = open(os.path.join(HERE, 'ads.js'), encoding='utf-8').read()
     throwdown = open(os.path.join(HERE, 'throwdown.js'), encoding='utf-8').read()
+    chad = open(os.path.join(HERE, 'chad.js'), encoding='utf-8').read()
+    # Chad's portrait sheet, once there is one (the same kind of sheet as rylan-sprite.webp)
+    chad_sheet = os.path.join(HERE, 'chad-sprite.webp')
+    if os.path.exists(chad_sheet):
+        chad = chad.replace('/*CHAD_SHEET*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_sheet, 'rb').read()).decode() + "'")
+    chad_body = os.path.join(HERE, 'chad-body.webp')
+    if os.path.exists(chad_body):
+        chad = chad.replace('/*CHAD_BODY*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_body, 'rb').read()).decode() + "'")
+    chad_seg = {p: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(HERE, 'chad-seg-' + p + '.webp'), 'rb').read()).decode()
+                for p in ('front', 'side', 'back') if os.path.exists(os.path.join(HERE, 'chad-seg-' + p + '.webp'))}
+    if chad_seg:
+        import json as _json
+        chad = chad.replace('/*CHAD_SEG*/null', _json.dumps(chad_seg))
+    basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
+    intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
+    # the intro's first-person pictures: tools/game/intro-art/<CODE>.webp (see intro.js)
+    import glob, json
+    intro_art = {os.path.splitext(os.path.basename(f))[0]: 'data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+                 for f in sorted(glob.glob(os.path.join(HERE, 'intro-art', '*.webp')))}
+    intro = intro.replace('/*INTRO_ART*/{}', json.dumps(intro_art))
     zak = open(os.path.join(HERE, 'zak.js'), encoding='utf-8').read()
     # the Solo rep's own street (a suburb on Zak's road layout); after zak so the two never both run
     solo = open(os.path.join(HERE, 'solo.js'), encoding='utf-8').read()
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + zak + '\n\n' + solo + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + extras + '\n\n// ============ INIT ============')
 
     # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
     visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()
