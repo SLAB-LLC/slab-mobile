@@ -81,6 +81,21 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-card .go:active, .ad-foot .go:active, .ad-cta:active, .ad-opt:active{ transform:scale(.98); }
   @keyframes adShine{ 0%,55%{ left:-70%; } 85%,100%{ left:130%; } }
 
+  /* ---- the strip ---- */
+  .ad-strip{ position:relative; display:flex; align-items:stretch; margin:0 0 14px; border-radius:14px; background:linear-gradient(90deg, rgba(var(--ad-rgb),.16), rgba(255,255,255,.03) 70%); box-shadow:inset 0 0 0 1px rgba(var(--ad-rgb),.45); overflow:hidden; transition:height .3s ease, margin .3s ease, opacity .25s ease; }
+  .ad-strip.gone{ height:0 !important; margin:0; opacity:0; }
+  .ad-strip-go{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:8px 4px 8px 8px; border:0; background:none; color:#f2f0e9; text-align:left; cursor:pointer; }
+  .ad-strip .th{ flex:none; width:58px; height:40px; border-radius:9px; overflow:hidden; background:#000; }
+  .ad-strip .th img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .ad-strip .th.none{ display:grid; place-items:center; background:rgba(var(--ad-rgb),.18); }
+  .ad-strip .th.none .ph-fill{ font-size:20px; color:var(--ad-hot); }
+  .ad-strip .tx{ flex:1; min-width:0; }
+  .ad-strip small{ display:block; font:700 9.5px/1.2 'Barlow', sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--ad-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ad-strip b{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; margin-top:2px; font:700 14px/1.2 'Barlow', sans-serif; overflow:hidden; }
+  .ad-strip .cta{ flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--ad-hot); color:var(--ad-on); }
+  .ad-strip-x{ flex:none; width:40px; border:0; background:none; color:rgba(255,255,255,.55); cursor:pointer; display:grid; place-items:center; }
+  .ad-strip-x .ph{ font-size:15px; }
+
   /* ---- the full-screen ad ---- */
   .ad-full{ position:absolute; inset:0; z-index:90; isolation:isolate; display:flex; flex-direction:column; overflow:hidden; background:#07070a; color:#fff; opacity:0; transform:scale(1.03); transition:opacity .25s ease, transform .4s cubic-bezier(.2,.8,.2,1); }
   .ad-full.show{ opacity:1; transform:none; }
@@ -178,23 +193,48 @@ function adCardHTML(ad, where){
     ${ad.body ? `<p class="ad-body">${esc(ad.body)}</p>` : ''}
     ${ad.url ? `<button class="go" type="button" data-ad-go>${esc(ad.cta)}${adArrow}</button>` : ''}</div>`;
 }
+// a slim strip with an X, for spots where a full card is too much (top of the leaderboard)
+function adStripHTML(ad, where){
+  return `<div class="ad-strip" data-ad-where="${where}"${adStyle(ad)} role="group" aria-label="Ad">
+    <button class="ad-strip-go" type="button" data-ad-go>${ad.image ? `<span class="th"><img src="${esc(ad.image)}" alt="" loading="lazy"></span>` : `<span class="th none">${ad.url === 'pro' ? '<i class="ph-fill ph-crown-simple" aria-hidden="true"></i>' : adCoin(ad)}</span>`}
+      <span class="tx"><small>${ad.sponsor ? 'Sponsored · ' + adWho(ad) : 'Ad · SLAB'}</small><b>${esc(ad.title)}</b></span>
+      ${ad.url ? `<span class="cta" aria-label="${esc(ad.cta)}">${adArrow}</span>` : ''}</button>
+    <button class="ad-strip-x" type="button" data-ad-x aria-label="Hide this ad for today"><i class="ph ph-x" aria-hidden="true"></i></button></div>`;
+}
+const adToday = () => new Date().toLocaleDateString('en-CA');
+const adHidden = (where) => { try { return localStorage.getItem('slab.adHidden.' + where) === adToday(); } catch (e) { return false; } };
+
+// Puts an ad in a spot. host + position are insertAdjacentElement's ('beforeend', 'afterend', ...).
+// opts.strip: the slim strip with an X (hidden for the rest of the day once closed) instead of the card.
+// Other screens call this for their own spots, e.g. adMount(el, 'lesson', 'beforeend').
 const adSlots = {};   // where -> the ad showing there; it changes every 45 seconds, not on every redraw
-function adMount(host, where, position){
-  if (!host || !adsOn()) return;
-  const old = host.querySelector(`.ad-card[data-ad-where="${where}"]`); if (old) old.remove();
+function adMount(host, where, position, opts){
+  opts = opts || {};
+  document.querySelectorAll(`[data-ad-where="${where}"]`).forEach(n => n.remove());
+  if (!host || !adsOn() || (opts.strip && adHidden(where))) return null;
   let slot = adSlots[where];
   if (!slot || Date.now() - slot.at > 45000) slot = adSlots[where] = { ad: adPick(), at: Date.now() };
-  const ad = slot.ad;
-  host.insertAdjacentHTML(position, adCardHTML(ad, where));
-  const card = host.querySelector(`.ad-card[data-ad-where="${where}"]`);
-  const go = card.querySelector('[data-ad-go]'); if (go) go.onclick = (e) => { e.stopPropagation(); adTap(ad); };
-  card.querySelector('[data-ad-off]').onclick = (e) => { e.stopPropagation(); haptic('tap'); openGoPro('Pro has no ads.'); };
+  const ad = slot.ad, t = document.createElement('template');
+  t.innerHTML = (opts.strip ? adStripHTML(ad, where) : adCardHTML(ad, where)).trim();
+  const card = t.content.firstElementChild;
+  host.insertAdjacentElement(position, card);
+  const go = card.querySelector('[data-ad-go]'); if (go) go.onclick = (e) => { e.stopPropagation(); if (ad.url) adTap(ad); };
+  const off = card.querySelector('[data-ad-off]'); if (off) off.onclick = (e) => { e.stopPropagation(); haptic('tap'); openGoPro('Pro has no ads.'); };
+  const x = card.querySelector('[data-ad-x]'); if (x) x.onclick = (e) => {
+    e.stopPropagation(); haptic('tap');
+    try { localStorage.setItem('slab.adHidden.' + where, adToday()); } catch (er) {}
+    card.style.height = card.offsetHeight + 'px'; requestAnimationFrame(() => card.classList.add('gone'));
+    setTimeout(() => card.remove(), 320);
+  };
   adView(ad);
+  return card;
 }
+// the leaderboard: a strip at the top that can be closed (Duncan, 2026-12-14: no card under the list)
 const adBaseBoard = renderLeaderboard;
 renderLeaderboard = function(changed){
   adBaseBoard(changed);
-  adMount($('leaderboard'), 'board', 'beforeend');
+  const head = document.querySelector('#page-leaderboard .page-head');
+  if (head && !(document.querySelector('.ad-strip[data-ad-where="board"]') && adSlots.board && Date.now() - adSlots.board.at <= 45000)) adMount(head, 'board', 'afterend', { strip:true });
 };
 const adBaseDays = vxRenderDays;
 vxRenderDays = function(){
