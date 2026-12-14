@@ -293,25 +293,25 @@ const INTRO_FX = {
   // ---- college path (where things sit in C1-C6: INTRO_COLLEGE_AT) ----
   // the crowd throws their caps on "diploma"
   caps: (g, p, t, st) => {
-    if (st.capsAt == null) return;
+    const cap = introImgs['C1-cap'], dean = introImgs['C1-dean'];
+    if (st.capsAt == null || !cap || !dean) return;
     const e = (t - st.capsAt) / 1000;
-    for (let i = 0; i < 14; i++) {
-      const d = e - (i % 5) * .07; if (d < 0) continue;
-      const x0 = 60 + ((i * 271) % 900), vx = ((i * 37) % 60 - 30) * 1.4, vy = 620 + (i * 53) % 260;
-      const x = x0 + vx * d, y = 560 - vy * d + 520 * d * d; if (y > 800) continue;
-      const sz = 22 + (i * 7) % 16, a = d * (2 + (i % 3)) * (i % 2 ? 1 : -1);
-      g.save(); g.translate(x, y); g.rotate(a); g.scale(1, .55 + .35 * Math.abs(Math.sin(d * 4 + i)));
-      g.fillStyle = '#121216'; g.beginPath(); g.moveTo(0, -sz); g.lineTo(sz, 0); g.lineTo(0, sz); g.lineTo(-sz, 0); g.closePath(); g.fill();
-      g.fillStyle = '#f4c44e'; g.fillRect(-2, -2, 4, 4); g.fillRect(0, 0, 2.5, sz * .9); g.restore();
+    // caps (the picture's own cap) come up from behind the crowd, fly high and drop back behind it
+    g.save(); g.beginPath(); g.rect(-200, -400, 1424, 735); g.clip();
+    for (let i = 0; i < 16; i++) {
+      const d = e - (i % 6) * .09; if (d < 0) continue;
+      const x0 = 50 + ((i * 263) % 930), vx = ((i * 37) % 60 - 30) * 1.2, vy = 720 + (i * 53) % 240;
+      const x = x0 + vx * d, y = 345 - vy * d + 430 * d * d; if (y > 380) continue;
+      const sc = .55 + ((i * 7) % 5) * .09, rot = Math.sin(d * (2.2 + i % 3) + i) * .35;
+      g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(rot); g.scale(i % 2 ? -sc : sc, sc);
+      g.drawImage(cap, -cap.naturalWidth / 2, -cap.naturalHeight / 2); g.restore();
     }
+    g.restore();
+    // the dean stays in front of them
+    g.drawImage(dean, INTRO_COLLEGE_AT.dean[0], INTRO_COLLEGE_AT.dean[1]);
   },
-  // fluorescent tubes buzz and dip; the second hand ticks forward and twitches back, so the clock never moves
+  // the fluorescent tubes buzz and dip
   lab: (g, p, t, st) => {
-    const [cx, cy, r] = INTRO_COLLEGE_AT.clock, sec = Math.floor(t / 1000);
-    if (st.sec !== sec) { st.sec = sec; if (t > 200) introSfx('tick'); }
-    const a = ((sec % 2 ? 6 : 0) - 90) * Math.PI / 180;
-    g.strokeStyle = '#c8402c'; g.lineWidth = Math.max(2, r * .08); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * .85, cy + Math.sin(a) * r * .85); g.stroke();
     const fl = (Math.sin(t / 37) > .93 ? .1 : 0) + (t % 4300 < 90 ? .16 : 0);
     if (fl) { g.fillStyle = `rgba(20,24,18,${fl})`; g.fillRect(-200, -200, 1424, 1168); }
     g.fillStyle = 'rgba(240,255,235,.035)'; g.fillRect(-200, -200, 1424, 1168);
@@ -481,6 +481,7 @@ function introStreet(k){
 // ---- college path helpers ----
 // Where things sit in the college pictures (picture pixels, 1024x768)
 const INTRO_COLLEGE_AT = {
+  dean: [372, 144],                       // C1 where C1-dean (the dean cut out) sits, drawn over the flying caps
   clock: [512, 197, 56],                  // C3 wall clock: centre x, y and radius
   spill: [664, 690],                      // C4 the tipped beaker pouring off the bench
   chad: [296, 300],                       // C4 Chad rolling through the door
