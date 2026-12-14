@@ -370,8 +370,12 @@ function CurtainFace({ brand, logos, tag }: { brand: LaunchBrand; logos: Animate
     }
   }, [brand.kind, brand.logo])
   const wide = aspect != null && aspect >= 2
+  // SLAB on its own (signed out, or a rep with no company) is as big as the logo that flickers in on the
+  // page's own intro: 62% of the screen across (assets/game .bt-intro img)
+  const { width: screenW } = useWindowDimensions()
+  const soloW = Math.round(screenW * 0.62)
   const coLogoStyle = wide ? { width: 168, height: Math.round(168 / aspect!) } : styles.coLogo
-  const slabStyle = wide ? styles.slabSmall : styles.slab
+  const slabStyle = brand.kind === 'slab' ? { width: soloW, height: Math.round((soloW * 274) / 500) } : wide ? styles.slabSmall : styles.slab
   const slab =
     brand.kind === 'ace' ? (
       <Image source={SLAB_ACE} style={styles.slab} resizeMode="contain" />
