@@ -22,25 +22,26 @@ const BASICS = [
       { q:'You knock and nobody comes. What do you do?', o:['Wait a full minute so you don’t miss anyone', 'Ring, wait 10 seconds, knock 4 times, wait 10, ring once more as you leave', 'Walk away right after the first knock'], a:1, e:'The 20-second rule. Waiting a minute at 100 doors burns over an hour and a half.' },
       { q:'About how much is one extra hour a day worth over a summer?', o:['About 20 hours, a few hundred dollars', 'About 100 hours, roughly $5,000–7,500', 'Nothing, the best hours are in the evening'], a:1, e:'One extra hour a day adds about 100 hours. One hour less costs the same.' },
     ] },
-  { id:'basics-2', title:'Know your why', mins:3,
+  { id:'basics-2', title:'Know your why', mins:21,
     slides:[
       { h:'KNOW YOUR WHY', icon:'ph-compass', pts:['Who are you in 10 years? What does that life look like?', 'When you drift, ask: “Why does staying focused matter right now?”'], say:'Door forty. It’s hot. Nobody’s home. This is where your why does the knocking for you.' },
-      { h:'PAIN MOVES PEOPLE', icon:'ph-fire', pts:['Avoiding pain moves you more than chasing pleasure', 'Remember what you’re working to get away from'], say:'Think about what you don’t want. Debt. Minimum wage. Moving back in with your mom. Now go knock.' },
-      { h:'THE 100TH DOOR', icon:'ph-repeat', pts:['Sound as sure on door 100 as on door 1', 'Expect a sale. Customers feel it when you don’t'], say:'After thirty no’s you start knocking like you expect a no. They can smell it, bro. Expect the yes.' },
+      { h:'THE THREE LEVELS OF A WHY', icon:'ph-stack', pts:['DEEP: wants. Money, a new truck, school paid off', 'DEEPER: fears. The pain you’re running from', 'DEEPEST: character. Who you’re becoming'], say:'Money gets you out of bed in June. Fear gets you through July. Cade Sunderland’s why, his second year, the summer he hit a Golden Door? “How much pain can I endure?” That’s the deepest one, bro.' },
+      { h:'START WITH WHY', icon:'ph-play-circle', video:{ yt:'u4ZoJKF_VuA', mins:18, by:'Simon Sinek, TEDx' }, pts:['People don’t buy what you do', 'They buy why you do it'], say:'Okay, real talk. Watch this whole thing. No skipping, I’ll know. Then we keep going.' },
+      { h:'SALES ARE SPIRITUAL', icon:'ph-sparkle', pts:['People feel your energy before they hear a word', 'Expect the yes, on door 1 and door 100'], say:'Don’t laugh, bro. Doubt leaks. Belief leaks too. They feel which one you brought onto the porch.' },
       { h:'GET OUT OF THE CAR', icon:'ph-car-simple', pts:['Sitting in the A/C, “looking for a better area”', 'Gas station runs. That’s avoidance'], say:'The hardest door of the day is the car door. Nobody ever sold a contract from the driver’s seat.' },
       { h:'MARATHON, NOT A SPRINT', icon:'ph-person-simple-run', pts:['Willpower runs out. Habits don’t', 'Make August your best month'], say:'Nobody wins the summer in one day. Build the habits in week one and let them carry you to August.' },
-      { h:'DO THIS TODAY', icon:'ph-target', pts:['Weak thought: “My area sucks.”', 'Say instead: “Plenty of reps have crushed this area.”'], say:'Catch the weak thought, swap it for the strong one, out loud if you have to. Then knock the next door.' },
+      { h:'TYPE OUT YOUR WHY', icon:'ph-pencil-simple', input:'why', pts:[], say:'Type it out. A real one, not just “money.” I’ll hang it on your wall in Home base so you see it every day.' },
     ],
     quiz:[
-      { q:'Your focus is slipping at the doors. What does the guide say to ask yourself?', o:['“How many doors are left?”', '“Why is it important for me to stay focused right now?”', '“Who else is selling today?”'], a:1, e:'Come back to your why. It’s what keeps you knocking.' },
+      { q:'Which is the deepest level of a why?', o:['Wants: money, a new truck, school paid off', 'Fears: the pain you’re running from', 'Character: who you’re becoming'], a:2, e:'Wants and fears get you going. Character keeps you going: “How much pain can I endure?”' },
+      { q:'In “Start with why”, what does Simon Sinek say people buy?', o:['What you do', 'Why you do it', 'The lowest price'], a:1, e:'People don’t buy what you do, they buy why you do it. Customers feel the why behind your pitch.' },
       { q:'After a rough morning you want to drive around and find a “better” area. What is that?', o:['Smart area management', 'Avoidance. Get back on the doors', 'A good time for a break'], a:1, e:'Driving around for a better area is one of the signs of avoidance. There’s no such thing as a bad area.' },
-      { q:'It’s door 100 and you’ve heard a lot of no’s. How should you sound?', o:['Tired, so they feel bad for you', 'As confident as on the first door, expecting a yes', 'Quick, so you can get to more doors'], a:1, e:'Expecting a no rubs off on the customer. Top reps treat every door as a chance to sell.' },
     ] },
   { id:'basics-3', title:'First impressions', mins:3,
     slides:[
       { h:'15 SECONDS', icon:'ph-timer', pts:['That’s your first impression', 'The goal: earn the next 20 seconds'], say:'You get fifteen seconds, rook. They decide if you’re shady before you finish saying your name.' },
       { h:'CREATE YOUR OFFICE', icon:'ph-house-line', pts:['Knock, then step back a few feet', 'Stand at an angle, on the side away from the screen door’s hinges'], say:'Knock and back up. Nobody likes a dude in their doorway. Stand at an angle so you can point at the neighbors.' },
-      { h:'EYES AND LOGO', icon:'ph-eye', pts:['About 3 seconds of eye contact on your intro', 'Glance at your shirt logo as you say the company'], say:'Three seconds of eye contact. Not ten. Ten is how you get the cops called.' },
+      { h:'CONFIDENCE', icon:'ph-eye', pts:['Stand tall, hands still, about 3 seconds of eye contact on your intro', 'They object? Keep eye contact and smile. Never look down'], say:'Confidence is the whole first impression, bro. Look them in the eye. Three seconds, not ten. Ten is how you get the cops called.' },
       { h:'SMILE AND NOD', icon:'ph-smiley', pts:['Smile like a pro, not like you’re desperate', 'Nod slightly when you ask for a yes'], say:'Smile. Nod when you ask. They nod back and don’t even know why. It’s basically a superpower.' },
       { h:'HAND ON THE KNOB?', icon:'ph-door', pts:['Step back and point: the neighbors, the wasp nest', '“Who is it?” through the door: answer softer, not louder'], say:'Door half shut means they’re in control. Step back, point at stuff. Get them looking at their house, not at you.' },
       { h:'DO THIS TODAY', icon:'ph-target', pts:['Knock, two steps back, angle toward the neighbors', 'Every door, until you don’t have to think about it'], say:'Do it at every door today. By tonight your feet will do it on their own.' },
@@ -66,7 +67,7 @@ const BASICS = [
     ] },
   { id:'basics-5', title:'Before you knock, and the opener', mins:3,
     slides:[
-      { h:'THE SIX STEPS', icon:'ph-list-numbers', pts:['Engage · Bandwagon · Golden question', 'Build value · Close · Resolve concerns'], say:'Every sale is the same six steps. Today’s the first one. Don’t skip ahead, I see you.' },
+      { h:'THE SIX STEPS', icon:'ph-list-numbers', pts:['Engage · Bandwagon · Golden question', 'Build value · Close · Resolve concerns'], say:'Every sale needs these ingredients. It’s like baking a cake: some guys are chocolate, others are vanilla, but everybody needs the sugar, baby.' },
       { h:'BEFORE YOU KNOCK', icon:'ph-magnifying-glass', pts:['Look for ants, webs and wasp nests on the walk up', 'Use what you see in your intro'], say:'Scout the house on the way up. Ant hill by the driveway? That’s your opener, bro. Free material.' },
       { h:'ENGAGE', icon:'ph-hand-waving', pts:['“Hey, you’re the homeowner, right?”', '“I’m ___ with ___. Did any of your neighbors tell you what’s going on?”'], say:'First ten seconds make or break it. Be a real person. Say who you are and get them talking.' },
       { h:'WHY YOU’RE KNOCKING', icon:'ph-megaphone', pts:['“The reason I’m knocking on your door...”', 'You’re the messenger, not the salesman'], say:'Respect their time. Tell them why you’re on their porch before they have to ask.' },
@@ -99,7 +100,8 @@ const BASICS = [
       { h:'ASK FOR THE SALE', icon:'ph-handshake', pts:['Give a choice of two times', '“Would 4 to 6 or 5 to 7 work better?”'], say:'Don’t ask “so what do you think?” You’ll get “let me think about it.” Give them two times and let them pick.' },
       { h:'CLOSE ON BUYING SIGNS', icon:'ph-traffic-signal', pts:['“How long does it take?” Hand off the door. Nodding', 'Showing you their bugs. Close right then'], say:'Green light? Go. Don’t finish your speech. The second they show you the ants in the kitchen, you ask.' },
       { h:'EVERYONE IS A NO AT FIRST', icon:'ph-repeat', pts:['The best reps close on the first try about 30% of the time', 'Most sales take four or five closes'], say:'First ask is almost always a no. That’s normal. Stay cool, add value, ask again.' },
-      { h:'DO THIS TODAY', icon:'ph-target', pts:['Ask a yes-or-yes question at every door:', '“Seeing the wasps more in the front or the back?”'], say:'They have to think about where the bugs are instead of saying no. Now go fight the boss.' },
+      { h:'DO THIS TODAY', icon:'ph-target', pts:['Ask a yes-or-yes question at every door:', '“Seeing the wasps more in the front or the back?”'], say:'They have to think about where the bugs are instead of saying no.' },
+      { h:'THAT’S ALL I GOT', icon:'ph-hand-waving', pts:['That was the basics, not the playbook', 'The real training lives in SLAB Pro'], say:'Real talk, rook. That’s all I got. I’m no expert, I just know a thing or two. The guys who actually crush it? They’re in Pro.' },
     ],
     quiz:[
       { q:'Which line sells a benefit instead of a feature?', o:['“We sweep the eaves.”', '“We use a backpack sprayer.”', '“We knock down the nests, so wasps stop building by your front door.”'], a:2, e:'Say what you’ll do, then what it means to them.' },
@@ -160,7 +162,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ct-ico.ph-door{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMzIsMjE2SDIwOFY0MGExNiwxNiwwLDAsMC0xNi0xNkg2NEExNiwxNiwwLDAsMCw0OCw0MFYyMTZIMjRhOCw4LDAsMCwwLDAsMTZIMjMyYTgsOCwwLDAsMCwwLTE2Wm0tNjgtNzJhMTIsMTIsMCwxLDEsMTItMTJBMTIsMTIsMCwwLDEsMTY0LDE0NFoiLz48L3N2Zz4=");}
   .ct-ico.ph-door-open{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMzIsMjE2SDIwOFY0MGExNiwxNiwwLDAsMC0xNi0xNkg2NEExNiwxNiwwLDAsMCw0OCw0MFYyMTZIMjRhOCw4LDAsMCwwLDAsMTZIMjMyYTgsOCwwLDAsMCwwLTE2Wm0tNjQsMEg2NFY0MEgxNjhabS00MC04NGExMiwxMiwwLDEsMSwxMiwxMkExMiwxMiwwLDAsMSwxMjgsMTMyWiIvPjwvc3ZnPg==");}
   .ct-ico.ph-eye{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yNDcuMzEsMTI0Ljc2Yy0uMzUtLjc5LTguODItMTkuNTgtMjcuNjUtMzguNDFDMTk0LjU3LDYxLjI2LDE2Mi44OCw0OCwxMjgsNDhTNjEuNDMsNjEuMjYsMzYuMzQsODYuMzVDMTcuNTEsMTA1LjE4LDksMTI0LDguNjksMTI0Ljc2YTgsOCwwLDAsMCwwLDYuNWMuMzUuNzksOC44MiwxOS41NywyNy42NSwzOC40QzYxLjQzLDE5NC43NCw5My4xMiwyMDgsMTI4LDIwOHM2Ni41Ny0xMy4yNiw5MS42Ni0zOC4zNGMxOC44My0xOC44MywyNy4zLTM3LjYxLDI3LjY1LTM4LjRBOCw4LDAsMCwwLDI0Ny4zMSwxMjQuNzZaTTEyOCwxNjhhNDAsNDAsMCwxLDEsNDAtNDBBNDAsNDAsMCwwLDEsMTI4LDE2OFoiLz48L3N2Zz4=");}
-  .ct-ico.ph-fire{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0xNDMuMzgsMTcuODVhOCw4LDAsMCwwLTEyLjYzLDMuNDFsLTIyLDYwLjQxTDg0LjU5LDU4LjI2YTgsOCwwLDAsMC0xMS45My44OUM1MSw4Ny41Myw0MCwxMTYuMDgsNDAsMTQ0YTg4LDg4LDAsMCwwLDE3NiwwQzIxNiw4NC41NSwxNjUuMjEsMzYsMTQzLjM4LDE3Ljg1Wm00MC41MSwxMzUuNDlhNTcuNiw1Ny42LDAsMCwxLTQ2LjU2LDQ2LjU1QTcuNjUsNy42NSwwLDAsMSwxMzYsMjAwYTgsOCwwLDAsMS0xLjMyLTE1Ljg5YzE2LjU3LTIuNzksMzAuNjMtMTYuODUsMzMuNDQtMzMuNDVhOCw4LDAsMCwxLDE1Ljc4LDIuNjhaIi8+PC9zdmc+");}
   .ct-ico.ph-flag-checkered{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMjcuMzIsNDguNzVBOCw4LDAsMCwwLDIxOC43Niw1MGMtMjgsMjQuMjItNTEuNzIsMTIuNDgtNzkuMjEtMS4xM0MxMTEuMDcsMzQuNzYsNzguNzgsMTguNzksNDIuNzYsNTBoMEE4LDgsMCwwLDAsNDAsNTZWMjI0YTgsOCwwLDAsMCwxNiwwVjE3OS43N2MyNi43OS0yMS4xNiw0OS44Ny05Ljc1LDc2LjQ1LDMuNDEsMTYuNCw4LjExLDM0LjA2LDE2Ljg1LDUzLDE2Ljg1LDEzLjkzLDAsMjguNTQtNC43NSw0My44Mi0xOGE4LDgsMCwwLDAsMi43Ni02VjU2QTgsOCwwLDAsMCwyMjcuMzIsNDguNzVaTTU2LDE2MC40NFYxMDkuODhjMTYuODUtMTEuMjgsMzIuNjQtMTEuNTksNDgtNy4zNHY1MS43NEM4OC44NywxNTAuNDcsNzIuODcsMTUwLjcxLDU2LDE2MC40NFpNMTA0LDUwLjg3YzkuMjUsMi44MywxOC42MSw3LjQ1LDI4LjQ1LDEyLjMyLDExLjI2LDUuNTcsMjMuMTEsMTEuNDMsMzUuNTUsMTQuNTZ2NTEuNzRjMTUuMzUsNC4yNSwzMS4xNCwzLjk0LDQ4LTcuMzV2NTAuMTFjLTE2Ljg3LDEzLjMyLTMyLjI3LDEzLjcyLTQ4LDguOTFWMTI5LjQ5Yy0yMS42Mi02LTQyLjM4LTIxLTY0LTI2Ljk1WiIvPjwvc3ZnPg==");}
   .ct-ico.ph-gauge{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yNDAsMTUydjI0YTE2LDE2LDAsMCwxLTE2LDE2SDExNS45M2E0LDQsMCwwLDEtMy4yNC02LjM1TDE3NC4yNywxMDFhOC4yMSw4LjIxLDAsMCwwLTEuMzctMTEuMyw4LDgsMCwwLDAtMTEuMzcsMS42MWwtNzIsOTkuMDZBNCw0LDAsMCwxLDg2LjI1LDE5MkgzMmExNiwxNiwwLDAsMS0xNi0xNlYxNTMuMTNjMC0xLjc5LDAtMy41Ny4xMy01LjMzYTQsNCwwLDAsMSw0LTMuOEg0OGE4LDgsMCwwLDAsOC04LjUzQTguMTcsOC4xNywwLDAsMCw0Ny43MywxMjhIMjMuOTJhNCw0LDAsMCwxLTMuODctNWMxMi00My44NCw0OS42Ni03Ny4xMyw5NS41Mi04Mi4yOGE0LDQsMCwwLDEsNC40Myw0VjcyYTgsOCwwLDAsMCw4LjUzLDhBOC4xNyw4LjE3LDAsMCwwLDEzNiw3MS43M1Y0NC42N2E0LDQsMCwwLDEsNC40My00QTExMi4xOCwxMTIuMTgsMCwwLDEsMjM2LjIzLDEyM2E0LDQsMCwwLDEtMy44OCw1SDIwOC4yN2E4LjE3LDguMTcsMCwwLDAtOC4yNSw3LjQ3LDgsOCwwLDAsMCw4LDguNTNoMjcuOTJhNCw0LDAsMCwxLDQsMy44NkMyNDAsMTQ5LjIzLDI0MCwxNTAuNjEsMjQwLDE1MloiLz48L3N2Zz4=");}
   .ct-ico.ph-gift{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMTYsNzJIMTgwLjkyYy4zOS0uMzMuNzktLjY1LDEuMTctMUEyOS41MywyOS41MywwLDAsMCwxOTIsNDkuNTcsMzIuNjIsMzIuNjIsMCwwLDAsMTU4LjQ0LDE2LDI5LjUzLDI5LjUzLDAsMCwwLDEzNywyNS45MWE1NC45NCw1NC45NCwwLDAsMC05LDE0LjQ4LDU0Ljk0LDU0Ljk0LDAsMCwwLTktMTQuNDhBMjkuNTMsMjkuNTMsMCwwLDAsOTcuNTYsMTYsMzIuNjIsMzIuNjIsMCwwLDAsNjQsNDkuNTcsMjkuNTMsMjkuNTMsMCwwLDAsNzMuOTEsNzFjLjM4LjMzLjc4LjY1LDEuMTcsMUg0MEExNiwxNiwwLDAsMCwyNCw4OHYzMmExNiwxNiwwLDAsMCwxNiwxNnY2NGExNiwxNiwwLDAsMCwxNiwxNmg2MGE0LDQsMCwwLDAsNC00VjEyMEg0MFY4OGg4MHYzMmgxNlY4OGg4MHYzMkgxMzZ2OTJhNCw0LDAsMCwwLDQsNGg2MGExNiwxNiwwLDAsMCwxNi0xNlYxMzZhMTYsMTYsMCwwLDAsMTYtMTZWODhBMTYsMTYsMCwwLDAsMjE2LDcyWk04NC41MSw1OWExMy42OSwxMy42OSwwLDAsMS00LjUtMTBBMTYuNjIsMTYuNjIsMCwwLDEsOTYuNTksMzJoLjQ5YTEzLjY5LDEzLjY5LDAsMCwxLDEwLDQuNWM4LjM5LDkuNDgsMTEuMzUsMjUuMiwxMi4zOSwzNC45MkMxMDkuNzEsNzAuMzksOTQsNjcuNDMsODQuNTEsNTlabTg3LDBjLTkuNDksOC40LTI1LjI0LDExLjM2LTM1LDEyLjRDMTM3LjcsNjAuODksMTQxLDQ1LjUsMTQ5LDM2LjUxYTEzLjY5LDEzLjY5LDAsMCwxLDEwLTQuNWguNDlBMTYuNjIsMTYuNjIsMCwwLDEsMTc2LDQ5LjA4LDEzLjY5LDEzLjY5LDAsMCwxLDE3MS40OSw1OVoiLz48L3N2Zz4=");}
@@ -172,11 +173,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ct-ico.ph-magnifying-glass{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0xNjgsMTEyYTU2LDU2LDAsMSwxLTU2LTU2QTU2LDU2LDAsMCwxLDE2OCwxMTJabTYxLjY2LDExNy42NmE4LDgsMCwwLDEtMTEuMzIsMGwtNTAuMDYtNTAuMDdhODgsODgsMCwxLDEsMTEuMzItMTEuMzFsNTAuMDYsNTAuMDZBOCw4LDAsMCwxLDIyOS42NiwyMjkuNjZaTTExMiwxODRhNzIsNzIsMCwxLDAtNzItNzJBNzIuMDgsNzIuMDgsMCwwLDAsMTEyLDE4NFoiLz48L3N2Zz4=");}
   .ct-ico.ph-megaphone{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMDAsNzJIMTYwLjJjLTIuOTEtLjE3LTUzLjYyLTMuNzQtMTAxLjkxLTQ0LjI0QTE2LDE2LDAsMCwwLDMyLDQwVjIwMGExNiwxNiwwLDAsMCwyNi4yOSwxMi4yNWMzNy43Ny0zMS42OCw3Ny00MC43Niw5My43MS00My4zdjMxLjcyQTE2LDE2LDAsMCwwLDE1OS4xMiwyMTRsMTEsNy4zM0ExNiwxNiwwLDAsMCwxOTQuNSwyMTJsMTEuNzctNDQuMzZBNDgsNDgsMCwwLDAsMjAwLDcyWk0xNzksMjA3Ljg5bDAsLjExLTExLTcuMzNWMTY4aDIxLjZaTTIwMCwxNTJIMTY4Vjg4aDMyYTMyLDMyLDAsMSwxLDAsNjRaIi8+PC9zdmc+");}
   .ct-ico.ph-number-circle-three{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0xMjgsMjRBMTA0LDEwNCwwLDEsMCwyMzIsMTI4LDEwNC4xMSwxMDQuMTEsMCwwLDAsMTI4LDI0Wm0tNCwxNjRhMzUuNzEsMzUuNzEsMCwwLDEtMjUuNzEtMTAuODFBOCw4LDAsMSwxLDEwOS43MSwxNjYsMjAsMjAsMCwxLDAsMTI0LDEzMmE4LDgsMCwwLDEtNi41NS0xMi41OUwxMzYuNjMsOTJIMTA0YTgsOCwwLDAsMSwwLTE2aDQ4YTgsOCwwLDAsMSw2LjU1LDEyLjU5bC0yMSwzMEEzNiwzNiwwLDAsMSwxMjQsMTg4WiIvPjwvc3ZnPg==");}
+  .ct-ico.ph-pencil-simple{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMjcuMzEsNzMuMzcsMTgyLjYzLDI4LjY4YTE2LDE2LDAsMCwwLTIyLjYzLDBMMzYuNjksMTUyQTE1Ljg2LDE1Ljg2LDAsMCwwLDMyLDE2My4zMVYyMDhhMTYsMTYsMCwwLDAsMTYsMTZIOTIuNjlBMTUuODYsMTUuODYsMCwwLDAsMTA0LDIxOS4zMUwyMjcuMzEsOTZhMTYsMTYsMCwwLDAsMC0yMi42M1pNMTkyLDEwOC42OCwxNDcuMzEsNjRsMjQtMjRMMjE2LDg0LjY4WiIvPjwvc3ZnPg==");}
   .ct-ico.ph-person-simple-run{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0xMjAsNTZhMzIsMzIsMCwxLDEsMzIsMzJBMzIsMzIsMCwwLDEsMTIwLDU2Wm0xMDMuMjgsNzQuMDhhOCw4LDAsMCwwLTEwLjYtNGMtLjI1LjEyLTI2LjcxLDEwLjcyLTcyLjE4LTIwLjE5LTUyLjI5LTM1LjU0LTg4LTcuNzctODkuNTEtNi41N2E4LDgsMCwxLDAsMTAsMTIuNDhjLjI2LS4yMSwyNS4xMi0xOS41LDY0LjA3LDMuMjctNC4yNSwxMy4zNS0xMi43NiwzMS44Mi0yNS4yNSw0Ny0xOC41NiwyMi40OC00MS4xMSwzMi41Ni02NywzMEE4LDgsMCwwLDAsMzEuMiwyMDhhOTIuMjksOTIuMjksMCwwLDAsOS4zNC40N2MyNy4zOCwwLDUyLTEyLjM4LDcxLjYzLTM2LjE4LjU3LS42OSwxLjE0LTEuNCwxLjY5LTIuMUMxMzMuMzEsMTc1LjI5LDE2OCwxOTAuMywxNjgsMjMyYTgsOCwwLDAsMCwxNiwwYzAtMjQuNjUtMTAuMDgtNDUuMzUtMjkuMTUtNTkuODZhMTA0LjI5LDEwNC4yOSwwLDAsMC0zMS4zMS0xNS44MUExNjkuMzEsMTY5LjMxLDAsMCwwLDEzOSwxMjRjMjYuMTQsMTYuMDksNDYuODQsMjAsNjAuNjksMjAsMTIuMTgsMCwxOS4wNi0zLDE5LjY3LTMuMjhBOCw4LDAsMCwwLDIyMy4yOCwxMzAuMDhaIi8+PC9zdmc+");}
+  .ct-ico.ph-play-circle{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0xMjgsMjRBMTA0LDEwNCwwLDEsMCwyMzIsMTI4LDEwNC4xMSwxMDQuMTEsMCwwLDAsMTI4LDI0Wm00MC41NSwxMTAuNTgtNTIsMzZBOCw4LDAsMCwxLDEwNCwxNjRWOTJhOCw4LDAsMCwxLDEyLjU1LTYuNThsNTIsMzZhOCw4LDAsMCwxLDAsMTMuMTZaIi8+PC9zdmc+");}
   .ct-ico.ph-repeat{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yNCwxMjhBNzIuMDgsNzIuMDgsMCwwLDEsOTYsNTZoOTZWNDBhOCw4LDAsMCwxLDEzLjY2LTUuNjZsMjQsMjRhOCw4LDAsMCwxLDAsMTEuMzJsLTI0LDI0QTgsOCwwLDAsMSwxOTIsODhWNzJIOTZhNTYuMDYsNTYuMDYsMCwwLDAtNTYsNTYsOCw4LDAsMCwxLTE2LDBabTIwMC04YTgsOCwwLDAsMC04LDgsNTYuMDYsNTYuMDYsMCwwLDEtNTYsNTZINjRWMTY4YTgsOCwwLDAsMC0xMy42Ni01LjY2bC0yNCwyNGE4LDgsMCwwLDAsMCwxMS4zMmwyNCwyNEE4LDgsMCwwLDAsNjQsMjE2VjIwMGg5NmE3Mi4wOCw3Mi4wOCwwLDAsMCw3Mi03MkE4LDgsMCwwLDAsMjI0LDEyMFoiLz48L3N2Zz4=");}
   .ct-ico.ph-seal-check{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMjUuODYsMTAyLjgyYy0zLjc3LTMuOTQtNy42Ny04LTkuMTQtMTEuNTctMS4zNi0zLjI3LTEuNDQtOC42OS0xLjUyLTEzLjk0LS4xNS05Ljc2LS4zMS0yMC44Mi04LTI4LjUxcy0xOC43NS03Ljg1LTI4LjUxLThjLTUuMjUtLjA4LTEwLjY3LS4xNi0xMy45NC0xLjUyLTMuNTYtMS40Ny03LjYzLTUuMzctMTEuNTctOS4xNEMxNDYuMjgsMjMuNTEsMTM4LjQ0LDE2LDEyOCwxNnMtMTguMjcsNy41MS0yNS4xOCwxNC4xNGMtMy45NCwzLjc3LTgsNy42Ny0xMS41Nyw5LjE0Qzg4LDQwLjY0LDgyLjU2LDQwLjcyLDc3LjMxLDQwLjhjLTkuNzYuMTUtMjAuODIuMzEtMjguNTEsOFM0MSw2Ny41NSw0MC44LDc3LjMxYy0uMDgsNS4yNS0uMTYsMTAuNjctMS41MiwxMy45NC0xLjQ3LDMuNTYtNS4zNyw3LjYzLTkuMTQsMTEuNTdDMjMuNTEsMTA5LjcyLDE2LDExNy41NiwxNiwxMjhzNy41MSwxOC4yNywxNC4xNCwyNS4xOGMzLjc3LDMuOTQsNy42Nyw4LDkuMTQsMTEuNTcsMS4zNiwzLjI3LDEuNDQsOC42OSwxLjUyLDEzLjk0LjE1LDkuNzYuMzEsMjAuODIsOCwyOC41MXMxOC43NSw3Ljg1LDI4LjUxLDhjNS4yNS4wOCwxMC42Ny4xNiwxMy45NCwxLjUyLDMuNTYsMS40Nyw3LjYzLDUuMzcsMTEuNTcsOS4xNEMxMDkuNzIsMjMyLjQ5LDExNy41NiwyNDAsMTI4LDI0MHMxOC4yNy03LjUxLDI1LjE4LTE0LjE0YzMuOTQtMy43Nyw4LTcuNjcsMTEuNTctOS4xNCwzLjI3LTEuMzYsOC42OS0xLjQ0LDEzLjk0LTEuNTIsOS43Ni0uMTUsMjAuODItLjMxLDI4LjUxLThzNy44NS0xOC43NSw4LTI4LjUxYy4wOC01LjI1LjE2LTEwLjY3LDEuNTItMTMuOTQsMS40Ny0zLjU2LDUuMzctNy42Myw5LjE0LTExLjU3QzIzMi40OSwxNDYuMjgsMjQwLDEzOC40NCwyNDAsMTI4UzIzMi40OSwxMDkuNzMsMjI1Ljg2LDEwMi44MlptLTUyLjIsNi44NC01Niw1NmE4LDgsMCwwLDEtMTEuMzIsMGwtMjQtMjRhOCw4LDAsMCwxLDExLjMyLTExLjMyTDExMiwxNDguNjlsNTAuMzQtNTAuMzVhOCw4LDAsMCwxLDExLjMyLDExLjMyWiIvPjwvc3ZnPg==");}
   .ct-ico.ph-smiley{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0xMjgsMjRBMTA0LDEwNCwwLDEsMCwyMzIsMTI4LDEwNC4xMSwxMDQuMTEsMCwwLDAsMTI4LDI0Wk05Miw5NmExMiwxMiwwLDEsMS0xMiwxMkExMiwxMiwwLDAsMSw5Miw5NlptODIuOTIsNjBjLTEwLjI5LDE3Ljc5LTI3LjM5LDI4LTQ2LjkyLDI4cy0zNi42My0xMC4yLTQ2LjkyLTI4YTgsOCwwLDEsMSwxMy44NC04YzcuNDcsMTIuOTEsMTkuMjEsMjAsMzMuMDgsMjBzMjUuNjEtNy4xLDMzLjA4LTIwYTgsOCwwLDEsMSwxMy44NCw4Wk0xNjQsMTIwYTEyLDEyLDAsMSwxLDEyLTEyQTEyLDEyLDAsMCwxLDE2NCwxMjBaIi8+PC9zdmc+");}
+  .ct-ico.ph-sparkle{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMDgsMTQ0YTE1Ljc4LDE1Ljc4LDAsMCwxLTEwLjQyLDE0Ljk0TDE0NiwxNzhsLTE5LDUxLjYyYTE1LjkyLDE1LjkyLDAsMCwxLTI5Ljg4LDBMNzgsMTc4bC01MS42Mi0xOWExNS45MiwxNS45MiwwLDAsMSwwLTI5Ljg4TDc4LDExMGwxOS01MS42MmExNS45MiwxNS45MiwwLDAsMSwyOS44OCwwTDE0NiwxMTBsNTEuNjIsMTlBMTUuNzgsMTUuNzgsMCwwLDEsMjA4LDE0NFpNMTUyLDQ4aDE2VjY0YTgsOCwwLDAsMCwxNiwwVjQ4aDE2YTgsOCwwLDAsMCwwLTE2SDE4NFYxNmE4LDgsMCwwLDAtMTYsMFYzMkgxNTJhOCw4LDAsMCwwLDAsMTZabTg4LDMyaC04VjcyYTgsOCwwLDAsMC0xNiwwdjhoLThhOCw4LDAsMCwwLDAsMTZoOHY4YTgsOCwwLDAsMCwxNiwwVjk2aDhhOCw4LDAsMCwwLDAtMTZaIi8+PC9zdmc+");}
   .ct-ico.ph-speaker-low{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0xNjAsMzIuMjVWMjIzLjY5YTguMjksOC4yOSwwLDAsMS0zLjkxLDcuMTgsOCw4LDAsMCwxLTktLjU2bC02NS41Ny01MUE0LDQsMCwwLDEsODAsMTc2LjE2Vjc5Ljg0YTQsNCwwLDAsMSwxLjU1LTMuMTVsNjUuNTctNTFhOCw4LDAsMCwxLDEwLC4xNkE4LjI3LDguMjcsMCwwLDEsMTYwLDMyLjI1Wk02MCw4MEgzMkExNiwxNiwwLDAsMCwxNiw5NnY2NGExNiwxNiwwLDAsMCwxNiwxNkg2MGE0LDQsMCwwLDAsNC00Vjg0QTQsNCwwLDAsMCw2MCw4MFpNMTk4LDEwMS41NmE4LDgsMCwxLDAtMTIsMTAuNTgsMjQsMjQsMCwwLDEsMCwzMS43Miw4LDgsMCwxLDAsMTIsMTAuNTgsNDAsNDAsMCwwLDAsMC01Mi44OFoiLz48L3N2Zz4=");}
+  .ct-ico.ph-stack{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMjAsMTY5LjA5bC05Miw1My42NUwzNiwxNjkuMDlBOCw4LDAsMCwwLDI4LDE4Mi45MWw5Niw1NmE4LDgsMCwwLDAsOC4wNiwwbDk2LTU2QTgsOCwwLDEsMCwyMjAsMTY5LjA5WiIvPjxwYXRoIGQ9Ik0yMjAsMTIxLjA5bC05Miw1My42NUwzNiwxMjEuMDlBOCw4LDAsMCwwLDI4LDEzNC45MWw5Niw1NmE4LDgsMCwwLDAsOC4wNiwwbDk2LTU2QTgsOCwwLDEsMCwyMjAsMTIxLjA5WiIvPjxwYXRoIGQ9Ik0yOCw4Ni45MWw5Niw1NmE4LDgsMCwwLDAsOC4wNiwwbDk2LTU2YTgsOCwwLDAsMCwwLTEzLjgybC05Ni01NmE4LDgsMCwwLDAtOC4wNiwwbC05Niw1NmE4LDgsMCwwLDAsMCwxMy44MloiLz48L3N2Zz4=");}
   .ct-ico.ph-swap{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMjQsNDhWMTUyYTE2LDE2LDAsMCwxLTE2LDE2SDExMnYxNmE4LDgsMCwwLDEtMTMuNjYsNS42NmwtMjQtMjRhOCw4LDAsMCwxLDAtMTEuMzJsMjQtMjRBOCw4LDAsMCwxLDExMiwxMzZ2MTZoOTZWNDhIOTZ2OGE4LDgsMCwwLDEtMTYsMFY0OEExNiwxNiwwLDAsMSw5NiwzMkgyMDhBMTYsMTYsMCwwLDEsMjI0LDQ4Wk0xNjgsMTkyYTgsOCwwLDAsMC04LDh2OEg0OFYxMDRoOTZ2MTZhOCw4LDAsMCwwLDEzLjY2LDUuNjZsMjQtMjRhOCw4LDAsMCwwLDAtMTEuMzJsLTI0LTI0QTgsOCwwLDAsMCwxNDQsNzJWODhINDhhMTYsMTYsMCwwLDAtMTYsMTZWMjA4YTE2LDE2LDAsMCwwLDE2LDE2SDE2MGExNiwxNiwwLDAsMCwxNi0xNnYtOEE4LDgsMCwwLDAsMTY4LDE5MloiLz48L3N2Zz4=");}
   .ct-ico.ph-tag{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yNDMuMzEsMTM2LDE0NCwzNi42OUExNS44NiwxNS44NiwwLDAsMCwxMzIuNjksMzJINDBhOCw4LDAsMCwwLTgsOHY5Mi42OUExNS44NiwxNS44NiwwLDAsMCwzNi42OSwxNDRMMTM2LDI0My4zMWExNiwxNiwwLDAsMCwyMi42MywwbDg0LjY4LTg0LjY4YTE2LDE2LDAsMCwwLDAtMjIuNjNaTTg0LDk2QTEyLDEyLDAsMSwxLDk2LDg0LDEyLDEyLDAsMCwxLDg0LDk2WiIvPjwvc3ZnPg==");}
   .ct-ico.ph-target{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMjEuODcsODMuMTZBMTA0LjEsMTA0LjEsMCwxLDEsMTk1LjY3LDQ5bDIyLjY3LTIyLjY4YTgsOCwwLDAsMSwxMS4zMiwxMS4zMkwxNjcuNiw5OS43MWgwbC0zNy43MSwzNy43MS0yMy45NSwyMy45NWE0MCw0MCwwLDAsMCw2Mi0zNS42Nyw4LDgsMCwxLDEsMTYtLjksNTYsNTYsMCwwLDEtOTUuNSw0Mi43OWgwYTU2LDU2LDAsMCwxLDczLjEzLTg0LjQzTDE4NC4zLDYwLjM5YTg3Ljg4LDg3Ljg4LDAsMSwwLDIzLjEzLDI5LjY3LDgsOCwwLDAsMSwxNC40NC02LjlaIi8+PC9zdmc+");}
@@ -212,6 +217,29 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ct-tap{ position:absolute; right:14px; bottom:26px; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.14em; color:rgba(255,255,255,.45); z-index:3; }
   .ct-end{ position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(12,12,15,.88); color:#f3f2ee; font:700 16px/1.3 'Barlow', sans-serif; text-align:center; }
   .ct-end button{ border:0; border-radius:10px; padding:10px 16px; background:#26262c; color:#f3f2ee; font:600 13px/1 'Barlow', sans-serif; cursor:pointer; }
+  .ct-end .ct-ad{ max-width:270px; margin:0 0 2px; color:rgba(243,242,238,.75); font:500 13px/1.4 'Barlow', sans-serif; }
+  .ct-end button.go{ background:#F4711E; color:#0b0b0d; font-weight:800; }
+  /* a video slide: the player fills the screen and Chad waits until it has played through */
+  .ct-screen.vid{ padding:0; background:#000; }
+  .ct-screen.vid .ct-h, .ct-screen.vid .ct-pts, .ct-screen.vid .ct-ico, .ct-screen.vid .ct-n{ display:none; }
+  .ct-vid{ position:absolute; inset:5px 0 0; }
+  .ct-vid iframe{ width:100%; height:100%; border:0; display:block; }
+  .ct-vbar{ position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.15); z-index:2; }
+  .ct-vbar i{ display:block; height:100%; width:0; background:#F4711E; transition:width .5s linear; }
+  /* the why: typed in on the last slide of Know your why */
+  .ct-screen.why .ct-ico{ display:none; }
+  .ct-why{ display:flex; flex-direction:column; gap:8px; }
+  .ct-why textarea{ width:100%; height:78px; box-sizing:border-box; resize:none; border:2px solid #d8d6cf; border-radius:8px; padding:8px 10px; background:#fff; color:#141416; font:500 14px/1.35 'Barlow', sans-serif; }
+  .ct-why textarea:focus{ outline:none; border-color:#F4711E; }
+  .ct-why button{ align-self:flex-start; border:0; border-radius:8px; padding:8px 14px; background:#141416; color:#f3f2ee; font:700 12.5px/1 'Barlow', sans-serif; cursor:pointer; }
+  .ct-why button:disabled{ opacity:.4; }
+  .ct-why small{ color:#8a8a86; font:600 11px/1.2 'Barlow', sans-serif; }
+  /* Home base: the why hangs on the wall as a plaque */
+  .why-plaque{ position:absolute; z-index:5; left:14px; top:calc(env(safe-area-inset-top, 0px) + 74px); width:92px; padding:7px 8px 8px; border:0; cursor:pointer;
+    border-radius:4px; background:linear-gradient(#3b2a16, #24180b); box-shadow:inset 0 0 0 2px #daae5d, inset 0 0 0 4px #24180b, 0 6px 14px rgba(0,0,0,.5); text-align:center; }
+  .why-plaque b{ display:block; color:#daae5d; font:400 7px/1.2 'Press Start 2P', monospace; letter-spacing:.08em; }
+  .why-plaque span{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-top:5px; color:#f3e3c0; font:600 9.5px/1.25 'Barlow', sans-serif; }
+  .why-view{ font:700 22px/1.3 'Barlow', sans-serif; color:var(--text, #fff); margin:8px 0 18px; white-space:pre-wrap; }
 </style>`);
 
 function basicsPlay(host, ref, onDone){
@@ -240,9 +268,15 @@ function basicsPlay(host, ref, onDone){
     let n = 0;
     typing = setInterval(() => { n += 2; say.textContent = text.slice(0, n); if (n >= text.length) { clearInterval(typing); typing = null; talking = false; } }, reduceMotion ? 1 : 28);
   };
+  let gate = null;
   const show = (n) => {
     i = n;
     const s = data.slides[i], w = host.clientWidth || 340;
+    if (gate) { gate.stop(); gate = null; }
+    const scr = host.querySelector('.ct-screen'); scr.classList.remove('vid', 'why'); scr.querySelectorAll('.ct-vid, .ct-why').forEach(e => e.remove());
+    host.querySelector('.ct-tap').textContent = 'TAP ▸';
+    if (s.video) gate = basicsVideoGate(host, s.video, ref);
+    else if (s.input === 'why') gate = basicsWhyGate(host);
     host.querySelector('.ct-h').textContent = s.h;
     host.querySelector('.ct-pts').innerHTML = s.pts.map(p => `<div class="ct-pt">${esc(p)}</div>`).join('');
     const ico = host.querySelector('.ct-ico'); ico.className = 'ph-fill ct-ico ' + s.icon;
@@ -261,18 +295,109 @@ function basicsPlay(host, ref, onDone){
   const end = () => {
     onDone();
     const e = document.createElement('div'); e.className = 'ct-end';
-    e.innerHTML = '<div>That’s the training, rook.<br>Quiz time.</div><button type="button">Watch it again</button>';
-    e.querySelector('button').onclick = (ev) => { ev.stopPropagation(); e.remove(); show(0); };
+    // the last training: before the boss, a word about what Pro has (Free reps only)
+    const ad = ref.id === BASICS[BASICS.length - 1].id && chadOn() && typeof openGoPro === 'function';
+    e.innerHTML = ad
+      ? '<div>That’s the basics, rook.<br>Quiz, then Dana.</div><p class="ct-ad">Want the real playbook first? SLAB Pro has Marshall Hawkes’ AI coach, the whole Vault of real doors, and the Pro neighborhoods.</p><button type="button" class="go">See SLAB Pro</button><button type="button" class="again">Watch it again</button>'
+      : '<div>That’s the training, rook.<br>Quiz time.</div><button type="button" class="again">Watch it again</button>';
+    e.querySelector('.again').onclick = (ev) => { ev.stopPropagation(); e.remove(); show(0); };
+    const go = e.querySelector('.go'); if (go) go.onclick = (ev) => { ev.stopPropagation(); haptic('tap'); openGoPro('You finished the Sales Basics trainings.'); };
     host.appendChild(e);
   };
   host.onclick = () => {
     if (host.querySelector('.ct-end')) return;
+    if (gate && !gate.done()) { if (typing) { clearInterval(typing); typing = null; talking = false; say.textContent = data.slides[i].say; } gate.nudge(); return; }
     if (typing) { clearInterval(typing); typing = null; talking = false; say.textContent = data.slides[i].say; host.querySelectorAll('.ct-pt, .ct-ico').forEach(p => p.classList.add('in')); return; }
     if (moving) return;
     if (i >= data.slides.length - 1) end(); else show(i + 1);
   };
   draw(); show(0);
 }
+
+// ---- a video inside a training: it plays through before Chad moves on ----
+// YouTube runs through the SLAB site's player page (bridge.js ytPlayer). With &lock=1 that page hides YouTube's
+// controls, pulls the video back if anyone scrubs ahead, and posts its progress here. A rep who has watched it
+// through once (or is reviewing a finished lesson) can skip. If the player page never reports (an older copy of
+// the site), the slide opens after the video's full length instead.
+const basicsWatchedKey = (yt) => 'slab.watched.' + yt + '.' + ((APP && APP.me.id) || '');
+function basicsVideoGate(host, v, ref){
+  let seen = false, finished = (ref && ref.status === 'done'); try { finished = finished || localStorage.getItem(basicsWatchedKey(v.yt)) === '1'; } catch (e) {}
+  const scr = host.querySelector('.ct-screen'); scr.classList.add('vid');
+  const box = document.createElement('div'); box.className = 'ct-vid';
+  box.innerHTML = `<iframe src="${YT_PLAYER}?v=${encodeURIComponent(v.yt)}&autoplay=1&lock=1" allow="autoplay; encrypted-media" title="${esc(v.by || 'Video')}"></iframe><div class="ct-vbar"><i></i></div>`;
+  box.addEventListener('click', (e) => e.stopPropagation());
+  scr.appendChild(box);
+  const bar = box.querySelector('.ct-vbar i'), tap = host.querySelector('.ct-tap');
+  const label = (left) => { tap.textContent = finished ? 'TAP ▸' : left != null ? `WATCH IT ALL · ${Math.ceil(left / 60)} MIN` : 'WATCH IT ALL'; };
+  const done = () => { if (finished) return; finished = true; try { localStorage.setItem(basicsWatchedKey(v.yt), '1'); } catch (e) {} bar.style.width = '100%'; label(); haptic('success'); };
+  const onMsg = (e) => {
+    const d = e.data; if (!d || typeof d !== 'object' || !d.slabYt || !/slabtraining\.com$/.test(String(e.origin).replace(/^https?:\/\//, ''))) return;
+    seen = true; clearTimeout(fallback);
+    if (d.d > 0) { bar.style.width = Math.min(100, d.max / d.d * 100) + '%'; if (!finished) label(d.d - d.max); }
+    if (d.ended) done();
+  };
+  window.addEventListener('message', onMsg);
+  // an older player page sends nothing: open after the full running time
+  let fallback = setTimeout(() => { if (seen || finished) return; let left = v.mins * 60; label(left);
+    fallback = setInterval(() => { left -= 5; if (left <= 0) { clearInterval(fallback); done(); } else label(left); }, 5000); }, 20000);
+  label();
+  return { done: () => finished, nudge: () => { tap.animate && tap.animate([{ transform:'translateX(0)' }, { transform:'translateX(-6px)' }, { transform:'translateX(6px)' }, { transform:'none' }], 260); },
+    stop: () => { window.removeEventListener('message', onMsg); clearTimeout(fallback); clearInterval(fallback); } };
+}
+
+// ---- the rep's why: typed on the last slide of Know your why, kept on the account, hung in Home base ----
+// Saved in the rep's own sign-in profile (src/game/GameScreen.tsx saveWhy/getWhy), so it follows them to a new
+// phone and the website can use it for reminders. Only the rep can read it.
+const WHY_MIN = 12;
+const basicsWhyKey = () => 'slab.why.' + ((APP && APP.me.id) || '');
+let basicsWhyText = null;
+try { basicsWhyText = localStorage.getItem(basicsWhyKey()); } catch (e) {}
+function basicsWhy(){ return basicsWhyText || ''; }
+if (APP && APP.me.solo && typeof appCall === 'function') appCall('getWhy').then(w => { if (typeof w === 'string' && w) { basicsWhyText = w; try { localStorage.setItem(basicsWhyKey(), w); } catch (e) {} whyPlaqueRefresh(); } }).catch(() => {});
+function basicsSaveWhy(text){
+  basicsWhyText = text; try { localStorage.setItem(basicsWhyKey(), text); } catch (e) {}
+  whyPlaqueRefresh();
+  return appCall('saveWhy', { why:text });
+}
+function basicsWhyGate(host){
+  let saved = basicsWhy().length >= WHY_MIN;
+  const scr = host.querySelector('.ct-screen'); scr.classList.add('why');
+  const box = document.createElement('div'); box.className = 'ct-why';
+  box.innerHTML = `<textarea maxlength="280" placeholder="My why is..." aria-label="Your why"></textarea><div><button type="button">${saved ? 'Saved' : 'Save my why'}</button> <small></small></div>`;
+  box.addEventListener('click', (e) => e.stopPropagation());
+  scr.querySelector('.ct-pts').after(box);
+  const ta = box.querySelector('textarea'), btn = box.querySelector('button'), note = box.querySelector('small'), tap = host.querySelector('.ct-tap');
+  ta.value = basicsWhy();
+  const sync = () => { const t = ta.value.trim(); btn.disabled = t.length < WHY_MIN || (saved && t === basicsWhy()); if (!saved || t !== basicsWhy()) btn.textContent = 'Save my why'; tap.textContent = saved ? 'TAP ▸' : 'SAVE IT TO GO ON'; };
+  ta.addEventListener('input', () => { note.textContent = ta.value.trim().length < WHY_MIN ? 'A sentence or two.' : ''; sync(); });
+  btn.addEventListener('click', () => {
+    const t = ta.value.trim(); if (t.length < WHY_MIN) return;
+    btn.disabled = true; btn.textContent = 'Saving...';
+    basicsSaveWhy(t).catch(() => {}).then(() => { saved = true; btn.textContent = 'Saved'; note.textContent = 'It’s on your wall in Home base.'; haptic('success'); ta.blur(); sync(); });
+  });
+  sync();
+  return { done: () => saved, nudge: () => ta.focus(), stop: () => {} };
+}
+function whyPlaqueRefresh(){
+  document.querySelectorAll('.why-plaque span').forEach(s => { s.textContent = basicsWhy() || 'Finish “Know your why” to hang it here.'; });
+}
+function openWhy(){
+  const w = basicsWhy();
+  const { wrap, close } = planSheet(`<h2>My why</h2>${w ? `<p class="why-view">${esc(w)}</p>` : '<p class="ss-sub">You haven’t written it yet. It’s the last part of the “Know your why” training.</p>'}
+    <button class="pl-go" type="button" data-close>Back to work</button>`, 'why-wrap');
+  return { wrap, close };
+}
+// Home base belongs to solo.js; the plaque is added when its room opens, on the wall at the top left
+if (APP && APP.me.solo) appSafe('why plaque', () => {
+  const phone = $('phone'); if (!phone) return;
+  new MutationObserver(() => {
+    const hb = phone.querySelector(':scope > .hb'); if (!hb || hb.querySelector('.why-plaque')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'why-plaque'; b.setAttribute('aria-label', 'My why');
+    b.innerHTML = '<b>MY WHY</b><span></span>';
+    b.addEventListener('click', (e) => { e.stopPropagation(); haptic('tap'); openWhy(); });
+    hb.appendChild(b); whyPlaqueRefresh();
+  }).observe(phone, { childList:true });
+});
 
 // ---- put the neighborhood on the street ----
 if (APP && basicsOn() && !(APP.features.companyLessons && APP.lessons && APP.lessons.length)) appSafe('sales basics', () => {
@@ -289,6 +414,23 @@ if (APP && basicsOn() && !(APP.features.companyLessons && APP.lessons && APP.les
   APP.labOpen = true;
   const banner = $('solo-banner'); if (banner) banner.remove();      // "the Lab opens when you join a company" no longer holds
 });
+
+// ---- after the boss: Chad admits that's all he's got ----
+// Sales Basics is the free taste, not SLAB's real training. Once Dana is beaten, Chad says so and points at Pro.
+function basicsChadSignOff(){
+  if (!APP || !chadOn() || typeof planSheet !== 'function' || (typeof planIsPro === 'function' && planIsPro())) return;
+  const { wrap, close } = planSheet(`
+    <h2>Yeah... that’s all I got, dude.</h2>
+    <p class="ss-sub">Real talk: I’m no expert. That was the basics, the stuff every rookie needs. If you actually want to level up your game, you need the real guys.</p>
+    <div class="pl-list">
+      <div><i class="ph-fill ph-chats-circle" aria-hidden="true"></i><span>Marshall Hawkes’ AI coach, as many questions as you want</span></div>
+      <div><i class="ph-fill ph-lock-open" aria-hidden="true"></i><span>The whole Vault: full days of top reps on real doors</span></div>
+      <div><i class="ph-fill ph-crown-simple" aria-hidden="true"></i><span>The Pro neighborhoods: objections, smokescreens, working your area</span></div>
+    </div>
+    <button class="pl-go" id="chad-signoff-go" type="button">Level up with SLAB Pro</button>
+    <button class="pl-fine" type="button" data-close style="display:block;width:100%;margin-top:10px;background:none;border:0;color:inherit;cursor:pointer">Later</button>`, 'chad-signoff');
+  wrap.querySelector('#chad-signoff-go').addEventListener('click', () => { haptic('tap'); close(); setTimeout(() => openGoPro('You beat Sales Basics.'), 340); });
+}
 
 // ---- the Vault opens when the boss falls ----
 // A Free rep earns the Vault by finishing Sales Basics: all seven trainings, then Dana. Until then the Vault's
@@ -310,7 +452,7 @@ if (APP && basicsOn()) appSafe('basics vault gate', () => {
       if (bar) bar.style.width = Math.round(n / (subs.length + 1) * 100) + '%';
       if (label) label.textContent = n < subs.length ? `${n} / ${subs.length} trainings, then the boss` : 'Trainings done. Beat the boss.';
     }
-    if (was && !locked) { showToast('You beat Sales Basics. The Vault is open', 'ph-lock-open'); try { applyVaultLock(); } catch (e) {} }
+    if (was && !locked) { showToast('You beat Sales Basics. The Vault is open', 'ph-lock-open'); try { applyVaultLock(); } catch (e) {} setTimeout(basicsChadSignOff, 1800); }
     was = locked;
   };
   const baseToast = showToast;
