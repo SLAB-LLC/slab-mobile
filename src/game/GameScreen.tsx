@@ -239,7 +239,8 @@ export default function GameScreen() {
         }
         case 'coach': {
           const answer = await askCoachWithClips(payload?.messages ?? [], {
-            coachName: theme.coach.name,
+            // the page names Chad for a Free rep (tools/game/chad.js); otherwise the company's coach
+            coachName: typeof payload?.coach === 'string' && payload.coach ? payload.coach : theme.coach.name,
             userId: user?.id ?? '',
             userName: profile?.display_name || profile?.full_name || null,
             companyId: company?.id ?? null,
@@ -509,6 +510,9 @@ export default function GameScreen() {
         overScrollMode="never"
         setSupportMultipleWindows={false}
         textZoom={100}
+        // the app never zooms
+        setBuiltInZoomControls={false}
+        setDisplayZoomControls={false}
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
         style={[styles.web, { backgroundColor: shellBg }]}

@@ -591,8 +591,9 @@ export async function buildGameBoot(args: {
       build: args.build,
       voice: voiceAvailable(),
       // The street opens once a company's own lessons are in. Ace's standard levels are filler for now,
-      // so Ace stays locked too until its lessons are plugged in (Duncan, 2026-11-05)
-      labOpen: !!features.companyLessons && lessons.units.length > 0,
+      // so Ace stays locked too until its lessons are plugged in (Duncan, 2026-11-05).
+      // Solo reps always have it: their three courses are built into the game (tools/game/solo.js)
+      labOpen: solo || (!!features.companyLessons && lessons.units.length > 0),
       lessons: features.companyLessons ? lessons.units : [],
       vaultVideos: ace
         ? lessons.units.map((u) => ({ title: u.title, videos: u.subs.map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))

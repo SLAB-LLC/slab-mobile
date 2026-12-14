@@ -47,7 +47,7 @@ def build_login(html):
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -204,6 +204,20 @@ def reels_no_fake(html):
     return html[:i] + 'const VX_FAKE_CM = [];' + html[j:]
 
 
+def hat_outline(html):
+    """Duncan 2026-12-12: the top of a hat looked cut off (clearest in Home Base, where the rep is big). A hat that
+    reaches the sprite's top row had no room for its outline, so the top row now closes the shape."""
+    return rep(html, '    if ((col[y - 1] && col[y - 1][x]) || (col[y + 1] && col[y + 1][x]) || col[y][x - 1] || col[y][x + 1]) res[y][x] = OUTLINE;\n  }\n  return res;',
+               '    if ((col[y - 1] && col[y - 1][x]) || (col[y + 1] && col[y + 1][x]) || col[y][x - 1] || col[y][x + 1]) res[y][x] = OUTLINE;\n  }\n  // a hat or hair that reaches the very top row has no room for its outline, so that row closes the shape itself\n  for (let x = 0; x < W; x++) if (res[0][x]) res[0][x] = OUTLINE;\n  return res;')
+
+
+def no_zoom(html):
+    """Duncan 2026-12-12: the app never zooms (pinch, double tap, or a text box taking focus). The viewport
+    locks the scale; bridge.js adds the touch guards."""
+    return rep(html, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+               '<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">')
+
+
 def marshall_titles(html):
     """Marshall's feedback via Duncan (2026-11-24): he still holds several pest records, so his Vault tag isn't
     "Previous", his rep page lists his records, and Ace's locked Vault drops the Cade record-holder line
@@ -211,7 +225,7 @@ def marshall_titles(html):
     html = html.replace('Marshall Hawks', 'Marshall Hawkes')   # his name is spelled Hawkes (contract, 2026-11-25)
     html = rep(html, "m:'Previous Pest Record Holder'", "m:'Pest Industry Record Holder'")
     html = rep(html, '<li>Media from other top industry reps, incl. current record holder Cade Sunderland</li>',
-               '<li class="vx-cade">Media from other top industry reps, incl. current record holder Cade Sunderland</li>')
+               '<li class="vx-cade">Media from other top industry reps, incl. current record holder Marshall Hawkes</li>')
     html = rep(html, 'VX.people = VX.people || VX.reps;\n',
                'VX.people = VX.people || VX.reps;\n'
                "if (!APP || (APP.brand && APP.brand.isAce)) document.querySelectorAll('.vx-cade').forEach(e => e.remove());\n")
@@ -738,6 +752,8 @@ appSafe('rep', initRep);
     html = lighter_lab(html)
     html = reels_no_fake(html)
     html = marshall_titles(html)
+    html = no_zoom(html)
+    html = hat_outline(html)
     html = door_key(html)
     html = reels_gameplay(html)
     html = support_icons(html)
@@ -756,10 +772,43 @@ appSafe('rep', initRep);
     pro = open(os.path.join(HERE, 'pro.js'), encoding='utf-8').read()
     ads = open(os.path.join(HERE, 'ads.js'), encoding='utf-8').read()
     throwdown = open(os.path.join(HERE, 'throwdown.js'), encoding='utf-8').read()
+    chad = open(os.path.join(HERE, 'chad.js'), encoding='utf-8').read()
+    # Chad's portrait sheet, once there is one (the same kind of sheet as rylan-sprite.webp)
+    chad_sheet = os.path.join(HERE, 'chad-sprite.webp')
+    if os.path.exists(chad_sheet):
+        chad = chad.replace('/*CHAD_SHEET*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_sheet, 'rb').read()).decode() + "'")
+    chad_pro_icon = os.path.join(HERE, 'chad-pro-icon.webp')
+    if os.path.exists(chad_pro_icon):
+        chad = chad.replace('/*CHAD_PRO_ICON*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_pro_icon, 'rb').read()).decode() + "'")
+    chad_body = os.path.join(HERE, 'chad-body.webp')
+    if os.path.exists(chad_body):
+        chad = chad.replace('/*CHAD_BODY*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_body, 'rb').read()).decode() + "'")
+    chad_seg = {p: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(HERE, 'chad-seg-' + p + '.webp'), 'rb').read()).decode()
+                for p in ('front', 'side', 'back') if os.path.exists(os.path.join(HERE, 'chad-seg-' + p + '.webp'))}
+    if chad_seg:
+        import json as _json
+        chad = chad.replace('/*CHAD_SEG*/null', _json.dumps(chad_seg))
+    basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
+    intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
+    # the intro's first-person pictures: tools/game/intro-art/<CODE>.webp (see intro.js)
+    import glob, json
+    intro_art = {os.path.splitext(os.path.basename(f))[0]: 'data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+                 for f in sorted(glob.glob(os.path.join(HERE, 'intro-art', '*.webp')))}
+    intro = intro.replace('/*INTRO_ART*/{}', json.dumps(intro_art))
     zak = open(os.path.join(HERE, 'zak.js'), encoding='utf-8').read()
+    # the Solo rep's own street (a suburb on Zak's road layout); after zak so the two never both run
+    solo = open(os.path.join(HERE, 'solo.js'), encoding='utf-8').read()
+    # the Solo Library's blitz calendar (opens the Library tab for Solo reps)
+    blitz = open(os.path.join(HERE, 'blitz.js'), encoding='utf-8').read()
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + zak + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + extras + '\n\n// ============ INIT ============')
+
+    # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
+    visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()
+    html = rep(html, 'const APP = window.SLAB_APP || null;\nlet currentXP', visit + '\n\nconst APP = window.SLAB_APP || null;\nlet currentXP')
+    zak_coach = base64.b64encode(open(os.path.join(HERE, 'zak-coach.webp'), 'rb').read()).decode()
+    html = rep(html, '__ZAK_COACH_WEBP__', zak_coach)
 
     # ---- styles for the real lesson player ----
     css = """
