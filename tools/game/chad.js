@@ -235,15 +235,16 @@ if (APP) {
   const chadWait = setInterval(() => { if (avatarFrames.marshall) { clearInterval(chadWait); appSafe('chad', chadApply); } }, 200);
 }
 
-// One Pro link card sits at the top of the chat, right under his hello, the way a text with a link shows a preview.
-// He still talks about Marshall, Kornfeld and Pro in his answers, but the answers carry no card (Duncan, 2026-12-14):
-// a rep who wants it scrolls up to the top.
+// One Pro link card sits under Chad's FIRST answer, the way a text with a link shows a preview. Nothing shows before
+// he has answered, and later answers carry no card (Duncan, 2026-12-14): he still talks about Marshall, Kornfeld and
+// Pro, and a rep who wants the link scrolls back up to it.
 // The picture on the card: Duncan's flaming SLAB art (tools/game/chad-pro-icon.webp, put here by build.py)
 const CHAD_PRO_ICON = /*CHAD_PRO_ICON*/null;
 function chadProLinks(){
   const box = $('chat-bubbles'); if (!box || !chadOn()) return;
   const cards = box.querySelectorAll('.chad-pro');
-  const first = box.querySelector('.bubble.bot'); if (!first) return;
+  const first = box.querySelectorAll('.bubble.bot')[1];   // [0] is his hello
+  if (!first) { cards.forEach(c => c.remove()); return; }
   if (cards.length === 1 && first.nextElementSibling === cards[0]) return;
   cards.forEach(c => c.remove());
   const a = document.createElement('button'); a.type = 'button'; a.className = 'chad-pro';
