@@ -16430,13 +16430,20 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ct-ico{ position:absolute; right:12px; bottom:10px; font-size:46px; color:#F4711E; opacity:0; transform:scale(.4) rotate(-20deg); transition:opacity .35s, transform .45s cubic-bezier(.3,1.6,.5,1); }
   .ct-ico.in{ opacity:1; transform:none; }
   .ct-n{ position:absolute; left:14px; bottom:8px; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.14em; color:#8a8a86; }
-  .ct-floor{ position:absolute; left:0; right:0; bottom:0; height:56px; background:linear-gradient(#1d1d22, #17171b); border-top:2px solid #2a2a30; }
-  .ct-chad{ position:absolute; bottom:24px; left:0; width:150px; height:122px; image-rendering:pixelated; transition:transform .9s cubic-bezier(.4,0,.3,1); z-index:2; }
-  .ct-say{ position:absolute; left:140px; right:12px; bottom:58px; min-height:58px; padding:9px 11px; border-radius:12px 12px 12px 2px; background:#26262c; color:#f3f2ee; font:500 13px/1.35 'Barlow', sans-serif; z-index:3; transition:left .5s, right .5s; }
-  .ct-say.flip{ left:12px; right:140px; border-radius:12px 12px 2px 12px; }
-  .ct-bar{ position:absolute; left:14px; right:14px; bottom:14px; display:flex; gap:5px; z-index:3; }
+  .ct-floor{ position:absolute; left:0; right:0; bottom:0; height:56px; background:linear-gradient(#1d1d22, #17171b); border-top:2px solid #2a2a30; z-index:3; box-shadow:0 -6px 12px rgba(0,0,0,.35); }
+  /* Chad peeks up from behind the floor: only his head and shoulders show */
+  .ct-chad{ position:absolute; bottom:22px; left:0; width:150px; height:137px; transition:transform .3s cubic-bezier(.4,0,.3,1); z-index:2; }
+  .ct-say{ position:absolute; left:146px; right:12px; bottom:66px; min-height:58px; padding:9px 11px; border-radius:12px 12px 12px 2px; background:#26262c; color:#f3f2ee; font:500 13px/1.35 'Barlow', sans-serif; z-index:3; transition:left .5s, right .5s; }
+  .ct-say.flip{ left:12px; right:146px; border-radius:12px 12px 2px 12px; }
+  .ct-bar{ position:absolute; left:14px; right:14px; bottom:10px; display:flex; gap:5px; z-index:4; }
   .ct-bar i{ flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.16); } .ct-bar i.on{ background:#F4711E; }
-  .ct-tap{ position:absolute; right:14px; bottom:26px; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.14em; color:rgba(255,255,255,.45); z-index:3; }
+  .ct-tap{ position:absolute; left:80px; right:80px; bottom:28px; text-align:center; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.14em; color:rgba(255,255,255,.5); z-index:4; }
+  /* back / next: they show once Chad has finished talking */
+  .ct-nav{ position:absolute; left:12px; right:12px; bottom:21px; display:flex; justify-content:space-between; z-index:4; pointer-events:none; }
+  .ct-nav button{ min-width:74px; border:0; border-radius:8px; padding:7px 12px; background:#2a2a31; color:#f3f2ee; font:700 12px/1 'Barlow', sans-serif; letter-spacing:.04em; cursor:pointer;
+    opacity:0; transform:translateY(4px); transition:opacity .2s, transform .2s; pointer-events:none; }
+  .ct-nav .ct-next{ background:#F4711E; color:#0b0b0d; font-weight:800; }
+  .ct-nav button.on{ opacity:1; transform:none; pointer-events:auto; }
   .ct-end{ position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(12,12,15,.88); color:#f3f2ee; font:700 16px/1.3 'Barlow', sans-serif; text-align:center; }
   .ct-end button{ border:0; border-radius:10px; padding:10px 16px; background:#26262c; color:#f3f2ee; font:600 13px/1 'Barlow', sans-serif; cursor:pointer; }
   .ct-end .ct-ad{ max-width:270px; margin:0 0 2px; color:rgba(243,242,238,.75); font:500 13px/1.4 'Barlow', sans-serif; }
@@ -16457,47 +16464,70 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ct-why button:disabled{ opacity:.4; }
   .ct-why small{ color:#8a8a86; font:600 11px/1.2 'Barlow', sans-serif; }
   /* Home base: the why hangs on the wall as a plaque */
-  .why-plaque{ position:absolute; z-index:5; left:14px; top:calc(env(safe-area-inset-top, 0px) + 74px); width:92px; padding:7px 8px 8px; border:0; cursor:pointer;
-    border-radius:4px; background:linear-gradient(#3b2a16, #24180b); box-shadow:inset 0 0 0 2px #daae5d, inset 0 0 0 4px #24180b, 0 6px 14px rgba(0,0,0,.5); text-align:center; }
-  .why-plaque b{ display:block; color:#daae5d; font:400 7px/1.2 'Press Start 2P', monospace; letter-spacing:.08em; }
-  .why-plaque span{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-top:5px; color:#f3e3c0; font:600 9.5px/1.25 'Barlow', sans-serif; }
+  .why-plaque{ position:absolute; z-index:5; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom, 0px) + 16px); display:flex; align-items:center; gap:12px; padding:11px 14px; border:0; cursor:pointer;
+    border-radius:4px; background:linear-gradient(#3b2a16, #24180b); box-shadow:inset 0 0 0 2px #daae5d, inset 0 0 0 4px #24180b, 0 8px 18px rgba(0,0,0,.55); text-align:left; }
+  .why-plaque b{ flex:none; color:#daae5d; font:400 9px/1.3 'Press Start 2P', monospace; letter-spacing:.08em; padding-right:12px; border-right:2px solid rgba(218,174,93,.45); }
+  .why-plaque span{ flex:1; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#f3e3c0; font:italic 700 13px/1.3 'Courier Prime', monospace; }
   #why-wrap{ z-index:90; }
-  .why-view{ font:700 22px/1.3 'Barlow', sans-serif; color:var(--text, #fff); margin:8px 0 18px; white-space:pre-wrap; }
+  .why-head{ position:relative; display:flex; justify-content:center; align-items:center; margin:6px 0 16px; }
+  .why-head h2{ margin:0; font:400 18px/1.2 'Press Start 2P', monospace; letter-spacing:.06em; color:#daae5d; text-align:center; }
+  .why-head button{ position:absolute; right:0; top:50%; transform:translateY(-50%); border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:7px 12px; background:none; color:var(--text, #fff); font:700 12px/1 'Barlow', sans-serif; cursor:pointer; display:flex; align-items:center; gap:5px; }
+  .why-view{ font:italic 700 21px/1.4 'Courier Prime', monospace; color:var(--text, #fff); margin:0 0 6px; white-space:pre-wrap; text-align:center; }
+  .why-by{ margin:0 0 20px; text-align:center; color:var(--text-dim, #9a9a9a); font:700 10px/1.2 'Barlow', sans-serif; letter-spacing:.18em; text-transform:uppercase; }
+  .why-edit textarea{ width:100%; height:110px; box-sizing:border-box; resize:none; border:2px solid #3a3a40; border-radius:10px; padding:10px 12px; background:#16161a; color:#fff; font:italic 700 16px/1.4 'Courier Prime', monospace; margin:0 0 6px; }
+  .why-edit textarea:focus{ outline:none; border-color:#F4711E; }
+  #why-wrap .why-edit ~ .pl-go[data-close]{ margin-top:6px; background:none; color:var(--text-dim, #9a9a9a); }
+  .why-edit small{ display:block; min-height:16px; margin:0 0 12px; color:var(--text-dim, #9a9a9a); font:600 12px/1.3 'Barlow', sans-serif; }
 </style>`);
 
 function basicsPlay(host, ref, onDone){
   const data = basicsById(ref.id); if (!data || !host) return;
   host.classList.add('ct');
   host.innerHTML = `<div class="ct-screen"><div class="ct-h"></div><div class="ct-pts"></div><i class="ph-fill ct-ico" aria-hidden="true"></i><div class="ct-n"></div></div>
-    <div class="ct-floor"></div><canvas class="ct-chad" width="168" height="136" aria-hidden="true"></canvas>
-    <div class="ct-say" aria-live="polite"></div><div class="ct-tap">TAP ▸</div><div class="ct-bar">${data.slides.map(() => '<i></i>').join('')}</div>`;
+    <div class="ct-floor"></div><canvas class="ct-chad" width="184" height="168" aria-hidden="true"></canvas>
+    <div class="ct-say" aria-live="polite"></div><div class="ct-tap"></div><div class="ct-nav"><button type="button" class="ct-prev">‹ Back</button><button type="button" class="ct-next">Next ›</button></div><div class="ct-bar">${data.slides.map(() => '<i></i>').join('')}</div>`;
   const cv = host.querySelector('.ct-chad'), say = host.querySelector('.ct-say');
   const look = { ...CHAD_LOOK, ride:'segway' };
   let i = -1, x = 0, flip = false, talking = false, tick = 0, typing = null, moving = false, dead = false;
+  // Chad's portrait sheet (chad.js): 0 grin, 1 blink, 2-3 a sip of his can, 4 mouth shut, 5-6 mouth open
+  const TALK = [5, 4, 6, 5, 4, 6, 4, 5];
+  let sip = 0, nextSip = 40 + Math.floor(Math.random() * 30), blinkAt = 12;
   const draw = () => {
     if (dead) return;
-    const mood = talking && tick % 2 ? 'shout' : 'happy';
-    if (chadBody || chadSeg.front) {
-      if (cv.width !== 336) { cv.width = 336; cv.height = 272; cv.style.imageRendering = 'auto'; cv.style.width = '180px'; cv.style.height = '146px'; }
-      const g = cv.getContext('2d'); g.clearRect(0, 0, 336, 272);
-      chadRide(g, 168, 268 + (!moving && talking && tick % 2 ? -3 : 0), chadSeg.front ? 2.95 : 3.05, { dir: flip ? -1 : 1, moving, T: tick * 170 });
-      return;
+    let f = 0;
+    if (talking) f = TALK[tick % TALK.length];
+    else if (!moving) {
+      if (sip > 0) { f = sip > 4 || sip === 1 ? 2 : 3; sip--; }
+      else if (tick >= nextSip) { sip = 6; nextSip = tick + 60 + Math.floor(Math.random() * 40); f = 2; }
+      else if (tick >= blinkAt) { f = 1; blinkAt = tick + 14 + Math.floor(Math.random() * 14); }
     }
-    try { drawSprite(cv, look, { pose: moving ? 'side-' + (tick % 2) : 'idle', mood, flip: moving && flip, ride:true, bob: moving ? 0 : (tick % 4 === 0 ? 1 : 0) }); } catch (e) { drawSprite(cv, CHAD_LOOK, { mood }); }
+    const frames = chadFrames(), img = frames && frames[f];
+    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    if (img) g.drawImage(img, 0, 0, cv.width, cv.height);
   };
-  const loop = setInterval(() => { if (!document.contains(host) || !host.classList.contains('ct')) { dead = true; clearInterval(loop); clearInterval(typing); return; } tick++; draw(); }, 170);
+  const loop = setInterval(() => { if (!document.contains(host) || !host.classList.contains('ct')) { dead = true; clearInterval(loop); clearInterval(typing); return; } tick++; draw(); navSync(); }, 170);
   const type = (text) => {
     clearInterval(typing); say.textContent = ''; talking = true;
     let n = 0;
     typing = setInterval(() => { n += 2; say.textContent = text.slice(0, n); if (n >= text.length) { clearInterval(typing); typing = null; talking = false; } }, reduceMotion ? 1 : 28);
   };
   let gate = null;
+  const prev = host.querySelector('.ct-prev'), next = host.querySelector('.ct-next'), tapEl = host.querySelector('.ct-tap');
+  const last = data.slides.length - 1;
+  const navSync = () => {
+    const ready = !typing && !moving && !host.querySelector('.ct-end'), open = !gate || gate.done();
+    next.classList.toggle('on', ready && open); prev.classList.toggle('on', ready && i > 0);
+    next.textContent = i >= last ? 'Finish ›' : 'Next ›';
+    tapEl.style.visibility = gate && !gate.done() ? 'visible' : 'hidden';
+  };
+  prev.onclick = (e) => { e.stopPropagation(); if (!prev.classList.contains('on')) return; show(i - 1); };
+  next.onclick = (e) => { e.stopPropagation(); if (!next.classList.contains('on')) return; if (i >= last) end(); else show(i + 1); };
   const show = (n) => {
     i = n;
     const s = data.slides[i], w = host.clientWidth || 340;
     if (gate) { gate.stop(); gate = null; }
     const scr = host.querySelector('.ct-screen'); scr.classList.remove('vid', 'why'); scr.querySelectorAll('.ct-vid, .ct-why').forEach(e => e.remove());
-    host.querySelector('.ct-tap').textContent = 'TAP ▸';
+    tapEl.textContent = '';
     if (s.video && s.video.yt) gate = basicsVideoGate(host, s.video, ref);
     else if (s.video && s.video.url) gate = basicsLinkGate(host, s.video, ref);
     else if (s.input === 'why') gate = basicsWhyGate(host);
@@ -16508,10 +16538,13 @@ function basicsPlay(host, ref, onDone){
     host.querySelectorAll('.ct-bar i').forEach((b, k) => b.classList.toggle('on', k <= i));
     // Chad rolls to the other side of the room on every slide
     const right = i % 2 === 1, to = right ? w - 148 : -2;
-    flip = to < x; moving = !reduceMotion && Math.abs(to - x) > 4; x = to;
-    cv.style.transform = `translateX(${x}px)`;
+    const from = x; moving = !reduceMotion && Math.abs(to - x) > 4; x = to;
+    if (moving) {
+      cv.style.transform = `translate(${from}px, 140px)`;
+      setTimeout(() => { if (dead || i !== n) return; cv.style.transition = 'none'; cv.style.transform = `translate(${to}px, 140px)`; cv.getBoundingClientRect(); cv.style.transition = ''; cv.style.transform = `translate(${to}px, 0)`; }, 320);
+    } else cv.style.transform = `translate(${to}px, 0)`;
     say.classList.toggle('flip', right); say.textContent = '';
-    setTimeout(() => { if (dead || i !== n) return; moving = false; type(s.say); }, moving ? 900 : 60);
+    setTimeout(() => { if (dead || i !== n) return; moving = false; type(s.say); }, moving ? 700 : 60);
     host.querySelectorAll('.ct-pt').forEach((p, k) => setTimeout(() => p.classList.add('in'), 350 + k * 550));
     setTimeout(() => ico.classList.add('in'), 500);
     haptic('tap');
@@ -16530,12 +16563,20 @@ function basicsPlay(host, ref, onDone){
   };
   host.onclick = () => {
     if (host.querySelector('.ct-end')) return;
-    if (gate && !gate.done()) { if (typing) { clearInterval(typing); typing = null; talking = false; say.textContent = data.slides[i].say; } gate.nudge(); return; }
     if (typing) { clearInterval(typing); typing = null; talking = false; say.textContent = data.slides[i].say; host.querySelectorAll('.ct-pt, .ct-ico').forEach(p => p.classList.add('in')); return; }
-    if (moving) return;
-    if (i >= data.slides.length - 1) end(); else show(i + 1);
+    if (gate && !gate.done()) gate.nudge();
   };
   draw(); show(0);
+  // Free reps: an ad under the training (adsOn() is false for Pro and company reps)
+  if (typeof adMount === 'function') adMount(host.closest('.lv-panel'), 'lesson', 'beforeend');
+}
+// ...and one under each quiz question of a Sales Basics training
+if (typeof showQuestion === 'function') {
+  const basicsBaseQuestion = showQuestion;
+  showQuestion = function(){
+    basicsBaseQuestion();
+    if (typeof adMount === 'function' && lesson.ref && basicsById(lesson.ref.id)) adMount($('lv-body').querySelector('.lv-panel'), 'quiz', 'beforeend');
+  };
 }
 
 // ---- a video inside a training: it plays through before Chad moves on ----
@@ -16635,12 +16676,32 @@ function basicsWhyGate(host){
   return { done: () => saved, nudge: () => ta.focus(), stop: () => {} };
 }
 function whyPlaqueRefresh(){
-  document.querySelectorAll('.why-plaque span').forEach(s => { s.textContent = basicsWhy() || 'Finish “Know your why” to hang it here.'; });
+  document.querySelectorAll('.why-plaque span').forEach(s => { s.textContent = basicsWhy() ? '“' + basicsWhy() + '”' : 'Finish “Know your why” to hang it here.'; });
 }
 function openWhy(){
   const w = basicsWhy();
-  const { wrap, close } = planSheet(`<h2>My why</h2>${w ? `<p class="why-view">${esc(w)}</p>` : '<p class="ss-sub">You haven’t written it yet. It’s the last part of the “Know your why” training.</p>'}
+  const first = (APP && APP.me && (APP.me.name || '').split(' ')[0]) || '';
+  const { wrap, close } = planSheet(`<div class="why-head"><h2>MY WHY</h2>${w ? '<button type="button" data-why-edit><i class="ph ph-pencil-simple" aria-hidden="true"></i>Edit</button>' : ''}</div>
+    <div class="why-body">${w ? `<p class="why-view">“${esc(w)}”</p><p class="why-by">${first ? '— ' + esc(first) : ''}</p>` : '<p class="ss-sub" style="text-align:center">You haven’t written it yet. It’s the last part of the “Know your why” training.</p>'}</div>
     <button class="pl-go" type="button" data-close>Back to work</button>`, 'why-wrap');
+  const ed = wrap.querySelector('[data-why-edit]');
+  if (ed) ed.onclick = (e) => {
+    e.stopPropagation(); haptic('tap'); ed.remove();
+    const body = wrap.querySelector('.why-body');
+    body.className = 'why-body why-edit';
+    body.innerHTML = `<textarea maxlength="280" aria-label="My why"></textarea><small></small><button class="pl-go" type="button" data-why-save>Save my why</button>`;
+    const ta = body.querySelector('textarea'), note = body.querySelector('small'), save = body.querySelector('[data-why-save]');
+    ta.value = basicsWhy(); ta.focus();
+    const sync = () => { const t = ta.value.trim(); save.disabled = t.length < WHY_MIN || t === basicsWhy(); note.textContent = t.length < WHY_MIN ? 'A real one. At least a sentence.' : ''; };
+    ta.oninput = sync; sync();
+    wrap.querySelector('button[data-close]').textContent = 'Cancel';
+    save.onclick = (ev) => {
+      ev.stopPropagation(); const t = ta.value.trim(); if (t.length < WHY_MIN) return;
+      save.disabled = true; save.textContent = 'Saving…';
+      basicsSaveWhy(t).then(() => { haptic('success'); close(); setTimeout(openWhy, 340); })
+        .catch(err => { save.disabled = false; save.textContent = 'Save my why'; note.textContent = (err && err.message) || 'Could not save. Try again.'; });
+    };
+  };
   return { wrap, close };
 }
 // Home base belongs to solo.js; the plaque is added when its room opens, on the wall at the top left
