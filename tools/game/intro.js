@@ -172,13 +172,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #intro.show{ opacity:1; }
   .in-top{ display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top)) 16px 10px; font:700 11px/1 'Courier Prime', monospace; letter-spacing:.2em; color:#8a8a86; }
   .in-skip{ border:1px solid rgba(255,255,255,.2); border-radius:8px; background:none; color:#c9c9c4; padding:8px 12px; font:700 11px/1 'Courier Prime', monospace; letter-spacing:.14em; cursor:pointer; }
-  .in-pick{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:12px; padding:0 20px 40px; }
-  .in-pick h2{ margin:0; font:400 34px/1 'Anton', 'Barlow', sans-serif; letter-spacing:.02em; }
-  .in-pick p{ margin:0 0 8px; font:500 14.5px/1.4 'Barlow', sans-serif; color:#a9a9a4; }
-  .in-card{ display:flex; align-items:center; gap:14px; width:100%; padding:16px; border:2px solid rgba(255,255,255,.14); border-radius:16px; background:#131317; color:#f3f2ee; text-align:left; cursor:pointer; }
+  .in-pick{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; padding:0 18px 40px; transition:opacity .3s; }
+  .in-pick h2{ margin:0; text-align:center; font:400 20px/1.5 'Press Start 2P', 'Courier Prime', monospace; letter-spacing:.02em; color:#f3f2ee; text-shadow:3px 3px 0 #F4711E; }
+  .in-pick p{ margin:0 0 10px; text-align:center; font:500 15px/1.45 'Barlow', sans-serif; color:#a9a9a4; }
+  .in-card{ display:flex; align-items:center; gap:16px; width:100%; min-height:112px; padding:14px; border:2px solid rgba(255,255,255,.14); border-radius:18px; background:#131317; color:#f3f2ee; text-align:left; cursor:pointer; transition:opacity .3s, transform .15s; }
   .in-card:active{ transform:scale(.98); border-color:#F4711E; }
-  .in-card i{ flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:12px; background:rgba(244,113,30,.16); color:#F4711E; font-size:28px; }
-  .in-card b{ display:block; font:700 17px/1.2 'Barlow', sans-serif; } .in-card span span{ display:block; margin-top:3px; font:400 13px/1.35 'Barlow', sans-serif; color:#a9a9a4; }
+  .in-thumb{ flex:none; width:112px; height:82px; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:inset 0 0 0 2px rgba(255,255,255,.08); }
+  .in-card b{ display:block; font:700 19px/1.2 'Barlow', sans-serif; } .in-card span span{ display:block; margin-top:4px; font:400 14px/1.35 'Barlow', sans-serif; color:#a9a9a4; }
+  .in-zoom{ position:absolute; z-index:5; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:0 20px 60px rgba(0,0,0,.6);
+    transition:left .55s cubic-bezier(.2,.8,.2,1), top .55s cubic-bezier(.2,.8,.2,1), width .55s cubic-bezier(.2,.8,.2,1), height .55s cubic-bezier(.2,.8,.2,1), background-position .55s cubic-bezier(.2,.8,.2,1), border-radius .55s, opacity .4s; }
+  .in-zoom-t{ position:absolute; z-index:5; left:0; right:0; text-align:center; font:400 15px/1.5 'Press Start 2P', monospace; color:#f3f2ee; text-shadow:2px 2px 0 #F4711E; opacity:0; transform:translateY(8px); transition:opacity .4s .35s, transform .4s .35s; }
+  .in-zoom-t.on{ opacity:1; transform:none; }
   .in-stage{ position:relative; margin:0 12px; border-radius:10px; overflow:hidden; background:#000; box-shadow:0 0 0 2px #26262c; }
   .in-stage canvas{ display:block; width:100%; height:auto; image-rendering:pixelated; }
   .in-cap{ margin:14px 16px 0; min-height:118px; padding:14px 16px; border-radius:14px; background:#131317; border:1px solid rgba(255,255,255,.1); font:500 16px/1.4 'Barlow', sans-serif; }
@@ -187,10 +191,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .in-dots{ display:flex; gap:5px; margin:12px 16px 0; } .in-dots i{ position:relative; flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14); overflow:hidden; }
   .in-dots s{ position:absolute; left:0; top:0; bottom:0; width:0; background:#F4711E; text-decoration:none; }
   .in-tr{ display:flex; gap:8px; }
-  .in-card i{ font-style:normal; }
   .in-cap{ cursor:pointer; transition:background .25s, border-color .25s; }
-  .in-cap.chad{ background:#0a84ff; border-color:#0a84ff; color:#fff; border-radius:20px 20px 20px 6px; }
-  .in-cap.chad b{ color:rgba(255,255,255,.75); }
   .in-caret{ display:inline-block; width:2px; height:1em; margin-left:2px; vertical-align:-2px; background:currentColor; animation:in-caret 1s steps(2) infinite; }
   @keyframes in-caret{ 50%{ opacity:0; } }
   .in-hint{ margin:10px 16px 0; text-align:center; font:700 10px/1 'Courier Prime', monospace; letter-spacing:.2em; color:#55554f; cursor:pointer; }
@@ -337,7 +338,114 @@ const INTRO_FX = {
       if (y > 780) continue; g.fillStyle = i % 2 ? '#8a8a86' : '#c9c9c4'; g.fillRect(x, y, 6 + i % 4, 5 + i % 3);
     }
   },
+  // ---- the mission path (pieces cut out of M1-M4 are drawn by introMis* below) ----
+  // M1: mom's tears run, dad waves, the departure board flips
+  depart: (g, p, t) => {
+    introMisPart(g, 'M1-hand', { rot: Math.sin(t / 230) * .16, px: 770, py: 338 });
+    for (const [x, ph] of [[392, 0], [466, .45]]) for (let i = 0; i < 2; i++) {
+      const q = ((t / 1500) + ph + i * .5) % 1, y = 276 + q * 58;
+      g.fillStyle = `rgba(190,230,255,${Math.sin(q * Math.PI) * .95})`; g.beginPath(); g.ellipse(x + Math.sin(q * 4) * 1.5, y, 2.6, 3.6, 0, 0, Math.PI * 2); g.fill();
+    }
+    const tick = Math.floor(t / 180);
+    for (let i = 0; i < 6; i++) { const r = (tick * 7 + i * 13) % 24; g.fillStyle = 'rgba(20,20,28,.85)'; g.fillRect(918 + (r % 6) * 17, 112 + Math.floor(r / 6) * 18, 13, 7); }
+  },
+  // M2: the window frame sits closer than the wing, so it slides as your head moves; clouds stream past outside
+  plane: (g, p, t, st) => {
+    const sx = reduceMotion ? 0 : Math.sin(t / 1300) * 12 + Math.sin(t / 470) * 2, sy = reduceMotion ? 0 : Math.sin(t / 900) * 4 + Math.sin(t / 61) * .8;
+    g.save(); introMisWindow(g); g.clip();
+    for (let i = 0; i < 7; i++) {
+      const q = ((t / 2300) + i * .37) % 1, y = 150 + ((i * 131) % 470), x = 1250 - q * 1600, w = 160 + (i % 3) * 90;
+      const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, `rgba(255,255,255,${.14 + (i % 2) * .08})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(x, y, w, 5 + (i % 3) * 3);
+    }
+    const lx = -400 + ((t / 4200) % 1.3) * 1700, lg = g.createLinearGradient(lx, 0, lx + 260, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.13)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg; g.transform(1, 0, -.4, 1, 0, 0); g.fillRect(lx, 0, 260, 800);
+    g.restore();
+    introMisPart(g, 'M2-frame', { dx: sx, dy: sy, sc: 1.03, ax: 512, ay: 384 });
+  },
+  // M3: confetti rains down, the balloons bob, your arms reach out as you walk to them
+  homecoming: (g, p, t) => {
+    const m = reduceMotion ? 0 : 1;
+    introMisPart(g, 'M3-bal-l', { dx: Math.sin(t / 900) * 4 * m, dy: Math.sin(t / 640) * 7 * m });
+    introMisPart(g, 'M3-bal-r', { dx: Math.sin(t / 820 + 2) * 4 * m, dy: Math.sin(t / 700 + 1) * 7 * m });
+    introMissionConfetti(g, t);
+    const reach = 1.02 + introSmooth(p / .8) * .05, step = Math.abs(Math.sin(t / 310)) * .025 * m;
+    introMisPart(g, 'M3-hand-l', { sc: reach + step, ax: 0, ay: 768 });
+    introMisPart(g, 'M3-hand-r', { sc: reach + .025 * m - step, ax: 1024, ay: 768 });
+  },
+  // M4: Chad bursts through the sign: paper flies, he talks, blinks, and throws the fist bump
+  chad: (g, p, t, st) => {
+    const m = reduceMotion ? 0 : 1;
+    introMisPart(g, 'M4-bal-l', { dx: Math.sin(t / 300) * 6 * m, dy: Math.sin(t / 220) * 6 * m });
+    introMisPart(g, 'M4-bal-r', { dx: Math.sin(t / 280 + 2) * 6 * m, dy: Math.sin(t / 240 + 1) * 6 * m });
+    // he blinks every few seconds
+    if (m && t > 600 && t % 2700 < 140) for (const x of [498, 525]) { g.fillStyle = '#d98a5e'; g.beginPath(); g.ellipse(x, 252, 8, 5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#5a2c1c'; g.fillRect(x - 7, 254, 14, 2); }
+    // the fist: a jab toward you on "bump it"
+    const e = st.bumpAt == null ? 9 : (t - st.bumpAt) / 1000, jab = e < .15 ? introSmooth(e / .15) : e < .5 ? 1 : e < 1 ? 1 - introSmooth((e - .5) / .5) * .8 : .2;
+    introMisPart(g, 'M4-fist', { sc: 1 + (st.bumpAt == null ? Math.sin(t / 400) * .02 * m : jab * .6), ax: 462, ay: 372 });
+    INTRO_FX.bump(g, p, t, st);
+    // torn bits of the sign flutter down for the first moments
+    if (m) for (let i = 0; i < 18; i++) {
+      const q = (t / 2200) - i * .03; if (q < 0 || q > 1) continue;
+      const x = 380 + ((i * 71) % 280) + Math.sin(q * 8 + i) * 30, y = 380 + ((i * 37) % 120) + q * 360;
+      g.save(); g.translate(x, y); g.rotate(q * 9 + i); g.globalAlpha = 1 - q; g.fillStyle = i % 4 ? '#f5efe2' : '#2a3f8f'; g.fillRect(-7, -4, 14, 8); g.restore();
+    }
+    INTRO_FX.cash(g, p, t, st);
+    // your hands flinch back when the fist comes in
+    const fl = st.bumpAt == null ? 0 : Math.max(0, 1 - Math.abs(e - .1) / .3) * .06;
+    introMisPart(g, 'M4-hand-l', { sc: 1.02 + Math.sin(t / 900) * .01 * m + fl, ax: 0, ay: 768 });
+    introMisPart(g, 'M4-hand-r', { sc: 1.02 + Math.sin(t / 900 + 1) * .01 * m + fl, ax: 1024, ay: 768 });
+  },
+  // the fist bump lands (st.bumpAt), with lines bursting off his fist
+  bump: (g, p, t, st) => {
+    if (st.bumpAt == null) return;
+    const e = (t - st.bumpAt) / 420; if (e > 1 || e < .2) return;
+    g.strokeStyle = `rgba(255,255,255,${1 - e})`; g.lineWidth = 6; g.lineCap = 'round';
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r0 = 50 + e * 80, r1 = r0 + 36 * (1 - e) + 10; g.beginPath(); g.moveTo(430 + Math.cos(a) * r0, 362 + Math.sin(a) * r0); g.lineTo(430 + Math.cos(a) * r1, 362 + Math.sin(a) * r1); g.stroke(); }
+  },
 };
+// Pieces cut out of the mission pictures (tools/game/intro-art/M*-*.webp), each with where it sits in its
+// picture [x, y, w, h]. The pictures themselves are the plates: the hand, balloons and frame that move were
+// painted out of them, so moving a piece never shows a ghost of it underneath.
+const INTRO_MIS_POS = {"M1-hand": [710, 219, 108, 121], "M3-bal-l": [229, 37, 169, 212], "M3-bal-r": [615, 31, 172, 210], "M3-hand-l": [0, 453, 342, 317], "M3-hand-r": [682, 453, 344, 317], "M4-bal-l": [229, 37, 169, 212], "M4-bal-r": [614, 31, 173, 210], "M4-fist": [396, 334, 67, 58], "M4-hand-l": [0, 453, 340, 317], "M4-hand-r": [684, 455, 342, 315]};
+function introMisPart(g, key, o){
+  const im = introImgs[key], ps = INTRO_MIS_POS[key] || [0, 0, 1024, 768];
+  if (!im) return; o = o || {};
+  g.save();
+  if (o.rot) { g.translate(o.px, o.py); g.rotate(o.rot); g.translate(-o.px, -o.py); }
+  if (o.sc && o.sc !== 1) { g.translate(o.ax, o.ay); g.scale(o.sc, o.sc); g.translate(-o.ax, -o.ay); }
+  g.drawImage(im, ps[0] + (o.dx || 0), ps[1] + (o.dy || 0), ps[2], ps[3]);
+  g.restore();
+}
+// the glass of M2's window (a rounded rectangle in picture pixels)
+function introMisWindow(g){
+  const x0 = 196, y0 = 60, x1 = 834, y1 = 728, r = 150;
+  g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x1, y0, x1, y1, r); g.arcTo(x1, y1, x0, y1, r); g.arcTo(x0, y1, x0, y0, r); g.arcTo(x0, y0, x1, y0, r); g.closePath();
+}
+function introMissionConfetti(g, t){
+  const cols = ['#F4711E', '#f4c44e', '#62c37a', '#4fb0e8', '#e84f8a', '#ffffff'];
+  for (let i = 0; i < 46; i++) {
+    const q = ((t / (2600 + (i % 5) * 380)) + i * .217) % 1, x = ((i * 89) % 1024) + Math.sin(t / 420 + i) * 22, y = -30 + q * 820;
+    g.save(); g.translate(x, y); g.rotate(t / (180 + (i % 4) * 60) + i); g.scale(1, Math.abs(Math.sin(t / 160 + i)) + .15);
+    g.fillStyle = cols[i % cols.length]; g.fillRect(-6, -3, 12, 6); g.restore();
+  }
+}
+// mission sounds, made here like the rest: the airport chime, the cabin hum, the fist bump
+function introMissionSfx(kind){
+  if (!introSound.on) return;
+  try {
+    const ac = introSound.ac || (introSound.ac = new (window.AudioContext || window.webkitAudioContext)());
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime;
+    const tone = (type, f, at, dur, vol) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.frequency.value = f; o.connect(gn); gn.connect(ac.destination);
+      gn.gain.setValueAtTime(0, t + at); gn.gain.linearRampToValueAtTime(vol, t + at + .02); gn.gain.exponentialRampToValueAtTime(.0001, t + at + dur); o.start(t + at); o.stop(t + at + dur + .05); };
+    if (kind === 'chime') { tone('sine', 784, 0, .9, .06); tone('sine', 659, .32, .9, .06); tone('sine', 523, .64, 1.3, .06); }
+    else if (kind === 'hum') { const o = ac.createOscillator(), f = ac.createBiquadFilter(), gn = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 62; f.type = 'lowpass'; f.frequency.value = 180;
+      o.connect(f); f.connect(gn); gn.connect(ac.destination); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.05, t + .8); gn.gain.linearRampToValueAtTime(.05, t + 4); gn.gain.linearRampToValueAtTime(0, t + 5.5); o.start(t); o.stop(t + 5.6); }
+    else if (kind === 'bump') { tone('sine', 120, 0, .18, .45); tone('triangle', 240, 0, .08, .12); }
+  } catch (e) {}
+}
 // the back of the Segway, the same in every path
 const INTRO_RIDE = { art:'RIDE', move:'ride', tin:'whip', cam:[[0, 512, 620, 1.22, 0], [.5, 512, 430, 1.12, -.012], [1, 512, 360, 1.1, .016]],
   blur:[[0, 512, 380, 470, .6]], fxo: INTRO_FX.speed, beats:[{ p:0, run:() => introSfx('whoosh') }] };
@@ -345,8 +453,8 @@ const introName = () => (String((typeof meName === 'function' ? meName() : ME.na
 
 const INTRO_DROP = [
   { who:'CHAD', art:'DROP1', tin:'fade', move:[[0, 'ride'], [.14, 'still']], cam:[[0, 300, 420, 1.3, 0], [.4, 300, 400, 1.36, 0], [.72, 860, 340, 1.5, 0], [1, 880, 340, 1.55, 0]],
-    beats:[{ word:'right there', run:(a) => { a.kick(.02); haptic('tap'); } }],
-    say:(n) => `“First door’s right there, ${n}. Hit me up in the chat if you get stuck. I will not be much help.”`, ms:2600, draw:(k, p) => {
+    beats:[{ word:'right here', run:(a) => { a.kick(.02); haptic('tap'); } }],
+    say:'“First door’s right here. Text me if you get stuck or get the cops called.”', ms:2600, draw:(k, p) => {
       introStreet(k);
       const x = k.lerp(-50, 62, k.ease(p * 1.5)), on = p < .7;
       k.rider(CHAD_LOOK, x, k.G, false, p < .66, on ? introMe() : null);
@@ -387,10 +495,10 @@ const introChadPickFor = (code) => (st, t) => {
 };
 
 const INTRO_PATHS = {
-  dropout: { name:'Drop out', emoji:'🚪', blurb:'School was never the plan.', shots:[
+  dropout: { name:'Drop out', pick:'PICK-dropout', focus:'52%', blurb:'School was never the plan.', shots:[
     { art:'D1', move:[[0, 'still'], [.8, 'walk']], fxo: INTRO_FX.clock, cam:[[0, 512, 560, 1.3, 0], [.28, 520, 330, 1.25, 0], [.55, 590, 290, 1.55, 0], [.78, 590, 290, 1.5, 0], [1, 620, 220, 1.18, -.02]],
-      beats:[{ word:'stood up', run:(a) => { a.kick(.03); introSfx('whoosh'); haptic('tap'); } }],
-      say:'One more lecture on something you would never use. You stood up in the middle of it.', ms:3000, draw:(k, p) => {
+      beats:[{ word:'walk out', run:(a) => { a.kick(.03); introSfx('whoosh'); haptic('tap'); } }],
+      say:'One more lecture on something you’d never use. You decide that’s the last straw, so you get up and walk out of class.', ms:3000, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#3b4a3f'); k.R(0, k.G - 2, 180, 30, '#6b5a45');
         k.R(20, 22, 96, 44, '#22302a'); k.R(18, 20, 100, 2, '#8a6b45'); k.R(18, 66, 100, 3, '#8a6b45'); k.text('x = ?', 68, 44, 12, '#cfe3d4');
         k.R(150, 40, 24, k.G - 42, '#2a2017'); k.R(153, 44, 18, k.G - 46, '#0c0c0f');
@@ -402,7 +510,7 @@ const INTRO_PATHS = {
         k.spr(introMe(), x, k.G, { pose: p < 1 ? k.walk() : 'idle' });
       } },
     { art:'D2', tin:'blink', fxo: INTRO_FX.coins, cam:[[0, 502, 290, 1.6, 0], [.36, 505, 320, 1.48, 0], [.55, 530, 560, 1.36, 0], [1, 530, 585, 1.44, 0]],
-      beats:[{ word:'coins', run:(a) => a.kick(.025) }], say:'Six months later. Paper hat, a fryer, and payday. Your manager counted it out in coins.', ms:2600, draw:(k, p, T) => {
+      beats:[{ word:'coins', run:(a) => a.kick(.025) }], say:'Six months later, you’ve traded the pencil for a potato peeler. You make $10 an hour and your manager counts it out in coins.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f0e4c8'); k.R(0, 0, 180, 30, '#c8402c'); k.text('BURGER  BARN', 90, 15, 11, '#ffe9b0');
         k.R(0, k.G - 2, 180, 30, '#8f8f8f'); for (let i = 0; i < 9; i++) k.R(i * 20, k.G + 6, 10, 10, '#a9a9a9');
         k.R(128, 46, 40, 46, '#9aa3ad'); k.R(132, 50, 32, 14, '#3a3d46'); k.R(134, 70 + Math.round(Math.sin(T / 120)), 28, 3, '#f4c44e');
@@ -421,7 +529,7 @@ const INTRO_PATHS = {
       } },
     { art:'D3', tin:'fade', fxo: INTRO_FX.glass, cam:[[0, 640, 560, 1.35, 0], [.35, 625, 545, 1.38, 0], [.62, 445, 320, 1.62, 0], [1, 445, 300, 1.76, 0]],
       blur:[[0, 640, 580, 240, .9], [.35, 640, 580, 240, .9], [.62, 445, 320, 210, .85], [1, 445, 300, 210, .85]],
-      beats:[{ word:'nothing', run:(a) => { a.kick(.03); introSfx('pop'); } }], say:'A guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
+      beats:[{ word:'nothing', run:(a) => { a.kick(.03); introSfx('pop'); } }], say:'Until one day, a guy on a Segway rolled through the drive-thru. He ordered nothing.', ms:2800, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, 0, 180, 54, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(96, 30, 84, k.G - 34, '#f0e4c8'); k.R(96, 26, 84, 8, '#c8402c'); k.R(118, 62, 34, 30, '#2b303b'); k.R(116, 92, 38, 4, '#d8cfbd');
         k.text('DRIVE THRU', 138, 46, 8, '#c8402c');
@@ -431,14 +539,14 @@ const INTRO_PATHS = {
     { who:'CHAD', art:'D4', tin:'whip', fxo: INTRO_FX.cash, cam:[[0, 512, 384, 1.1, 0], [.5, 505, 300, 1.28, 0], [1, 502, 270, 1.4, 0]],
       layers:{ plate:'D4-plate', parts:[{ art:['D4-chad0', 'D4-chad1', 'D4-chad4', 'D4-chad7'], pick:introChadPick, x:216, y:80, w:598, h:602, par:.06, enter:450, bob:3 }, { art:'D4-sill', x:0, y:632 }] },
       beats:[{ word:'six figures', run:(a) => { a.kick(.08); a.st.cashAt = a.t; a.st.pointAt = a.t; introSfx('cash'); haptic('big'); } }],
-      say:(n) => `“Bro. ${n}, right? It’s on your name tag. You smell like fries and you make eleven bucks an hour. Want to make six figures in four months?”`, ms:1600, draw:(k, p, T) => {
+      say:'“Bro, how would you like to make six figures in four months?”', ms:1600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#f48c5a'); k.R(0, k.G - 4, 180, 30, '#3a3d46');
         k.R(100, 20, 80, k.G - 24, '#f0e4c8'); k.R(112, 52, 50, 44, '#2b303b'); k.R(108, 96, 58, 5, '#d8cfbd');
         introBlit(k, spriteCanvas(introMe({ top:'polo', hat:'cap' }), 'idle', 'happy'), 137, 101, 34);
         k.rider(CHAD_LOOK, 62, k.G, false, false);
         if (Math.floor(T / 260) % 2) k.text('$$$', 62, 50, 12, '#2e7d4f');
       } },
-    { ...INTRO_RIDE, say:'You did not clock out. The apron is probably still on the floor.', ms:2600, draw:(k, p) => {
+    { ...INTRO_RIDE, say:'Before you knew it, you crawled through the window and were on the back of his Segway. You didn’t even bother to clock out.', ms:2600, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#f7b267'); k.R(0, k.G - 4, 180, 30, '#3a3d46'); k.R(0, k.G + 6, 180, 2, '#f4c44e');
         k.R(-10, 30, 70, k.G - 34, '#f0e4c8'); k.R(-10, 26, 70, 8, '#c8402c');
         k.R(40, k.G - 3, 14, 3, '#c8402c');
@@ -446,11 +554,11 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, x, k.G, false, true, introMe());
       } },
   ] },
-  college: { name:'Go to college', emoji:'🎓', blurb:'Four years and a diploma.', shots:[
+  college: { name:'Go to college', pick:'PICK-college', focus:'36%', blurb:'Four years and a diploma.', shots:[
     { art:'C1', fxo: INTRO_FX.caps, cam:[[0, 512, 300, 1.32, 0], [.45, 512, 360, 1.22, 0], [1, 512, 560, 1.42, .01]],
       blur:[[0, 512, 560, 230, .7], [.45, 512, 360, 330, .2], [1, 512, 600, 260, .55]],
       beats:[{ word:'diploma', run:(a) => { a.kick(.05); a.st.capsAt = a.t; introSfx('pop'); haptic('tap'); } }],
-      say:'You did everything right. Four years. One diploma.', ms:2600, draw:(k, p, T) => {
+      say:'You did it, you accomplished your dreams after 4 years: One Big Beautiful Diploma.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#274060'); k.R(0, k.G - 2, 180, 30, '#5a3d26'); k.R(10, 14, 160, 16, '#F4711E'); k.text('CONGRATS  GRADS', 90, 22, 9, '#141416');
         for (let i = 0; i < 7; i++) k.R(14 + i * 24, 30, 2, 10 + (i % 2) * 6, '#f4c44e');
         k.spr(introMe({ top:'vest', hat:'none' }), 90, k.G, { mood:'happy' });
@@ -463,7 +571,7 @@ const INTRO_PATHS = {
     { art:'C2', tin:'blink', move:'still', cam:[[0, 512, 170, 1.55, -.01], [.5, 512, 420, 1.45, 0], [1, 512, 610, 1.7, .012]],
       blur:[[0, 512, 170, 260, .5], [.5, 512, 420, 260, .5], [1, 512, 610, 210, .75]],
       beats:[{ word:'bill', run:(a) => { a.kick(.06); introSfx('knock'); haptic('hit'); } }],
-      say:'And one bill.', ms:3000, draw:(k, p) => {
+      say:'...and one Big Bill too.', ms:3000, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#17171b'); k.R(34, 14, 112, 122, '#f3f2ee'); k.R(34, 14, 112, 14, '#c8402c'); k.text('STUDENT LOAN STATEMENT', 90, 21, 6, '#ffffff');
         for (let i = 0; i < 5; i++) k.R(44, 40 + i * 9, 60 + (i * 17) % 30, 2, '#b9b9b4');
         k.text('AMOUNT DUE', 90, 96, 7, '#6a6a66');
@@ -471,16 +579,16 @@ const INTRO_PATHS = {
       } },
     { art:'C3', tin:'fade', fxo: INTRO_FX.lab, cam:[[0, 512, 600, 1.4, 0], [.4, 512, 520, 1.25, 0], [.75, ...INTRO_COLLEGE_AT.clock.slice(0, 2), 1.75, 0], [1, ...INTRO_COLLEGE_AT.clock.slice(0, 2), 1.85, 0]],
       blur:[[0, 512, 620, 260, .6], [.45, 512, 600, 260, .3], [.75, ...INTRO_COLLEGE_AT.clock, .8], [1, ...INTRO_COLLEGE_AT.clock, .8]],
-      beats:[{ word:'did not move', run:(a) => { a.kick(.03); introSfx('pop'); } }],
-      say:'You got a job in a lab. The clock on the wall did not move.', ms:2400, draw:(k, p, T) => {
+      beats:[{ word:'in a lab', run:(a) => { a.kick(.03); introSfx('pop'); } }],
+      say:'So you got an unpaid internship in a lab.', ms:2400, draw:(k, p, T) => {
         introLab(k, T);
         k.spr(introMe({ top:'labcoat', extra:'goggles', hat:'none' }), 62, k.G, { mood:'grumpy' });
       } },
     // he rolls in, talks and blinks (C4-plate + his portrait-sheet frames, once the picture is cut up)
     { who:'CHAD', art:'C4', tin:'whip', fxo: INTRO_FX.spill, cam:[[0, 512, 400, 1.12, 0], [.5, 520, 320, 1.28, 0], [1, 520, 290, 1.38, 0]],
       layers:{ plate:'C4-plate', parts:[{ art:['C4-chad0', 'C4-chad1', 'C4-chad4', 'C4-chad7'], pick:introChadPickFor('C4'), ...INTRO_COLLEGE_AT.chad, par:.06, enter:450, bob:3 }] },
-      beats:[{ word:'slab', run:(a) => { a.kick(.04); haptic('tap'); } }, { word:'pay', run:(a) => { a.kick(.06); a.st.pointAt = a.t; introSfx('pop'); } }],
-      say:(n) => `“Yo, I work for SLAB. Nice degree, ${n}. What’s it pay? I made more than your boss last summer.”`, ms:1500, draw:(k, p, T) => {
+      beats:[{ word:'nerd', run:(a) => { a.kick(.04); haptic('tap'); } }, { word:'rich as me', run:(a) => { a.kick(.06); a.st.pointAt = a.t; introSfx('pop'); } }],
+      say:'“Hey nerd, what do you say we get that tuition paid off. Who knows, you might end up as rich as me.”', ms:1500, draw:(k, p, T) => {
         introLab(k, T, Math.min(1, p * 3));
         k.spr(introMe({ top:'labcoat', extra:'goggles', hat:'none' }), 62, k.G, { mood:'happy' });
         k.rider(CHAD_LOOK, k.lerp(200, 132, k.ease(p * 1.5)), k.G, true, p < .66);
@@ -488,7 +596,7 @@ const INTRO_PATHS = {
     // outside: he holds the giant S over his head ... (without C6, the drawn scene does the slam itself)
     { art:'C5', tin:'blink', move:[[0, 'walk'], [.5, 'still']], cam:[[0, 512, 560, 1.3, 0], [.55, 512, 470, 1.2, 0], [1, 512, 300, 1.36, -.01]],
       beats:[{ word:'letter', run:(a) => { if (introImgs.C6) { a.kick(.03); return; } a.kick(.1); a.shake(); introSfx('knock'); introSfx('knock'); haptic('big'); } }],
-      say:'He said your building was missing a letter.', ms:3200, draw:(k, p, T) => {
+      say:'Before he left, he said your building was missing a letter.', ms:3200, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#7fb2d9'); k.R(0, k.G - 4, 180, 30, '#5f8f4a'); k.R(0, k.G + 8, 180, 20, '#3a3d46');
         k.R(46, 40, 120, k.G - 44, '#d8dde3'); k.R(46, 36, 120, 8, '#9aa3ad'); for (let i = 0; i < 4; i++) k.R(58 + i * 27, 80, 16, 18, '#274060'); k.R(98, k.G - 26, 16, 22, '#3a3d46');
         k.R(52, 46, 106, 26, '#141416'); k.text('LAB', 126, 60, 22, '#ffffff', 'center', "'Anton', 'Barlow', sans-serif");
@@ -501,18 +609,24 @@ const INTRO_PATHS = {
     // ... and slams it in front of LAB
     { art:'C6', artOnly:true, tin:'whip', fxo: INTRO_FX.slam, move:'still', cam:[[0, ...INTRO_COLLEGE_AT.s.slice(0, 2), 1.5, .02], [.25, 512, 330, 1.2, 0], [1, 512, 400, 1.3, 0]],
       beats:[{ p:0, run:(a) => { a.kick(.14); a.shake(); a.st.slamAt = a.t; introSfx('knock'); setTimeout(() => introSfx('knock'), 70); haptic('big'); } }],
-      say:'SLAB. Then he flexed at you like he built the place.', ms:2600, draw:() => {} },
-    { ...INTRO_RIDE, artOnly:true, say:'You left the lab coat on the bench and got on the back.', ms:2600, draw:() => {} },
+      say:'SLAB, as he flexes on you like he built the place.', ms:2600, draw:() => {} },
+    { ...INTRO_RIDE, artOnly:true, say:'His confidence astounded you. Before you knew it, you were riding off into the sunset.', ms:2600, draw:() => {} },
   ] },
-  mission: { name:'Serve a mission', emoji:'✈️', blurb:'Two years, far from home.', shots:[
-    { art:'M1', say:'White shirt, name tag, two suitcases. You said goodbye for two years.', ms:3000, draw:(k, p) => {
+  mission: { name:'Serve a mission', pick:'PICK-mission', focus:'68%', blurb:'Two years, far from home.', shots:[
+    { art:'M1', tin:'fade', move:'still',
+      fxo: INTRO_FX.depart, cam:[[0, 512, 600, 1.18, 0], [.4, 560, 330, 1.3, 0], [1, 575, 300, 1.42, 0]], blur:[[0, 512, 640, 320, .5], [.4, 560, 320, 300, .6], [1, 575, 300, 280, .7]],
+      beats:[{ p:0, run:() => introMissionSfx('chime') }, { word:'goodbye', run:(a) => { a.kick(.025); haptic('tap'); } }],
+      say:'With your white shirt and tie, name tag, and suitcases, you said goodbye for 2 years.', ms:3000, draw:(k, p) => {
         introAirport(k);
         k.spr(INTRO_MOM, 28, k.G, { mood:'happy' }); k.spr(INTRO_DAD, 52, k.G, { mood:'happy' });
         const x = k.lerp(84, 170, k.ease(p)), me = introMe({ top:'oxford', pants:'slacks', hat:'none', shoes:'loafers' });
         k.spr(me, x, k.G, { pose: p < 1 ? k.walk() : 'idle' });
         k.R(x - 2, k.G - 26, 3, 2, '#141416'); k.R(x - 16, k.G - 12, 9, 12, '#5a3d26'); k.R(x + 9, k.G - 12, 9, 12, '#27406a');
       } },
-    { art:'M2', over:(k, p) => { if (p > .35 && p < .9) { k.R(0, 62, 180, 26, 'rgba(0,0,0,.6)'); k.text('2 YEARS LATER', 90, 75, 13, '#ffffff'); } }, say:'Two years. A lot of doors. Not one of them paid.', ms:4200, draw:(k, p) => {
+    { art:'M2', tin:'blink', move:'none', fxo: INTRO_FX.plane, over: introMissionYears,
+      cam:[[0, 512, 384, 1.06, -.02], [.5, 515, 384, 1.1, .008], [1, 520, 380, 1.16, .02]],
+      beats:[{ p:0, run:() => introMissionSfx('hum') }, { p:.3, run:(a) => a.kick(.012) }, { p:.34, run:(a) => a.kick(.01) }, { word:'empty', run:(a) => { a.kick(.02); introSfx('pop'); } }],
+      say:'Two years later you find your heart full but your pockets empty.', ms:4200, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#1f4a6b');
         k.R(34, 14, 80, 46, '#5f8f4a'); k.R(22, 22, 20, 26, '#5f8f4a'); k.R(60, 60, 44, 22, '#6a9a52'); k.R(78, 82, 26, 26, '#c9a65a'); k.R(90, 108, 18, 22, '#c9a65a'); k.R(100, 128, 16, 14, '#5f8f4a');
         const out = p < .42, back = p > .58, q = out ? k.ease(p / .42) : back ? 1 - k.ease((p - .58) / .42) : 1;
@@ -522,13 +636,21 @@ const INTRO_PATHS = {
         k.R(ax - 5, ay - 2, 12, 4, '#f3f2ee'); k.R(ax - 1, ay - 7, 4, 14, '#f3f2ee'); k.R(ax + (back ? -7 : 5), ay - 3, 3, 6, '#c8402c');
         if (!out && !back) k.text('2 YEARS LATER', 90, 74, 13, '#ffffff');
       } },
-    { art:'M3', say:'You came home with a tan, a poncho and shoes with no soles left.', ms:3000, draw:(k, p) => {
+    { art:'M3', tin:'fade', move:[[0, 'walk'], [.8, 'still']], fxo: INTRO_FX.homecoming,
+      cam:[[0, 512, 430, 1.04, 0], [.8, 512, 380, 1.2, 0], [1, 512, 375, 1.22, 0]],
+      beats:[{ word:'poncho', run:(a) => { a.kick(.02); introSfx('pop'); } }],
+      say:'Your family greets you as you step off with a tan, a poncho, and shoes without any soles left.', ms:3000, draw:(k, p) => {
         introAirport(k, true);
         k.spr(INTRO_MOM, 120, k.G, { mood:'happy' }); k.spr(INTRO_DAD, 150, k.G, { mood:'happy' });
         const x = k.lerp(-10, 84, k.ease(p));
         introPoncho(k, x, p < 1);
       } },
-    { who:'CHAD', art:['M3', 'M4'], cut:.3, say:(n) => `“Elder ${n}! Two years knocking doors for free. Want to get paid for it?”`, ms:1800, draw:(k, p) => {
+    { who:'CHAD', art:'M4', tin:'whip', move:'still', fxo: INTRO_FX.chad,
+      cam:[[0, 512, 400, 1.04, 0], [.3, 505, 330, 1.2, 0], [1, 500, 320, 1.3, 0]],
+      beats:[{ p:0, run:(a) => { a.kick(.06); a.shake(); introSfx('whoosh'); haptic('big'); } },
+             { word:'paid', run:(a) => { a.kick(.05); a.shake(); a.st.bumpAt = a.t; introMissionSfx('bump'); haptic('hit'); } },
+             { word:'doors', run:(a) => { a.kick(.06); a.st.cashAt = a.t; introSfx('cash'); haptic('big'); } }],
+      say:(n) => `“Yo Elder ${n}, let’s get you paid for knocking all those doors.”`, ms:1800, draw:(k, p) => {
         introAirport(k, true);
         k.spr(INTRO_MOM, 120, k.G, { mood:'grumpy' }); k.spr(INTRO_DAD, 150, k.G, { mood:'grumpy' });
         introPoncho(k, 84, false);
@@ -536,7 +658,7 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, x, k.G, false, p < .7);
         if (p > .75) { k.R(70, k.G - 30, 8, 3, '#cf946b'); }
       } },
-    { ...INTRO_RIDE, say:'Mom was still holding the sign when the Segway left.', ms:2800, draw:(k, p) => {
+    { ...INTRO_RIDE, say:'You didn’t even get a chance to unpack.', ms:2800, draw:(k, p) => {
         introAirport(k, true);
         k.spr(INTRO_MOM, 120, k.G, { mood:'grumpy' }); k.spr(INTRO_DAD, 150, k.G, { mood:'grumpy' });
         const x = k.lerp(54, -70, k.ease(p));
@@ -544,6 +666,16 @@ const INTRO_PATHS = {
       } },
   ] },
 };
+// M2's title card: 2 YEARS LATER, then a counter of doors knocked that racks up while the pay line stays at $0
+function introMissionYears(k, p){
+  if (p > .08 && p < .52) { const a = Math.min(1, (p - .08) / .06, (.52 - p) / .06); k.R(0, 58, 180, 30, `rgba(0,0,0,${.65 * a})`); if (a > .5) k.text('2 YEARS LATER', 90, 73, 13, '#ffffff', 'center', "'Anton', 'Barlow', sans-serif"); }
+  if (p > .5) {
+    const q = introSmooth((p - .52) / .4), doors = Math.round(q * 12480);
+    k.R(10, 104, 92, 34, 'rgba(0,0,0,.6)');
+    k.text('DOORS  ' + doors.toLocaleString('en-US'), 16, 114, 7, '#ffffff', 'left');
+    k.text('PAID   $0', 16, 128, 7, q > .95 ? '#ff5a4f' : '#f4c44e', 'left');
+  }
+}
 function introBlit(k, c, x, y, h){ const g = c.getContext ? introKit.g : null; if (!g) return; g.drawImage(c, 6, 0, 24, h * 24 / 24 > 34 ? 34 : h, x - 12, y - h, 24, h); }
 function introLab(k, T, open){
   k.R(0, 0, 180, 150, '#dfe7ea'); k.R(0, k.G - 2, 180, 30, '#9aa3ad'); for (let i = 0; i < 9; i++) k.R(i * 20, k.G + 8, 10, 10, '#b5bdc5');
@@ -593,20 +725,42 @@ function introOpen(done){
   const soundBtn = () => `<button class="in-skip in-snd" type="button" aria-pressed="${introSound.on}">${introSound.on ? 'SOUND ON' : 'SOUND OFF'}</button>`;
   const wireTop = (path) => {
     wrap.querySelector('.in-skip:not(.in-snd)').onclick = () => finish(path);
-    const sb = wrap.querySelector('.in-snd');
+    const sb = wrap.querySelector('.in-snd'); if (!sb) return;
     sb.onclick = () => { introSound.on = !introSound.on; try { localStorage.setItem('slab.intro.sound', introSound.on ? '1' : '0'); } catch (e) {} sb.outerHTML = soundBtn(); wireTop(path); if (introSound.on) introSfx('pop'); };
   };
   const pick = () => {
-    wrap.innerHTML = `<div class="in-top"><span>YOUR STORY</span><span class="in-tr">${soundBtn()}<button class="in-skip" type="button">SKIP</button></span></div>
+    wrap.innerHTML = `<div class="in-top"><span>YOUR STORY</span><span class="in-tr"><button class="in-skip" type="button">SKIP</button></span></div>
       <div class="in-pick"><h2>CHOOSE YOUR PATH</h2><p>How did you end up here, ${esc(introName())}? Every road ends at a door.</p>
-      ${Object.entries(INTRO_PATHS).map(([id, p]) => `<button class="in-card" type="button" data-path="${id}"><i aria-hidden="true">${p.emoji}</i><span><b>${p.name}</b><span>${p.blurb}</span></span></button>`).join('')}</div>`;
+      ${Object.entries(INTRO_PATHS).map(([id, p]) => `<button class="in-card" type="button" data-path="${id}"><i class="in-thumb" aria-hidden="true" style="${INTRO_ART[p.pick] ? `background-image:url(${INTRO_ART[p.pick]});` : ''}background-position:${p.focus} 50%"></i><span><b>${p.name}</b><span>${p.blurb}</span></span></button>`).join('')}</div>`;
     wireTop();
-    wrap.querySelectorAll('[data-path]').forEach(b => b.onclick = () => { haptic('tap'); introSfx('pop'); play(b.dataset.path); });
+    let chosen = false;
+    wrap.querySelectorAll('[data-path]').forEach(b => b.onclick = () => {
+      if (chosen) return; chosen = true;
+      haptic('tap'); introSfx('pop');
+      const id = b.dataset.path, p = INTRO_PATHS[id], th = b.querySelector('.in-thumb'), im = introImgs[p.pick];
+      if (!im || reduceMotion) { play(id); return; }
+      // the little picture grows out of its card to show the whole scene, then the story starts
+      const box = wrap.getBoundingClientRect(), r = th.getBoundingClientRect();
+      const z = document.createElement('div'); z.className = 'in-zoom';
+      Object.assign(z.style, { left:(r.left - box.left) + 'px', top:(r.top - box.top) + 'px', width:r.width + 'px', height:r.height + 'px', backgroundImage:`url(${INTRO_ART[p.pick]})`, backgroundPosition:`${p.focus} 50%` });
+      const t = document.createElement('div'); t.className = 'in-zoom-t'; t.textContent = p.name.toUpperCase();
+      wrap.append(z, t);
+      th.style.visibility = 'hidden';
+      wrap.querySelector('.in-pick').style.opacity = '0';
+      const W = box.width - 24, H = W * im.naturalHeight / im.naturalWidth, top = (box.height - H) / 2 - 20;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        Object.assign(z.style, { left:'12px', top:top + 'px', width:W + 'px', height:H + 'px', backgroundPosition:'50% 50%', borderRadius:'10px' });
+        t.style.top = (top + H + 22) + 'px'; t.classList.add('on');
+      }));
+      setTimeout(() => { haptic('hit'); introSfx('whoosh'); }, 520);
+      setTimeout(() => { z.style.opacity = '0'; t.style.opacity = '0'; }, 1700);
+      setTimeout(() => play(id), 2050);
+    });
   };
   const play = (path) => {
     const shots = INTRO_PATHS[path].shots.concat(INTRO_DROP).filter(s => !s.artOnly || introHasArt(s));
     const S = Object.keys(introImgs).length ? 6 : 3;          // real pictures want a sharper canvas
-    wrap.innerHTML = `<div class="in-top"><span>${INTRO_PATHS[path].name.toUpperCase()}</span><span class="in-tr">${soundBtn()}<button class="in-skip" type="button">SKIP</button></span></div>
+    wrap.innerHTML = `<div class="in-top"><span>${INTRO_PATHS[path].name.toUpperCase()}</span><span class="in-tr"><button class="in-skip" type="button">SKIP</button></span></div>
       <div class="in-stage"><canvas width="${INTRO_W * S}" height="${INTRO_H * S}"${S > 3 ? ' style="image-rendering:auto"' : ''}></canvas></div>
       <div class="in-dots">${shots.map(() => '<i><s></s></i>').join('')}</div>
       <div class="in-cap" aria-live="polite"></div><div class="in-hint">TAP TO CONTINUE</div><div style="flex:1"></div>
