@@ -2573,8 +2573,10 @@ if (SOLO_HOOD) appSafe('no company talk', () => {
   const sb = $('solo-banner'); if (sb) sb.remove();
   document.head.insertAdjacentHTML('beforeend', '<style>html.solo #lb-scope{ display:none; }</style>');
 
-  // the Library tab: this runs before the company lock (window capture comes first) and says it's coming
+  // the Library tab: this runs before the company lock (window capture comes first) and says it's coming,
+  // unless the blitz calendar is on (tools/game/blitz.js; SLAB super admins only for now)
   window.addEventListener('click', (e) => {
+    if (window.SOLO_LIBRARY) return;
     if (!e.target.closest || !e.target.closest('.navbtn[data-page="library"]')) return;
     e.preventDefault(); e.stopImmediatePropagation();
     haptic('tap'); showToast('The Library is coming soon', 'ph-book-open');
