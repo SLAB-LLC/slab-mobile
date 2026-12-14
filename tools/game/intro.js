@@ -290,7 +290,7 @@ const INTRO_FX = {
       g.beginPath(); g.moveTo(512 + Math.cos(ang) * r0, 330 + Math.sin(ang) * r0); g.lineTo(512 + Math.cos(ang) * (r0 + len), 330 + Math.sin(ang) * (r0 + len)); g.stroke();
     }
   },
-  // ---- college path (spots are tuned to C1-C6 once those pictures are in; see INTRO_COLLEGE_AT) ----
+  // ---- college path (where things sit in C1-C6: INTRO_COLLEGE_AT) ----
   // the crowd throws their caps on "diploma"
   caps: (g, p, t, st) => {
     if (st.capsAt == null) return;
@@ -320,8 +320,8 @@ const INTRO_FX = {
   spill: (g, p, t) => {
     const [sx, sy] = INTRO_COLLEGE_AT.spill;
     for (let i = 0; i < 4; i++) {
-      const q = ((t / 900) + i / 4) % 1, x = sx + i * 26 - 39, y = sy + q * q * 300;
-      g.fillStyle = `rgba(98,195,122,${.85 - q * .6})`; g.beginPath(); g.ellipse(x, y, 5, 7 + q * 6, 0, 0, Math.PI * 2); g.fill();
+      const q = ((t / 700) + i / 4) % 1, x = sx + (i % 2 ? 9 : -7) + i * 3, y = sy + q * q * 90;
+      g.fillStyle = `rgba(205,232,255,${.9 - q * .7})`; g.beginPath(); g.ellipse(x, y, 3, 4 + q * 4, 0, 0, Math.PI * 2); g.fill();
     }
   },
   // the S lands: dust rolls out from the sign and chips of wall rain down
@@ -479,19 +479,12 @@ function introStreet(k){
 }
 
 // ---- college path helpers ----
-// Where things sit in C3-C6 (picture pixels, 1024x768). Guesses until the pictures arrive; tune them to the art.
+// Where things sit in the college pictures (picture pixels, 1024x768)
 const INTRO_COLLEGE_AT = {
-  clock: [760, 150, 70],                  // C3 wall clock: centre x, y and radius
-  spill: [430, 560],                      // C4 where the knocked-over beaker drips off the bench
-  chad: { x:300, y:60, w:560, h:600 },    // C4 Chad's cutout box, lined up on his head like D4's
-  s: [250, 230, 170],                     // C6 the slammed S: centre x, y and size
-};
-// Chad's portrait-sheet frames on any plate: <CODE>-chad0 idle, -chad1 blink, -chad4 mouth closed, -chad7 pointing
-const introChadPickFor = (code) => (st, t) => {
-  if (st.pointAt != null && t - st.pointAt < 1200) return code + '-chad7';
-  if (t > 700 && t % 2900 < 150) return code + '-chad1';
-  if (st.talking) return (Math.floor(t / 110) + (Math.floor(t / 530) % 2)) % 2 ? code + '-chad4' : code + '-chad0';
-  return code + '-chad0';
+  clock: [512, 197, 56],                  // C3 wall clock: centre x, y and radius
+  spill: [664, 690],                      // C4 the tipped beaker pouring off the bench
+  chad: [296, 300],                       // C4 Chad rolling through the door
+  s: [546, 259, 70],                      // C6 the slammed S: centre x, y and size
 };
 
 const INTRO_PATHS = {
@@ -555,8 +548,8 @@ const INTRO_PATHS = {
       } },
   ] },
   college: { name:'Go to college', pick:'PICK-college', focus:'36%', blurb:'Four years and a diploma.', shots:[
-    { art:'C1', fxo: INTRO_FX.caps, cam:[[0, 512, 300, 1.32, 0], [.45, 512, 360, 1.22, 0], [1, 512, 560, 1.42, .01]],
-      blur:[[0, 512, 560, 230, .7], [.45, 512, 360, 330, .2], [1, 512, 600, 260, .55]],
+    { art:'C1', fxo: INTRO_FX.caps, move:[[0, 'still'], [.55, 'walk'], [.85, 'still']], cam:[[0, 509, 215, 1.55, 0], [.4, 505, 260, 1.4, 0], [.75, 490, 380, 1.3, 0], [1, 488, 400, 1.42, .01]],
+      blur:[[0, 509, 215, 200, .6], [.4, 505, 260, 260, .4], [.75, 486, 370, 240, .5], [1, 486, 370, 220, .6]],
       beats:[{ word:'diploma', run:(a) => { a.kick(.05); a.st.capsAt = a.t; introSfx('pop'); haptic('tap'); } }],
       say:'You did it, you accomplished your dreams after 4 years: One Big Beautiful Diploma.', ms:2600, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#274060'); k.R(0, k.G - 2, 180, 30, '#5a3d26'); k.R(10, 14, 160, 16, '#F4711E'); k.text('CONGRATS  GRADS', 90, 22, 9, '#141416');
@@ -568,8 +561,8 @@ const INTRO_PATHS = {
         k.spr(INTRO_MOM, 30, k.G, { mood:'happy' }); k.spr(INTRO_DAD, 152, k.G, { mood:'happy' });
       } },
     // the camera reads down the bill to the red total
-    { art:'C2', tin:'blink', move:'still', cam:[[0, 512, 170, 1.55, -.01], [.5, 512, 420, 1.45, 0], [1, 512, 610, 1.7, .012]],
-      blur:[[0, 512, 170, 260, .5], [.5, 512, 420, 260, .5], [1, 512, 610, 210, .75]],
+    { art:'C2', tin:'blink', move:'still', cam:[[0, 480, 160, 1.6, -.01], [.5, 520, 420, 1.45, 0], [1, 560, 650, 1.8, .012]],
+      blur:[[0, 480, 160, 230, .5], [.5, 520, 420, 260, .4], [1, 560, 668, 190, .8]],
       beats:[{ word:'bill', run:(a) => { a.kick(.06); introSfx('knock'); haptic('hit'); } }],
       say:'...and one Big Bill too.', ms:3000, draw:(k, p) => {
         k.R(0, 0, 180, 150, '#17171b'); k.R(34, 14, 112, 122, '#f3f2ee'); k.R(34, 14, 112, 14, '#c8402c'); k.text('STUDENT LOAN STATEMENT', 90, 21, 6, '#ffffff');
@@ -577,16 +570,16 @@ const INTRO_PATHS = {
         k.text('AMOUNT DUE', 90, 96, 7, '#6a6a66');
         k.text('$' + Math.round(k.ease(p) * 48250).toLocaleString('en-US'), 90, 114, 17, '#c8402c');
       } },
-    { art:'C3', tin:'fade', fxo: INTRO_FX.lab, cam:[[0, 512, 600, 1.4, 0], [.4, 512, 520, 1.25, 0], [.75, ...INTRO_COLLEGE_AT.clock.slice(0, 2), 1.75, 0], [1, ...INTRO_COLLEGE_AT.clock.slice(0, 2), 1.85, 0]],
-      blur:[[0, 512, 620, 260, .6], [.45, 512, 600, 260, .3], [.75, ...INTRO_COLLEGE_AT.clock, .8], [1, ...INTRO_COLLEGE_AT.clock, .8]],
+    { art:'C3', tin:'fade', fxo: INTRO_FX.lab, cam:[[0, 650, 520, 1.5, 0], [.4, 600, 450, 1.3, 0], [.75, ...INTRO_COLLEGE_AT.clock.slice(0, 2), 1.75, 0], [1, ...INTRO_COLLEGE_AT.clock.slice(0, 2), 1.85, 0]],
+      blur:[[0, 650, 520, 230, .6], [.45, 600, 450, 300, .3], [.75, ...INTRO_COLLEGE_AT.clock, .8], [1, ...INTRO_COLLEGE_AT.clock, .8]],
       beats:[{ word:'in a lab', run:(a) => { a.kick(.03); introSfx('pop'); } }],
       say:'So you got an unpaid internship in a lab.', ms:2400, draw:(k, p, T) => {
         introLab(k, T);
         k.spr(introMe({ top:'labcoat', extra:'goggles', hat:'none' }), 62, k.G, { mood:'grumpy' });
       } },
     // he rolls in, talks and blinks (C4-plate + his portrait-sheet frames, once the picture is cut up)
-    { who:'CHAD', art:'C4', tin:'whip', fxo: INTRO_FX.spill, cam:[[0, 512, 400, 1.12, 0], [.5, 520, 320, 1.28, 0], [1, 520, 290, 1.38, 0]],
-      layers:{ plate:'C4-plate', parts:[{ art:['C4-chad0', 'C4-chad1', 'C4-chad4', 'C4-chad7'], pick:introChadPickFor('C4'), ...INTRO_COLLEGE_AT.chad, par:.06, enter:450, bob:3 }] },
+    { who:'CHAD', art:'C4', tin:'whip', fxo: INTRO_FX.spill, cam:[[0, 560, 560, 1.4, .02], [.18, 520, 470, 1.25, 0], [.42, ...INTRO_COLLEGE_AT.chad, 1.9, 0], [1, ...INTRO_COLLEGE_AT.chad, 2.15, -.01]],
+      blur:[[0, 560, 560, 300, .3], [.18, 520, 470, 400, 0], [.42, ...INTRO_COLLEGE_AT.chad, 150, .7], [1, ...INTRO_COLLEGE_AT.chad, 140, .75]],
       beats:[{ word:'nerd', run:(a) => { a.kick(.04); haptic('tap'); } }, { word:'rich as me', run:(a) => { a.kick(.06); a.st.pointAt = a.t; introSfx('pop'); } }],
       say:'“Hey nerd, what do you say we get that tuition paid off. Who knows, you might end up as rich as me.”', ms:1500, draw:(k, p, T) => {
         introLab(k, T, Math.min(1, p * 3));
@@ -594,7 +587,8 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, k.lerp(200, 132, k.ease(p * 1.5)), k.G, true, p < .66);
       } },
     // outside: he holds the giant S over his head ... (without C6, the drawn scene does the slam itself)
-    { art:'C5', tin:'blink', move:[[0, 'walk'], [.5, 'still']], cam:[[0, 512, 560, 1.3, 0], [.55, 512, 470, 1.2, 0], [1, 512, 300, 1.36, -.01]],
+    { art:'C5', tin:'blink', move:[[0, 'walk'], [.5, 'still']], cam:[[0, 410, 520, 1.45, 0], [.45, 405, 330, 1.4, 0], [1, 500, 200, 1.32, -.01]],
+      blur:[[0, 410, 520, 300, .3], [.45, 405, 330, 230, .4], [1, 400, 170, 260, .35]],
       beats:[{ word:'letter', run:(a) => { if (introImgs.C6) { a.kick(.03); return; } a.kick(.1); a.shake(); introSfx('knock'); introSfx('knock'); haptic('big'); } }],
       say:'Before he left, he said your building was missing a letter.', ms:3200, draw:(k, p, T) => {
         k.R(0, 0, 180, 150, '#7fb2d9'); k.R(0, k.G - 4, 180, 30, '#5f8f4a'); k.R(0, k.G + 8, 180, 20, '#3a3d46');
@@ -607,7 +601,7 @@ const INTRO_PATHS = {
         k.rider(CHAD_LOOK, x, k.G, false, p > .55, p > .5 ? introMe() : null); if (p <= .5) k.spr(introMe(), 120, k.G, {});
       } },
     // ... and slams it in front of LAB
-    { art:'C6', artOnly:true, tin:'whip', fxo: INTRO_FX.slam, move:'still', cam:[[0, ...INTRO_COLLEGE_AT.s.slice(0, 2), 1.5, .02], [.25, 512, 330, 1.2, 0], [1, 512, 400, 1.3, 0]],
+    { art:'C6', artOnly:true, tin:'whip', fxo: INTRO_FX.slam, move:'still', cam:[[0, ...INTRO_COLLEGE_AT.s.slice(0, 2), 2, .03], [.3, 560, 300, 1.3, 0], [1, 470, 380, 1.4, 0]],
       beats:[{ p:0, run:(a) => { a.kick(.14); a.shake(); a.st.slamAt = a.t; introSfx('knock'); setTimeout(() => introSfx('knock'), 70); haptic('big'); } }],
       say:'SLAB, as he flexes on you like he built the place.', ms:2600, draw:() => {} },
     { ...INTRO_RIDE, artOnly:true, say:'His confidence astounded you. Before you knew it, you were riding off into the sunset.', ms:2600, draw:() => {} },
