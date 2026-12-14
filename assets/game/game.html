@@ -16030,7 +16030,9 @@ spriteCanvas = function(look, pose, mood, flash){
   return c;
 };
 const CHAD_HELLO = 'Yo, I work for SLAB. You get three questions a day, rook, so make them count. What’s going on out there?';
-function chadOn(){ return !!(APP && PLAN && PLAN.plan === 'free'); }
+// Chad is the Free plan's coach for reps with NO company. A company's reps always keep their own coach (Marshall, Zak,
+// Cade...), and so does a SLAB admin looking at a company, even with "Test as Free rep" left on.
+function chadOn(){ return !!(APP && APP.me && APP.me.solo && PLAN && PLAN.plan === 'free'); }
 
 // his energy drink: a white can with four claw slashes (drawn here, on our own art)
 function chadCan(g, x, y, u){
