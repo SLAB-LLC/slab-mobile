@@ -2094,10 +2094,18 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
   btn.type = 'button'; btn.className = 'hb-btn'; btn.id = 'hb-btn';
   btn.setAttribute('aria-label', 'Home base'); btn.title = 'Home base';
   phone.appendChild(btn);
-  const place = () => { const nav = phone.querySelector('.navbar'); const gap = nav ? Math.max(nav.offsetHeight, Math.round(phone.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)) : 76; btn.style.bottom = (gap + 14) + 'px'; };
+  // Owners, managers and admins have the My team button in this corner (on Ace, the first place with both): Home base
+  // stacks just above it then, instead of hiding under it
+  const place = () => { const nav = phone.querySelector('.navbar'); const gap = nav ? Math.max(nav.offsetHeight, Math.round(phone.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)) : 76;
+    const team = $('mt-fab'), up = team && !team.hidden && team.offsetHeight && getComputedStyle(team).display !== 'none' ? phone.clientHeight - team.offsetTop + 10 : 0;
+    btn.style.bottom = Math.max(gap + 14, up) + 'px'; };
   const onLab = () => { const pg = $('page-courses'); phone.classList.toggle('hb-lab', !!(pg && pg.classList.contains('visible'))); place(); };
   const pgc = $('page-courses'); if (pgc) new MutationObserver(onLab).observe(pgc, { attributes:true, attributeFilter:['class'] });
   onLab(); window.addEventListener('resize', place); setTimeout(place, 600); setTimeout(place, 2000);
+  // the team button shows once the role is in, and gets swapped for a fresh copy
+  const mo = new MutationObserver(place); mo.observe(phone, { childList:true });
+  const watchTeam = () => { const t = $('mt-fab'); if (t) mo.observe(t, { attributes:true, attributeFilter:['hidden'] }); }; watchTeam();
+  new MutationObserver(watchTeam).observe(phone, { childList:true });
   btn.addEventListener('click', () => { haptic('tap'); openHomeBase(); });
 
   // ---- the room: one pixel picture, 192 wide, in true perspective, seen from a little above head height ----
