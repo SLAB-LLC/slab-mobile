@@ -25,7 +25,7 @@ const BASICS = [
   { id:'basics-2', title:'Know your why', mins:21,
     slides:[
       { h:'KNOW YOUR WHY', icon:'ph-compass', pts:['Who are you in 10 years? What does that life look like?', 'When you drift, ask: “Why does staying focused matter right now?”'], say:'Door forty. It’s hot. Nobody’s home. This is where your why does the knocking for you.' },
-      { h:'THE THREE LEVELS OF A WHY', icon:'ph-stack', pts:['DEEP: wants. Money, a new truck, school paid off', 'DEEPER: fears. The pain you’re running from', 'DEEPEST: character. Who you’re becoming'], say:'Money gets you out of bed in June. Fear gets you through July. Cade Sunderland’s why, his second year, the summer he hit a Golden Door? “How much pain can I endure?” That’s the deepest one, bro.' },
+      { h:'THE THREE LEVELS OF A WHY', icon:'ph-stack', pts:['DEEP: wants. Money, a truck, school', 'DEEPER: fears. Pain you run from', 'DEEPEST: character. Who you become'], say:'Money gets you up in June. Fear gets you through July. Cade Sunderland’s Golden Door summer, his why was “How much pain can I endure?” Deepest one, bro.' },
       { h:'START WITH WHY', icon:'ph-play-circle', video:{ yt:'u4ZoJKF_VuA', mins:18, by:'Simon Sinek, TEDx' }, pts:['People don’t buy what you do', 'They buy why you do it'], say:'Okay, real talk. Watch this whole thing. No skipping, I’ll know. Then we keep going.' },
       { h:'SALES ARE SPIRITUAL', icon:'ph-sparkle', pts:['People feel your energy before they hear a word', 'Expect the yes, on door 1 and door 100'], say:'Don’t laugh, bro. Doubt leaks. Belief leaks too. They feel which one you brought onto the porch.' },
       { h:'GET OUT OF THE CAR', icon:'ph-car-simple', pts:['Sitting in the A/C, “looking for a better area”', 'Gas station runs. That’s avoidance'], say:'The hardest door of the day is the car door. Nobody ever sold a contract from the driver’s seat.' },
@@ -240,6 +240,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     border-radius:4px; background:linear-gradient(#3b2a16, #24180b); box-shadow:inset 0 0 0 2px #daae5d, inset 0 0 0 4px #24180b, 0 6px 14px rgba(0,0,0,.5); text-align:center; }
   .why-plaque b{ display:block; color:#daae5d; font:400 7px/1.2 'Press Start 2P', monospace; letter-spacing:.08em; }
   .why-plaque span{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-top:5px; color:#f3e3c0; font:600 9.5px/1.25 'Barlow', sans-serif; }
+  #why-wrap{ z-index:90; }
   .why-view{ font:700 22px/1.3 'Barlow', sans-serif; color:var(--text, #fff); margin:8px 0 18px; white-space:pre-wrap; }
 </style>`);
 
