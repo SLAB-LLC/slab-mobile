@@ -235,22 +235,22 @@ if (APP) {
   const chadWait = setInterval(() => { if (avatarFrames.marshall) { clearInterval(chadWait); appSafe('chad', chadApply); } }, 200);
 }
 
-// When Chad points at Marshall, Kornfeld, the Vault or Pro, the message gets a link card under it that opens the
-// Pro sheet, the way a text with a link shows a preview. Only for his own replies, never his hello.
-const CHAD_PRO_RE = /\b(Marshall|Kornfeld|Golden Door|the Vault|Pro)\b/;
-// The picture on the Pro card under his answers: Duncan's flaming SLAB art (tools/game/chad-pro-icon.webp, put here by build.py)
+// One Pro link card sits under Chad's FIRST answer, the way a text with a link shows a preview. Nothing shows before
+// he has answered, and later answers carry no card (Duncan, 2026-12-14): he still talks about Marshall, Kornfeld and
+// Pro, and a rep who wants the link scrolls back up to it.
+// The picture on the card: Duncan's flaming SLAB art (tools/game/chad-pro-icon.webp, put here by build.py)
 const CHAD_PRO_ICON = /*CHAD_PRO_ICON*/null;
 function chadProLinks(){
   const box = $('chat-bubbles'); if (!box || !chadOn()) return;
-  box.querySelectorAll('.bubble.bot').forEach((b, i) => {
-    if (i === 0 || b.dataset.chadPro || !CHAD_PRO_RE.test(b.textContent || '')) return;
-    b.dataset.chadPro = '1';
-    if (b.nextElementSibling && b.nextElementSibling.classList.contains('chad-pro')) return;
-    const a = document.createElement('button'); a.type = 'button'; a.className = 'chad-pro';
-    a.innerHTML = (CHAD_PRO_ICON ? '<img src="' + CHAD_PRO_ICON + '" alt="">' : '<i class="ph-fill ph-lightning" aria-hidden="true"></i>') + '<span><b>SLAB Pro</b><span>Marshall, the whole Vault, no ads</span></span><em>Get it ›</em>';
-    a.onclick = () => { haptic('tap'); openGoPro('Chad only knows the basics.'); };
-    b.after(a);
-  });
+  const cards = box.querySelectorAll('.chad-pro');
+  const first = box.querySelectorAll('.bubble.bot')[1];   // [0] is his hello
+  if (!first) { cards.forEach(c => c.remove()); return; }
+  if (cards.length === 1 && first.nextElementSibling === cards[0]) return;
+  cards.forEach(c => c.remove());
+  const a = document.createElement('button'); a.type = 'button'; a.className = 'chad-pro';
+  a.innerHTML = (CHAD_PRO_ICON ? '<img src="' + CHAD_PRO_ICON + '" alt="">' : '<i class="ph-fill ph-lightning" aria-hidden="true"></i>') + '<span><b>SLAB Pro</b><span>Marshall, the whole Vault, no ads</span></span><em>Get it ›</em>';
+  a.onclick = () => { haptic('tap'); openGoPro('Chad only knows the basics.'); };
+  first.after(a);
 }
 if (APP) appSafe('chad pro links', () => {
   const box = $('chat-bubbles'); if (!box) return;
