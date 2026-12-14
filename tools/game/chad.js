@@ -180,6 +180,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .chad-chat #screen:has(#page-chat.visible)::before, .chad-chat #screen:has(#page-chat.visible)::after, .chad-chat #screen-wrap:has(#page-chat.visible)::before, .chad-chat #screen-wrap:has(#page-chat.visible)::after{ opacity:0 !important; }
   .chad-pro{ display:flex; align-items:center; gap:10px; align-self:flex-start; max-width:76%; margin:2px 0 8px; padding:10px 12px; border:0; border-radius:14px; background:#1c1c1e; color:#fff; text-align:left; cursor:pointer; font:400 13px/1.3 -apple-system, system-ui, 'Barlow', sans-serif; }
   .chad-pro i{ flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:9px; background:#F4711E; color:#0b0b0d; font-size:20px; }
+  .chad-pro img{ flex:none; width:46px; height:46px; border-radius:10px; object-fit:cover; }
   .chad-pro b{ display:block; font-weight:600; font-size:14.5px; } .chad-pro span span{ color:#8e8e93; } .chad-pro em{ margin-left:auto; padding-left:6px; font-style:normal; color:#0a84ff; font-weight:600; white-space:nowrap; }
   .chad-chat #page-chat .mascot-wrap{ padding-bottom:10px; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,.1); text-align:center; }
   .chad-chat #page-chat .mascot-name{ font:700 26px/1.15 -apple-system, system-ui, 'Barlow', sans-serif; letter-spacing:0; }
@@ -237,6 +238,8 @@ if (APP) {
 // When Chad points at Marshall, Kornfeld, the Vault or Pro, the message gets a link card under it that opens the
 // Pro sheet, the way a text with a link shows a preview. Only for his own replies, never his hello.
 const CHAD_PRO_RE = /\b(Marshall|Kornfeld|Golden Door|the Vault|Pro)\b/;
+// The picture on the Pro card under his answers: Duncan's flaming SLAB art (tools/game/chad-pro-icon.webp, put here by build.py)
+const CHAD_PRO_ICON = /*CHAD_PRO_ICON*/null;
 function chadProLinks(){
   const box = $('chat-bubbles'); if (!box || !chadOn()) return;
   box.querySelectorAll('.bubble.bot').forEach((b, i) => {
@@ -244,7 +247,7 @@ function chadProLinks(){
     b.dataset.chadPro = '1';
     if (b.nextElementSibling && b.nextElementSibling.classList.contains('chad-pro')) return;
     const a = document.createElement('button'); a.type = 'button'; a.className = 'chad-pro';
-    a.innerHTML = '<i class="ph-fill ph-lightning" aria-hidden="true"></i><span><b>SLAB Pro</b><span>Marshall, the whole Vault, no ads</span></span><em>Get it ›</em>';
+    a.innerHTML = (CHAD_PRO_ICON ? '<img src="' + CHAD_PRO_ICON + '" alt="">' : '<i class="ph-fill ph-lightning" aria-hidden="true"></i>') + '<span><b>SLAB Pro</b><span>Marshall, the whole Vault, no ads</span></span><em>Get it ›</em>';
     a.onclick = () => { haptic('tap'); openGoPro('Chad only knows the basics.'); };
     b.after(a);
   });

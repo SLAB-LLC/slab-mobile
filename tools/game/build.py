@@ -777,6 +777,9 @@ appSafe('rep', initRep);
     chad_sheet = os.path.join(HERE, 'chad-sprite.webp')
     if os.path.exists(chad_sheet):
         chad = chad.replace('/*CHAD_SHEET*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_sheet, 'rb').read()).decode() + "'")
+    chad_pro_icon = os.path.join(HERE, 'chad-pro-icon.webp')
+    if os.path.exists(chad_pro_icon):
+        chad = chad.replace('/*CHAD_PRO_ICON*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_pro_icon, 'rb').read()).decode() + "'")
     chad_body = os.path.join(HERE, 'chad-body.webp')
     if os.path.exists(chad_body):
         chad = chad.replace('/*CHAD_BODY*/null', "'data:image/webp;base64," + base64.b64encode(open(chad_body, 'rb').read()).decode() + "'")
