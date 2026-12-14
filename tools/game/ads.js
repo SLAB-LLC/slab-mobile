@@ -36,26 +36,35 @@ function adTap(ad){
 const adWho = (ad) => ad.sponsor ? esc(ad.sponsor) : 'SLAB';
 // the sponsor's first letter in a coin; SLAB's own ads get the wordmark
 const adCoin = (ad) => `<span class="ad-coin${ad.sponsor ? '' : ' slab'}" aria-hidden="true">${ad.sponsor ? esc(String(ad.sponsor).trim().charAt(0).toUpperCase()) : 'S'}</span>`;
+// a sponsor's own color (ad.accent, a #rrggbb hex) re-tints its card and ad break; SLAB's ads keep the orange
+function adStyle(ad){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(ad.accent || '').trim()); if (!m) return '';
+  const n = parseInt(m[1], 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const mix = (t) => c.map(v => Math.round(v + (255 - v) * t));
+  const hex = (a) => '#' + a.map(v => v.toString(16).padStart(2, '0')).join('');
+  const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  return ` style="--ad-hot:#${m[1]};--ad-hot2:${hex(mix(.35))};--ad-rgb:${c.join(',')};--ad-rgb2:${mix(.35).join(',')};--ad-top:${hex(mix(.18))};--ad-soft:${hex(mix(.55))};--ad-on:${lum > .55 ? '#0b0b0d' : '#fff'}"`;
+}
 const adArrow = '<svg class="ad-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // a ring that fills over opts.seconds (stroke-dashoffset 100 -> 0 on a pathLength-100 circle)
 const adRing = (cls) => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true"><circle class="t" cx="20" cy="20" r="17" pathLength="100"/><circle class="f" cx="20" cy="20" r="17" pathLength="100"/></svg>`;
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-  :root{ --ad-hot:#F4711E; --ad-hot2:#ffb25e; --ad-ink:#0b0b0d; }
+  :root{ --ad-hot:#F4711E; --ad-hot2:#ffb25e; --ad-ink:#0b0b0d; --ad-rgb:244,113,30; --ad-rgb2:255,178,94; --ad-top:var(--ad-top); --ad-soft:var(--ad-soft); --ad-on:#0b0b0d; }
   /* ---- the card: a little billboard ---- */
   .ad-card{ position:relative; isolation:isolate; display:block; width:100%; margin:16px 0; padding:0 0 14px; border-radius:18px; background:linear-gradient(180deg, #151517, #0f0f11); color:#f2f0e9; text-align:left; overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,.38); }
   .ad-card::before{ content:''; position:absolute; inset:0; z-index:3; border-radius:inherit; padding:1px; pointer-events:none;
-    background:linear-gradient(140deg, rgba(244,113,30,.9), rgba(244,113,30,.12) 35%, rgba(255,255,255,.07) 65%, rgba(255,178,94,.6));
+    background:linear-gradient(140deg, rgba(var(--ad-rgb),.9), rgba(var(--ad-rgb),.12) 35%, rgba(255,255,255,.07) 65%, rgba(var(--ad-rgb2),.6));
     -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
   .ad-card .k{ display:flex; align-items:center; gap:8px; padding:11px 12px 10px 14px; }
-  .ad-tag{ flex:none; padding:3px 6px 2px; border-radius:5px; background:var(--ad-hot); color:var(--ad-ink); font:700 9.5px/1.1 'Barlow', sans-serif; letter-spacing:.14em; }
+  .ad-tag{ flex:none; padding:3px 6px 2px; border-radius:5px; background:var(--ad-hot); color:var(--ad-on); font:700 9.5px/1.1 'Barlow', sans-serif; letter-spacing:.14em; }
   .ad-coin{ flex:none; display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#26262a; color:#fff; border:1px solid rgba(255,255,255,.16); font:700 11px/1 'Barlow Condensed', sans-serif; }
-  .ad-coin.slab{ background:var(--ad-ink); color:var(--ad-hot); border-color:rgba(244,113,30,.6); }
+  .ad-coin.slab{ background:var(--ad-ink); color:var(--ad-hot); border-color:rgba(var(--ad-rgb),.6); }
   .ad-who{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 12.5px/1.2 'Barlow', sans-serif; color:#f2f0e9; }
   .ad-off{ flex:none; display:flex; align-items:center; gap:4px; border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:6px 10px; background:rgba(255,255,255,.04); color:rgba(255,255,255,.7); font:700 10.5px/1 'Barlow', sans-serif; letter-spacing:.06em; cursor:pointer; }
   .ad-off .ph{ font-size:11px; color:var(--ad-hot); }
   .ad-hero{ position:relative; display:flex; align-items:flex-end; min-height:132px; margin:0 12px; padding:14px; border-radius:13px; overflow:hidden;
-    background:radial-gradient(120% 95% at 88% 0%, rgba(244,113,30,.6), transparent 58%), radial-gradient(80% 70% at 0% 100%, rgba(255,178,94,.18), transparent 60%), repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 9px, transparent 9px 18px), #1a120c; }
+    background:radial-gradient(120% 95% at 88% 0%, rgba(var(--ad-rgb),.6), transparent 58%), radial-gradient(80% 70% at 0% 100%, rgba(var(--ad-rgb2),.18), transparent 60%), repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 9px, transparent 9px 18px), #1a120c; }
   .ad-hero img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .ad-hero.img{ min-height:0; aspect-ratio:16 / 9; }
   .ad-hero.img::after{ content:''; position:absolute; inset:0; background:linear-gradient(0deg, rgba(0,0,0,.86) 0%, rgba(0,0,0,.25) 52%, transparent 75%); }
@@ -65,7 +74,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-hero.pro h3{ color:var(--ad-ink); text-shadow:none; }
   .ad-hero.pro .ad-crown{ position:absolute; right:-6px; top:-10px; font-size:118px; color:rgba(11,11,13,.13); transform:rotate(14deg); }
   .ad-card p.ad-body{ margin:11px 14px 0; font:400 13.5px/1.42 'Barlow', sans-serif; color:rgba(242,240,233,.72); }
-  .ad-card .go, .ad-foot .go, .ad-cta{ position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:8px; border:0; cursor:pointer; background:linear-gradient(180deg, #ff8433, var(--ad-hot)); color:var(--ad-ink); font:700 15px/1 'Barlow', sans-serif; box-shadow:0 6px 18px rgba(244,113,30,.28), inset 0 1px 0 rgba(255,255,255,.35); }
+  .ad-card .go, .ad-foot .go, .ad-cta{ position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:8px; border:0; cursor:pointer; background:linear-gradient(180deg, var(--ad-top), var(--ad-hot)); color:var(--ad-on); font:700 15px/1 'Barlow', sans-serif; box-shadow:0 6px 18px rgba(var(--ad-rgb),.28), inset 0 1px 0 rgba(255,255,255,.35); }
   .ad-card .go{ width:calc(100% - 28px); margin:12px 14px 0; border-radius:12px; padding:13px 14px; }
   .ad-card .go::after, .ad-foot .go.ready::after, .ad-cta::after{ content:''; position:absolute; top:0; bottom:0; left:-70%; width:50%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); transform:skewX(-20deg); animation:adShine 3.6s ease-in-out infinite 1.2s; }
   .ad-arr{ width:15px; height:15px; flex:none; }
@@ -75,7 +84,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   /* ---- the full-screen ad ---- */
   .ad-full{ position:absolute; inset:0; z-index:90; isolation:isolate; display:flex; flex-direction:column; overflow:hidden; background:#07070a; color:#fff; opacity:0; transform:scale(1.03); transition:opacity .25s ease, transform .4s cubic-bezier(.2,.8,.2,1); }
   .ad-full.show{ opacity:1; transform:none; }
-  .ad-bg{ position:absolute; inset:-60px; z-index:-2; background:radial-gradient(55% 40% at 20% 18%, rgba(244,113,30,.42), transparent 70%), radial-gradient(50% 38% at 85% 78%, rgba(255,178,94,.22), transparent 70%), #07070a; animation:adDrift 9s ease-in-out infinite alternate; }
+  .ad-bg{ position:absolute; inset:-60px; z-index:-2; background:radial-gradient(55% 40% at 20% 18%, rgba(var(--ad-rgb),.42), transparent 70%), radial-gradient(50% 38% at 85% 78%, rgba(var(--ad-rgb2),.22), transparent 70%), #07070a; animation:adDrift 9s ease-in-out infinite alternate; }
   .ad-bg.img{ background-size:cover; background-position:center; filter:blur(30px) brightness(.42) saturate(1.35); animation:none; }
   .ad-full::after{ content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px), radial-gradient(120% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.55)); }
   @keyframes adDrift{ from{ transform:translate3d(-14px,-10px,0) scale(1); } to{ transform:translate3d(16px,14px,0) scale(1.08); } }
@@ -92,15 +101,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-ring .t, .ad-ring2 .t{ fill:none; stroke:rgba(255,255,255,.16); stroke-width:3.5; }
   .ad-ring .f, .ad-ring2 .f{ fill:none; stroke:var(--ad-hot); stroke-width:3.5; stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:100; transform:rotate(-90deg); transform-origin:center; transition:stroke-dashoffset 1s linear; }
   .ad-bar{ height:3px; margin:0 16px; border-radius:2px; overflow:hidden; background:rgba(255,255,255,.1); }
-  .ad-bar i{ display:block; height:100%; width:0; border-radius:2px; background:linear-gradient(90deg, var(--ad-hot), var(--ad-hot2)); box-shadow:0 0 12px rgba(244,113,30,.8); transition:width 1s linear; }
+  .ad-bar i{ display:block; height:100%; width:0; border-radius:2px; background:linear-gradient(90deg, var(--ad-hot), var(--ad-hot2)); box-shadow:0 0 12px rgba(var(--ad-rgb),.8); transition:width 1s linear; }
   .ad-mid{ flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:14px; padding:18px 24px; text-align:center; min-height:0; }
   .ad-mid .pic{ position:relative; width:100%; max-height:40vh; border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); animation:adFloat 6s ease-in-out infinite; }
   .ad-mid .pic img{ display:block; width:100%; max-height:40vh; object-fit:cover; }
-  .ad-mid .eyebrow{ display:inline-flex; align-items:center; gap:6px; padding:5px 10px 4px; border-radius:999px; border:1px solid rgba(244,113,30,.5); background:rgba(244,113,30,.12); color:#ffb07a; font:700 10.5px/1 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; }
-  .ad-mid h2{ margin:0; font:700 46px/0.95 'Barlow Condensed', sans-serif; letter-spacing:.005em; text-transform:uppercase; text-wrap:balance; text-shadow:0 4px 30px rgba(244,113,30,.35); animation:adRise .5s cubic-bezier(.2,.8,.2,1) both .08s; }
+  .ad-mid .eyebrow{ display:inline-flex; align-items:center; gap:6px; padding:5px 10px 4px; border-radius:999px; border:1px solid rgba(var(--ad-rgb),.5); background:rgba(var(--ad-rgb),.12); color:var(--ad-soft); font:700 10.5px/1 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; }
+  .ad-mid h2{ margin:0; font:700 46px/0.95 'Barlow Condensed', sans-serif; letter-spacing:.005em; text-transform:uppercase; text-wrap:balance; text-shadow:0 4px 30px rgba(var(--ad-rgb),.35); animation:adRise .5s cubic-bezier(.2,.8,.2,1) both .08s; }
   .ad-mid p{ margin:0; max-width:320px; font:400 16px/1.45 'Barlow', sans-serif; color:rgba(255,255,255,.78); animation:adRise .5s cubic-bezier(.2,.8,.2,1) both .16s; }
   .ad-mid.pro h2{ color:var(--ad-hot); }
-  .ad-mid .crown{ font-size:54px; color:var(--ad-hot); filter:drop-shadow(0 6px 20px rgba(244,113,30,.55)); animation:adFloat 4s ease-in-out infinite; }
+  .ad-mid .crown{ font-size:54px; color:var(--ad-hot); filter:drop-shadow(0 6px 20px rgba(var(--ad-rgb),.55)); animation:adFloat 4s ease-in-out infinite; }
   @keyframes adFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-6px); } }
   @keyframes adRise{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
   @keyframes adPop{ 0%{ transform:scale(.85); } 100%{ transform:scale(1); } }
@@ -124,9 +133,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-loot small{ display:block; font:700 10px/1.2 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.55); }
   .ad-loot b{ display:block; margin-top:3px; font:700 26px/1 'Barlow Condensed', sans-serif; letter-spacing:.02em; text-transform:uppercase; }
   .ad-loot .sec{ margin-left:auto; font:700 22px/1 'Barlow Condensed', sans-serif; font-variant-numeric:tabular-nums; color:rgba(255,255,255,.5); }
-  .ad-loot.ready{ border-color:rgba(244,113,30,.85); background:linear-gradient(180deg, rgba(244,113,30,.22), rgba(244,113,30,.08)); box-shadow:0 0 0 4px rgba(244,113,30,.12), 0 10px 30px rgba(244,113,30,.25); animation:adLoot .55s cubic-bezier(.2,1.6,.4,1); }
+  .ad-loot.ready{ border-color:rgba(var(--ad-rgb),.85); background:linear-gradient(180deg, rgba(var(--ad-rgb),.22), rgba(var(--ad-rgb),.08)); box-shadow:0 0 0 4px rgba(var(--ad-rgb),.12), 0 10px 30px rgba(var(--ad-rgb),.25); animation:adLoot .55s cubic-bezier(.2,1.6,.4,1); }
   .ad-loot.ready .orb .ph-fill{ color:var(--ad-hot); transform:scale(1.15); }
-  .ad-loot.ready small{ color:#ffb07a; }
+  .ad-loot.ready small{ color:var(--ad-soft); }
   .ad-loot.ready .sec{ color:var(--ad-hot); }
   @keyframes adLoot{ 0%{ transform:scale(.94); } 60%{ transform:scale(1.04); } 100%{ transform:scale(1); } }
   .ad-burst{ position:absolute; left:41px; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:var(--ad-hot2); pointer-events:none; animation:adBurst .7s ease-out forwards; }
@@ -149,8 +158,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-opt small{ display:block; margin-top:3px; font:400 12.5px/1.3 'Barlow', sans-serif; color:var(--text-dim, #a39d90); }
   .ad-pips{ flex:none; display:flex; gap:4px; }
   .ad-pips i{ width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.16); }
-  .ad-pips i.on{ background:var(--ad-hot); box-shadow:0 0 8px rgba(244,113,30,.6); }
-  .ad-opt.pro{ border:0; background:linear-gradient(135deg, #F4711E, #ff9a3d); color:var(--ad-ink); box-shadow:0 10px 26px rgba(244,113,30,.3); }
+  .ad-pips i.on{ background:var(--ad-hot); box-shadow:0 0 8px rgba(var(--ad-rgb),.6); }
+  .ad-opt.pro{ border:0; background:linear-gradient(135deg, #F4711E, #ff9a3d); color:var(--ad-ink); box-shadow:0 10px 26px rgba(var(--ad-rgb),.3); }
   .ad-opt.pro .ic{ background:rgba(11,11,13,.14); }
   .ad-opt.pro .ic .ph-fill, .ad-opt.pro .ad-arr{ color:var(--ad-ink); }
   .ad-opt.pro small{ color:rgba(11,11,13,.72); }
@@ -164,7 +173,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 // ---- the card ----
 function adCardHTML(ad, where){
   const pro = ad.url === 'pro';
-  return `<div class="ad-card" data-ad-where="${where}"><div class="k"><span class="ad-tag">${ad.sponsor ? 'SPONSORED' : 'AD'}</span>${adCoin(ad)}<span class="ad-who">${adWho(ad)}</span><button class="ad-off" type="button" data-ad-off>Remove ads <i class="ph ph-x" aria-hidden="true"></i></button></div>
+  return `<div class="ad-card" data-ad-where="${where}"${adStyle(ad)}><div class="k"><span class="ad-tag">${ad.sponsor ? 'SPONSORED' : 'AD'}</span>${adCoin(ad)}<span class="ad-who">${adWho(ad)}</span><button class="ad-off" type="button" data-ad-off>Remove ads <i class="ph ph-x" aria-hidden="true"></i></button></div>
     <div class="ad-hero${ad.image ? ' img' : ''}${pro && !ad.image ? ' pro' : ''}">${ad.image ? `<img src="${esc(ad.image)}" alt="" loading="lazy">` : ''}${pro && !ad.image ? '<i class="ph-fill ph-crown-simple ad-crown" aria-hidden="true"></i>' : ''}<h3>${esc(ad.title)}</h3></div>
     ${ad.body ? `<p class="ad-body">${esc(ad.body)}</p>` : ''}
     ${ad.url ? `<button class="go" type="button" data-ad-go>${esc(ad.cta)}${adArrow}</button>` : ''}</div>`;
@@ -201,7 +210,7 @@ function adBreak(opts){
   return new Promise((resolve) => {
     const ad = adPick(), secs = opts.seconds, pro = ad.url === 'pro';
     const el = document.createElement('div');
-    el.className = 'ad-full'; el.id = 'ad-full'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Advertisement');
+    el.className = 'ad-full'; el.id = 'ad-full'; const tint = /style="([^"]*)"/.exec(adStyle(ad)); if (tint) el.style.cssText = tint[1]; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Advertisement');
     const art = ad.image ? `<div class="pic"><img src="${esc(ad.image)}" alt=""></div>` : pro ? '<i class="ph-fill ph-crown-simple crown" aria-hidden="true"></i>' : '';
     el.innerHTML = `<div class="ad-bg${ad.image ? ' img' : ''}"${ad.image ? ` style="background-image:url('${esc(ad.image)}')"` : ''}></div>
       <div class="ad-top"><span class="who">${adCoin(ad)}<span>${ad.sponsor ? 'Sponsored · ' + adWho(ad) : 'Ad · SLAB'}</span></span>${opts.reward
