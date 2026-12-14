@@ -28,6 +28,8 @@ const BRAND_WAIT_MS = 1500
 const SLAB_BOX = require('../../assets/launch/slab-box.png')
 const SLAB_LETTERS = require('../../assets/launch/slab-letters.png')
 const SLAB_ACE = require('../../assets/launch/slab-ace.png')
+// The logo from the start of the login page (orange box, light letters), at full sharpness
+const SLAB_INTRO = require('../../assets/launch/slab-intro.png')
 const ACE_LOGO = require('../../assets/launch/ace-logo.png')
 
 export interface LaunchBrand {
@@ -370,15 +372,18 @@ function CurtainFace({ brand, logos, tag }: { brand: LaunchBrand; logos: Animate
     }
   }, [brand.kind, brand.logo])
   const wide = aspect != null && aspect >= 2
-  // SLAB on its own (signed out, or a rep with no company) is as big as the logo that flickers in on the
-  // page's own intro: 62% of the screen across (assets/game .bt-intro img)
+  // SLAB on its own (signed out, or a rep with no company) is the very logo that flickers in at the start
+  // of the login page, at the size it has there (assets/game .bt-intro img). One sharp picture, not the
+  // tinted box + letters, which went soft when scaled up.
   const { width: screenW } = useWindowDimensions()
   const soloW = Math.round(screenW * 0.62)
   const coLogoStyle = wide ? { width: 168, height: Math.round(168 / aspect!) } : styles.coLogo
-  const slabStyle = brand.kind === 'slab' ? { width: soloW, height: Math.round((soloW * 274) / 500) } : wide ? styles.slabSmall : styles.slab
+  const slabStyle = wide ? styles.slabSmall : styles.slab
   const slab =
     brand.kind === 'ace' ? (
       <Image source={SLAB_ACE} style={styles.slab} resizeMode="contain" />
+    ) : brand.kind === 'slab' ? (
+      <Image source={SLAB_INTRO} style={{ width: soloW, height: Math.round((soloW * 494) / 900) }} resizeMode="contain" />
     ) : (
       <View style={slabStyle}>
         <Image source={SLAB_BOX} style={[StyleSheet.absoluteFill, { width: undefined, height: undefined, tintColor: brand.box }]} resizeMode="contain" />
