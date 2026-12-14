@@ -2108,6 +2108,56 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
   new MutationObserver(watchTeam).observe(phone, { childList:true });
   btn.addEventListener('click', () => { haptic('tap'); openHomeBase(); });
 
+  // ---- the My team button (owners, managers, admins) wears a matching tile: TEAM, drawn from the HOME tile ----
+  // Builds the TEAM tile from the HOME tile (Alston's pixel art): the same frame and colors, the face cleared, then three
+  // people and TEAM drawn on the same 3px grid, cream with dark rust lines like the house and HOME. Returns a data URL.
+  function buildTeamTile(img){
+    const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    g.fillStyle = '#f87800'; g.fillRect(24, 26, 152, 144);                                    // clear the house and the word
+    const P = 3, px = (x, y, col) => { g.fillStyle = col; g.fillRect(x * P + 1, y * P + 1, P, P); };
+    const CREAM = '#f8e8c8', SHADE = '#ecc894', LINE = '#983000', SHAD = '#c84800';
+    // ---- the icon: three people, the one in front a little taller (32 x 29 on the grid) ----
+    const IW = 32, IH = 29, ix = 15, iy = 11, grid = Array.from({ length:IH }, () => Array(IW).fill(0));
+    const shape = (cx, hy, hr, by, bw, k) => (x, y) => { const X = x + 0.5, Y = y + 0.5;
+      if ((X - cx) ** 2 + (Y - hy) ** 2 <= hr * hr) return true;
+      if (Y < by) return false; const half = Math.min(bw, bw * 0.5 + (Y - by) * k); return Math.abs(X - cx) <= half; };
+    const backs = [shape(6.8, 10.5, 4.3, 17.2, 6.8, 1.6), shape(25.2, 10.5, 4.3, 17.2, 6.8, 1.6)], front = shape(16, 7.6, 5.4, 15.2, 9.4, 1.9);
+    for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) { if (backs.some(f => f(x, y))) grid[y][x] = 1; if (front(x, y)) grid[y][x] = 2; }
+    // a line around the one in front, over the two behind
+    for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) if (grid[y][x] === 1)
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < IW && yy < IH && grid[yy][xx] === 2) { grid[y][x] = 3; break; } }
+    const filled = (x, y) => x >= 0 && y >= 0 && x < IW && y < IH && (grid[y][x] === 1 || grid[y][x] === 2);
+    for (let y = -1; y <= IH; y++) for (let x = -1; x <= IW; x++) {
+      const v = y >= 0 && y < IH && x >= 0 && x < IW ? grid[y][x] : 0;
+      if (v === 1 || v === 2) { const shaded = !filled(x + 1, y) || !filled(x + 2, y); px(ix + x, iy + y, shaded && filled(x - 1, y) ? SHADE : CREAM); }
+      else if (v === 3 || [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => filled(x + dx, y + dy))) px(ix + x, iy + y, LINE);
+    }
+    // ---- TEAM: 8 tall, strokes two wide, a shadow under each letter ----
+    const F = { T:['XXXXXX', 'XXXXXX', '..XX..', '..XX..', '..XX..', '..XX..', '..XX..', '..XX..'],
+      E:['XXXXXX', 'XXXXXX', 'XX....', 'XXXXX.', 'XXXXX.', 'XX....', 'XXXXXX', 'XXXXXX'],
+      A:['.XXXXX.', 'XXXXXXX', 'XX...XX', 'XX...XX', 'XXXXXXX', 'XXXXXXX', 'XX...XX', 'XX...XX'],
+      M:['XX....XX', 'XXX..XXX', 'XXXXXXXX', 'XX.XX.XX', 'XX....XX', 'XX....XX', 'XX....XX', 'XX....XX'] };
+    const word = 'TEAM', widths = [...word].map(ch => F[ch][0].length), total = widths.reduce((a, b) => a + b, 0) + (word.length - 1) * 2;
+    let tx = Math.round((W / P - total) / 2) - 1; const ty = 45;
+    [...word].forEach((ch, k) => { const gl = F[ch];
+      gl.forEach((row, y) => [...row].forEach((v, x) => { if (v === 'X') px(tx + x, ty + y + 1, SHAD); }));
+      gl.forEach((row, y) => [...row].forEach((v, x) => { if (v === 'X') px(tx + x, ty + y, CREAM); }));
+      tx += widths[k] + 2; });
+    return c.toDataURL('image/png');
+  }
+  { const src = (getComputedStyle(btn).backgroundImage.match(/url\(["']?(data:[^"')]+)/) || [])[1], im = new Image();
+    if (src) { im.onload = () => appSafe('team tile', () => {
+      const url = buildTeamTile(im);
+      document.head.insertAdjacentHTML('beforeend', `<style>
+        #phone .mt-fab{ width:46px; height:44px; padding:0; border:0; border-radius:8px; gap:0; font-size:0; color:transparent;
+          background:url(${url}) center / contain no-repeat; box-shadow:none; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+        #phone .mt-fab > *{ display:none; }
+        #phone .mt-fab:active{ transform:scale(.96); box-shadow:none; }
+      </style>`);
+      const t = $('mt-fab'); if (t && !t.getAttribute('aria-label')) t.setAttribute('aria-label', 'My team');
+      place(); }); im.src = src; } }
+
   // ---- the room: one pixel picture, 192 wide, in true perspective, seen from a little above head height ----
   const hash = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663) ^ 0x5bd1e995) >>> 0;
   const rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
