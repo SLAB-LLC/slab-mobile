@@ -51,19 +51,21 @@ const BASICS = [
       { q:'Someone says “Who is it?” through a closed door. What do you do?', o:['Say your name and company a little softer', 'Say it louder so they can hear', 'Leave a flyer and go'], a:0, e:'Answer softly. People open the door to hear you.' },
       { q:'She opens the door halfway and keeps her hand on the knob. Your move?', o:['Step closer so she can’t shut it', 'Step back and point out the neighbors you’re treating or pests you saw on the way up', 'Talk faster'], a:1, e:'She’s keeping control. Get her looking at her house and her neighbors, and she’ll come out from behind the door.' },
     ] },
-  { id:'basics-4', title:'How you sound', mins:3,
+  { id:'basics-4', title:'How you sound', mins:11,
     slides:[
-      { h:'HOW YOU SAY IT', icon:'ph-waveform', pts:['Volume, speed, pauses and tone', 'They change what your words mean'], say:'Okay this one hurts me personally. It’s not just what you say. It’s how you say it.' },
-      { h:'TURN IT DOWN', icon:'ph-speaker-low', pts:['Confident people don’t need to be loud', 'Speak a little softer and they lean in'], say:'The loud salesman is a stereotype. Allegedly. Go a little softer and they have to pay attention.' },
-      { h:'SLOW IT DOWN', icon:'ph-gauge', pts:['Nervous reps talk fast', 'Cut the “um”, “like” and “so”'], say:'New guys talk like they’re late for something. Slow down. Slow sounds like you’ve done this before.' },
+      { h:'SAME WORDS, DIFFERENT RESULT', icon:'ph-waveform', pts:['Same script, different tone, different result', 'It’s not just what you say. It’s how you say it'], say:'Give me Jerry Seinfeld’s jokes and I’m still not funny, bro. Same words. It’s how he says them.' },
+      { h:'WATCH: HORMOZI ON TONE', icon:'ph-play-circle', video:{ url:'https://www.youtube.com/watch?v=OmDv6-651SM', mins:8, by:'Alex Hormozi' }, pts:['“My simple voice tweak that exploded our revenue”'], say:'This guy runs companies doing $85 million a year. Watch the whole thing. I’ll be right here. Probably.' },
+      { h:'EMPHASIS CHANGES MEANING', icon:'ph-megaphone', pts:['“I can take care of you TOMORROW.”', '“I can take care of YOU tomorrow.”'], say:'Same words, different meaning. Hit the word you want them to walk away with.' },
+      { h:'IMPORTANT? GO LOWER AND SLOWER', icon:'ph-speaker-low', pts:['Drop your voice and slow down on what matters', 'Fast and up only when you want excitement'], say:'Loud and fast sounds like a salesman. Low and slow sounds like this is important. Because it is.' },
       { h:'SAY THIS, NOT THAT', icon:'ph-swap', pts:['“Take care of”, not “sign you up”', '“Products” and “treat”, not “chemicals” and “spray”'], say:'Words matter, king. Nobody wants chemicals sprayed. Everybody wants their home taken care of.' },
       { h:'BE ASSUMPTIVE', icon:'ph-check-circle', pts:['After each key point: “Does that make sense?” and nod', 'Don’t go quiet. Roll into “What was your first name?”'], say:'Don’t finish your pitch and stare at them. Silence is a yes-or-no question. Keep it moving and grab their name.' },
-      { h:'DO THIS TODAY', icon:'ph-target', pts:['Record your pitch on your phone tonight', 'Count the “um”s. Cut them in half tomorrow'], say:'You’ll hate how you sound. Good. Everybody does. Fix one thing a day.' },
+      { h:'A SALE IS A TRANSFER OF BELIEF', icon:'ph-seal-check', pts:['You can’t give belief you don’t have', 'Know you’re their best shot, and mean well'], say:'People believe how you say it, not what you say. If you don’t believe in it, they can feel it.' },
+      { h:'DO THIS TODAY', icon:'ph-target', pts:['Record your pitches. Find the door where you were hot', 'Replay it. Copy your own tone and pauses'], say:'When you’re on a heater, that’s your game tape. Great reps don’t go cold. They replay the heater.' },
     ],
     quiz:[
-      { q:'What does talking fast usually tell the customer?', o:['You’re busy and important', 'You’re nervous', 'You know the product well'], a:1, e:'Nervous reps talk fast. Slowing down helps the customer relax and listen.' },
-      { q:'Which sounds better at the door?', o:['“I can sign you up and spray the chemicals tomorrow.”', '“I can take care of you tomorrow and treat around the house.”', '“We’ll spray everything with chemicals.”'], a:1, e:'Say take care of, products and treat. They land softer than sign up, chemicals and spray.' },
-      { q:'You’ve finished explaining the service. What now?', o:['Pause and wait for their answer', 'Keep going and start the agreement: “What was your first name?”', 'Ask “So what do you think?”'], a:1, e:'A pause asks yes or no, and most people say no. Assume the sale and move to the next step.' },
+      { q:'The top rep’s script works for him but not for you. What’s the most likely reason?', o:['The script only works in his area', 'Same words, said a different way: tone, pauses and emphasis', 'You need a longer script'], a:1, e:'Hormozi: if the words are right and it’s not closing, they’re being said the wrong way.' },
+      { q:'You’re making your most important point. How should you sound?', o:['Louder and faster so they get excited', 'Lower and slower so they know it matters', 'The same as the rest of the pitch'], a:1, e:'Drop your voice and slow down on what matters. Talking fast sounds nervous.' },
+      { q:'Hormozi says a sale is a transfer of...', o:['Money', 'Information', 'Belief'], a:2, e:'If you don’t believe in it, you can’t transfer it. People feel it in how you say it.' },
     ] },
   { id:'basics-5', title:'Before you knock, and the opener', mins:3,
     slides:[
@@ -163,7 +165,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ct-ico.ph-door-open{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMzIsMjE2SDIwOFY0MGExNiwxNiwwLDAsMC0xNi0xNkg2NEExNiwxNiwwLDAsMCw0OCw0MFYyMTZIMjRhOCw4LDAsMCwwLDAsMTZIMjMyYTgsOCwwLDAsMCwwLTE2Wm0tNjQsMEg2NFY0MEgxNjhabS00MC04NGExMiwxMiwwLDEsMSwxMiwxMkExMiwxMiwwLDAsMSwxMjgsMTMyWiIvPjwvc3ZnPg==");}
   .ct-ico.ph-eye{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yNDcuMzEsMTI0Ljc2Yy0uMzUtLjc5LTguODItMTkuNTgtMjcuNjUtMzguNDFDMTk0LjU3LDYxLjI2LDE2Mi44OCw0OCwxMjgsNDhTNjEuNDMsNjEuMjYsMzYuMzQsODYuMzVDMTcuNTEsMTA1LjE4LDksMTI0LDguNjksMTI0Ljc2YTgsOCwwLDAsMCwwLDYuNWMuMzUuNzksOC44MiwxOS41NywyNy42NSwzOC40QzYxLjQzLDE5NC43NCw5My4xMiwyMDgsMTI4LDIwOHM2Ni41Ny0xMy4yNiw5MS42Ni0zOC4zNGMxOC44My0xOC44MywyNy4zLTM3LjYxLDI3LjY1LTM4LjRBOCw4LDAsMCwwLDI0Ny4zMSwxMjQuNzZaTTEyOCwxNjhhNDAsNDAsMCwxLDEsNDAtNDBBNDAsNDAsMCwwLDEsMTI4LDE2OFoiLz48L3N2Zz4=");}
   .ct-ico.ph-flag-checkered{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMjcuMzIsNDguNzVBOCw4LDAsMCwwLDIxOC43Niw1MGMtMjgsMjQuMjItNTEuNzIsMTIuNDgtNzkuMjEtMS4xM0MxMTEuMDcsMzQuNzYsNzguNzgsMTguNzksNDIuNzYsNTBoMEE4LDgsMCwwLDAsNDAsNTZWMjI0YTgsOCwwLDAsMCwxNiwwVjE3OS43N2MyNi43OS0yMS4xNiw0OS44Ny05Ljc1LDc2LjQ1LDMuNDEsMTYuNCw4LjExLDM0LjA2LDE2Ljg1LDUzLDE2Ljg1LDEzLjkzLDAsMjguNTQtNC43NSw0My44Mi0xOGE4LDgsMCwwLDAsMi43Ni02VjU2QTgsOCwwLDAsMCwyMjcuMzIsNDguNzVaTTU2LDE2MC40NFYxMDkuODhjMTYuODUtMTEuMjgsMzIuNjQtMTEuNTksNDgtNy4zNHY1MS43NEM4OC44NywxNTAuNDcsNzIuODcsMTUwLjcxLDU2LDE2MC40NFpNMTA0LDUwLjg3YzkuMjUsMi44MywxOC42MSw3LjQ1LDI4LjQ1LDEyLjMyLDExLjI2LDUuNTcsMjMuMTEsMTEuNDMsMzUuNTUsMTQuNTZ2NTEuNzRjMTUuMzUsNC4yNSwzMS4xNCwzLjk0LDQ4LTcuMzV2NTAuMTFjLTE2Ljg3LDEzLjMyLTMyLjI3LDEzLjcyLTQ4LDguOTFWMTI5LjQ5Yy0yMS42Mi02LTQyLjM4LTIxLTY0LTI2Ljk1WiIvPjwvc3ZnPg==");}
-  .ct-ico.ph-gauge{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yNDAsMTUydjI0YTE2LDE2LDAsMCwxLTE2LDE2SDExNS45M2E0LDQsMCwwLDEtMy4yNC02LjM1TDE3NC4yNywxMDFhOC4yMSw4LjIxLDAsMCwwLTEuMzctMTEuMyw4LDgsMCwwLDAtMTEuMzcsMS42MWwtNzIsOTkuMDZBNCw0LDAsMCwxLDg2LjI1LDE5MkgzMmExNiwxNiwwLDAsMS0xNi0xNlYxNTMuMTNjMC0xLjc5LDAtMy41Ny4xMy01LjMzYTQsNCwwLDAsMSw0LTMuOEg0OGE4LDgsMCwwLDAsOC04LjUzQTguMTcsOC4xNywwLDAsMCw0Ny43MywxMjhIMjMuOTJhNCw0LDAsMCwxLTMuODctNWMxMi00My44NCw0OS42Ni03Ny4xMyw5NS41Mi04Mi4yOGE0LDQsMCwwLDEsNC40Myw0VjcyYTgsOCwwLDAsMCw4LjUzLDhBOC4xNyw4LjE3LDAsMCwwLDEzNiw3MS43M1Y0NC42N2E0LDQsMCwwLDEsNC40My00QTExMi4xOCwxMTIuMTgsMCwwLDEsMjM2LjIzLDEyM2E0LDQsMCwwLDEtMy44OCw1SDIwOC4yN2E4LjE3LDguMTcsMCwwLDAtOC4yNSw3LjQ3LDgsOCwwLDAsMCw4LDguNTNoMjcuOTJhNCw0LDAsMCwxLDQsMy44NkMyNDAsMTQ5LjIzLDI0MCwxNTAuNjEsMjQwLDE1MloiLz48L3N2Zz4=");}
   .ct-ico.ph-gift{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMTYsNzJIMTgwLjkyYy4zOS0uMzMuNzktLjY1LDEuMTctMUEyOS41MywyOS41MywwLDAsMCwxOTIsNDkuNTcsMzIuNjIsMzIuNjIsMCwwLDAsMTU4LjQ0LDE2LDI5LjUzLDI5LjUzLDAsMCwwLDEzNywyNS45MWE1NC45NCw1NC45NCwwLDAsMC05LDE0LjQ4LDU0Ljk0LDU0Ljk0LDAsMCwwLTktMTQuNDhBMjkuNTMsMjkuNTMsMCwwLDAsOTcuNTYsMTYsMzIuNjIsMzIuNjIsMCwwLDAsNjQsNDkuNTcsMjkuNTMsMjkuNTMsMCwwLDAsNzMuOTEsNzFjLjM4LjMzLjc4LjY1LDEuMTcsMUg0MEExNiwxNiwwLDAsMCwyNCw4OHYzMmExNiwxNiwwLDAsMCwxNiwxNnY2NGExNiwxNiwwLDAsMCwxNiwxNmg2MGE0LDQsMCwwLDAsNC00VjEyMEg0MFY4OGg4MHYzMmgxNlY4OGg4MHYzMkgxMzZ2OTJhNCw0LDAsMCwwLDQsNGg2MGExNiwxNiwwLDAsMCwxNi0xNlYxMzZhMTYsMTYsMCwwLDAsMTYtMTZWODhBMTYsMTYsMCwwLDAsMjE2LDcyWk04NC41MSw1OWExMy42OSwxMy42OSwwLDAsMS00LjUtMTBBMTYuNjIsMTYuNjIsMCwwLDEsOTYuNTksMzJoLjQ5YTEzLjY5LDEzLjY5LDAsMCwxLDEwLDQuNWM4LjM5LDkuNDgsMTEuMzUsMjUuMiwxMi4zOSwzNC45MkMxMDkuNzEsNzAuMzksOTQsNjcuNDMsODQuNTEsNTlabTg3LDBjLTkuNDksOC40LTI1LjI0LDExLjM2LTM1LDEyLjRDMTM3LjcsNjAuODksMTQxLDQ1LjUsMTQ5LDM2LjUxYTEzLjY5LDEzLjY5LDAsMCwxLDEwLTQuNWguNDlBMTYuNjIsMTYuNjIsMCwwLDEsMTc2LDQ5LjA4LDEzLjY5LDEzLjY5LDAsMCwxLDE3MS40OSw1OVoiLz48L3N2Zz4=");}
   .ct-ico.ph-hand-palm{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMTYsMTA0djQ4YTg4LDg4LDAsMCwxLTE3NiwwVjY0YTE2LDE2LDAsMCwxLDMyLDB2NTZhOCw4LDAsMCwwLDE2LDBWMzJhMTYsMTYsMCwwLDEsMzIsMHY4MGE4LDgsMCwwLDAsMTYsMFY0OGExNiwxNiwwLDAsMSwzMiwwdjgwLjY3QTQ4LjA4LDQ4LjA4LDAsMCwwLDEyOCwxNzZhOCw4LDAsMCwwLDE2LDAsMzIsMzIsMCwwLDEsMzItMzIsOCw4LDAsMCwwLDgtOFYxMDRhMTYsMTYsMCwwLDEsMzIsMFoiLz48L3N2Zz4=");}
   .ct-ico.ph-hand-waving{--i:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSJjdXJyZW50Q29sb3IiPjxwYXRoIGQ9Ik0yMTkuMzEsOTguNDZBODgsODgsMCwxLDEsNjcuMDgsMTg2Ljc3aDBMMjYuMTUsMTE1Ljg4YTE2LDE2LDAsMCwxLDI3LjY5LTE2TDcyLjQsMTMyYTgsOCwwLDAsMCwxMy44Ni04TDQ3LDU2QTE2LDE2LDAsMCwxLDc0LjY5LDQwTDExNCwxMDhhOCw4LDAsMSwwLDEzLjg1LThsLTMwLTUyYTE2LDE2LDAsMCwxLDI3LjcxLTE2TDE2NiwxMDIuMTJBNDguMjUsNDguMjUsMCwwLDAsMTUyLDEzNmE0Ny41OSw0Ny41OSwwLDAsMCw5LjYsMjguOCw4LDgsMCwxLDAsMTIuNzktOS42MUEzMiwzMiwwLDAsMSwxODEsMTEwLjI2YTgsOCwwLDAsMCwyLjE3LTEwLjQzTDE3MS43MSw4MGExNiwxNiwwLDAsMSwyNy43MS0xNmwxOS44OSwzNC40NlptLTI5LjM3LTU3QTQzLjc0LDQzLjc0LDAsMCwxLDIxNi43NCw2MmwuMzMuNTdhOCw4LDAsMCwwLDEzLjg2LThMMjMwLjYsNTRhNTkuNjQsNTkuNjQsMCwwLDAtMzYuNTQtMjgsOCw4LDAsMCwwLTQuMTIsMTUuNDZaTTc5LjU4LDIyNS43MkExMDMuNTgsMTAzLjU4LDAsMCwxLDUzLjkzLDE5NmE4LDgsMCwwLDAtMTMuODYsOCwxMTkuNTYsMTE5LjU2LDAsMCwwLDI5LjYsMzQuMjgsOCw4LDAsMCwwLDkuOTEtMTIuNTZaIi8+PC9zdmc+");}
@@ -275,7 +276,8 @@ function basicsPlay(host, ref, onDone){
     if (gate) { gate.stop(); gate = null; }
     const scr = host.querySelector('.ct-screen'); scr.classList.remove('vid', 'why'); scr.querySelectorAll('.ct-vid, .ct-why').forEach(e => e.remove());
     host.querySelector('.ct-tap').textContent = 'TAP ▸';
-    if (s.video) gate = basicsVideoGate(host, s.video, ref);
+    if (s.video && s.video.yt) gate = basicsVideoGate(host, s.video, ref);
+    else if (s.video && s.video.url) gate = basicsLinkGate(host, s.video, ref);
     else if (s.input === 'why') gate = basicsWhyGate(host);
     host.querySelector('.ct-h').textContent = s.h;
     host.querySelector('.ct-pts').innerHTML = s.pts.map(p => `<div class="ct-pt">${esc(p)}</div>`).join('');
@@ -343,6 +345,38 @@ function basicsVideoGate(host, v, ref){
   label();
   return { done: () => finished, nudge: () => { tap.animate && tap.animate([{ transform:'translateX(0)' }, { transform:'translateX(-6px)' }, { transform:'translateX(6px)' }, { transform:'none' }], 260); },
     stop: () => { window.removeEventListener('message', onMsg); clearTimeout(fallback); clearInterval(fallback); } };
+}
+
+// ---- a video that can't play inside the app (its owner turned embedding off): watch it on YouTube ----
+// The slide opens once the rep has been away for the video's running time since tapping the button. The time
+// counts from the tap and is kept on the phone, so leaving the app to watch doesn't lose it.
+const basicsLinkKey = (url) => 'slab.linkwatch.' + url.replace(/\W+/g, '').slice(-24) + '.' + ((APP && APP.me.id) || '');
+function basicsLinkGate(host, v, ref){
+  let finished = (ref && ref.status === 'done'); try { finished = finished || localStorage.getItem(basicsLinkKey(v.url)) === 'done'; } catch (e) {}
+  const need = v.mins * 60 * 1000 * 0.9, tap = host.querySelector('.ct-tap');
+  const scr = host.querySelector('.ct-screen'); scr.classList.add('why');
+  const box = document.createElement('div'); box.className = 'ct-why';
+  box.innerHTML = `<div><button type="button"><i class="ph-fill ph-play" aria-hidden="true"></i> Watch on YouTube (${v.mins} min)</button></div>`;
+  box.addEventListener('click', (e) => e.stopPropagation());
+  scr.querySelector('.ct-pts').after(box);
+  const started = () => { try { return +localStorage.getItem(basicsLinkKey(v.url)) || 0; } catch (e) { return 0; } };
+  const label = () => {
+    if (finished) { tap.textContent = 'TAP ▸'; return; }
+    const t0 = started(); if (!t0) { tap.textContent = 'WATCH IT FIRST'; return; }
+    const left = need - (Date.now() - t0);
+    if (left <= 0) { finished = true; try { localStorage.setItem(basicsLinkKey(v.url), 'done'); } catch (e) {} tap.textContent = 'TAP ▸'; haptic('success'); }
+    else tap.textContent = `FINISH THE VIDEO · ${Math.ceil(left / 60000)} MIN`;
+  };
+  box.querySelector('button').addEventListener('click', () => {
+    haptic('tap');
+    if (!started()) try { localStorage.setItem(basicsLinkKey(v.url), String(Date.now())); } catch (e) {}
+    if (APP && typeof appCall === 'function') appCall('adOpen', { url:v.url }).catch(() => {}); else window.open(v.url, '_blank');
+    label();
+  });
+  const tick = setInterval(label, 5000), vis = () => { if (!document.hidden) label(); };
+  document.addEventListener('visibilitychange', vis);
+  label();
+  return { done: () => { label(); return finished; }, nudge: () => {}, stop: () => { clearInterval(tick); document.removeEventListener('visibilitychange', vis); } };
 }
 
 // ---- the rep's why: typed on the last slide of Know your why, kept on the account, hung in Home base ----
