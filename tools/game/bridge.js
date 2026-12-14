@@ -936,6 +936,7 @@ if (appSolo()) {
   document.documentElement.classList.add('solo');
   document.querySelectorAll('.navbtn[data-page="library"]').forEach(b => b.classList.add('solo-lock'));
   document.addEventListener('click', (e) => {
+    if (window.SOLO_LIBRARY) return;   // blitz.js: the Library is open for Solo reps (the blitz calendar)
     if (!e.target.closest('.navbtn[data-page="library"]')) return;
     e.preventDefault(); e.stopImmediatePropagation();
     haptic('wrong'); showToast(NO_COMPANY, 'ph-lock-simple');
