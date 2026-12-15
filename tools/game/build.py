@@ -655,6 +655,9 @@ def main(src):
                "  let doneLeft = doneLessons;\n  categories.forEach((c, i) => {\n    const done = Math.min(doneLeft, c.subs.length); doneLeft -= done;\n    const seg = bar.children[i];")
     # Companies without their own training: every door stays locked (the Vault and chat stay open)
     html = rep(html, "function normalizePath(){\n", "function normalizePath(){\n  if (APP && !APP.labOpen) return;\n")
+    # "Coming soon" stand-ins (src/game/boot.ts, soon:true) are stepped over: the first real lesson left is up next
+    html = rep(html, "    if (s.status === 'done') return;\n    if (isVet()) { s.status = 'active'; return; }",
+               "    if (s.status === 'done') return;\n    if (s.soon) { s.status = 'locked'; return; } // 'Coming soon' stand-ins are stepped over\n    if (isVet()) { s.status = 'active'; return; }")
     html = rep(html, "  const target = active >= 0 ? active : street.stops.length - 1;",
                "  const target = active >= 0 ? active : APP && !APP.labOpen ? 0 : street.stops.length - 1;")
     html = rep(html, "    showToast(s.kind === 'boss' ? 'Pass off every ' + s.unit + ' lesson first' : 'Pass off the lessons before this one first', 'ph-lock-simple');",

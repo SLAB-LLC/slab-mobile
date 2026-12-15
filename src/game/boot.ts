@@ -88,8 +88,8 @@ export interface GameLesson {
   description: string | null
   status: 'done' | 'active' | 'locked'
   video: { type: 'youtube' | 'upload' | 'drive'; url: string | null; duration: number | null }
-  /** A "Coming soon" stand-in for a numbered lesson with no video yet (features.plannedLessons): never opens,
-   *  skipped on the path and left out of progress */
+  /** A "Coming soon" stand-in for a numbered lesson with no video yet (features.plannedLessons), or a numbered
+   *  video whose title ends in "Coming soon": never opens, skipped on the path and left out of progress */
   soon?: boolean
   quiz?: GameQuizItem[]
   passMark?: number
@@ -356,6 +356,14 @@ async function loadLessons(companyId: string, userId: string, planned?: number):
         url: !v.youtube_url ? null : v.video_type === 'youtube' ? youtubeEmbedUrl(v.youtube_url) : v.video_type === 'drive' ? driveEmbedUrl(v.youtube_url) : null,
         duration: v.duration ?? null,
       },
+    }
+    // A numbered video titled "… · Coming soon" holds its spot as a stand-in under its real name until it's ready
+    // (Ace's Module 2 had no audio, 2026-12-15): it never opens, like the ones addComingSoon makes
+    if (lessonNumber(v.title) != null && /coming soon\s*$/i.test(v.title)) {
+      lesson.soon = true
+      lesson.status = 'locked'
+      lesson.video = { ...lesson.video, url: null }
+      return lesson
     }
     if (quiz?.length) {
       lesson.quiz = quiz
