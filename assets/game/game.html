@@ -16902,11 +16902,14 @@ if (APP && APP.me.solo) appSafe('why plaque', () => {
 // ---- put the neighborhood on the street ----
 if (APP && basicsOn() && !(APP.features.companyLessons && APP.lessons && APP.lessons.length)) appSafe('sales basics', () => {
   const done = new Set(APP.doneLessons || []);
+  // in order, no skipping: each training opens once the one before it is passed. A "vet" level would open every
+  // door and the boss at once (normalizePath, bossStatus), so Sales Basics treats every rep as a rookie.
+  if (ME.level === 'vet') ME.level = 'rookie';
   let open = true;
-  const subs = BASICS.map(l => {
+  const subs = BASICS.map((l, k) => {
     const status = done.has(l.id) ? 'done' : open ? 'active' : 'locked';
-    if (status === 'active') open = false;
-    return { id:l.id, title:l.title, description:null, status, video:{ type:'chad', url:null, duration:l.mins * 60 }, quiz:l.quiz, passMark:2 };
+    if (status !== 'done') open = false;
+    return { id:l.id, title:`${k + 1}. ${l.title}`, description:null, status, video:{ type:'chad', url:null, duration:l.mins * 60 }, quiz:l.quiz, passMark:2 };
   });
   categories.splice(0, categories.length, { title:BASICS_UNIT, meta:`${BASICS.length} trainings`, subs });
   Object.keys(BOSSES).forEach(k => delete BOSSES[k]);
