@@ -172,8 +172,8 @@ function appCoachReply(text){
   return appCall('coach', { messages: appCoachHistory.slice(-40), ...(who ? { coach:who } : {}) }).then(r => {
     const reply = (r && r.reply) || `${who || coachName()} could not answer right now. Try again in a minute.`;
     appCoachHistory.push({ role:'assistant', content:reply });
-    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
-  }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[] }));
+    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], lessons: (r && r.lessons) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
+  }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[], lessons:[] }));
 }
 
 // The doors an answer drew on, each a link that opens the full pitch in the Vault at the moment cited
@@ -190,6 +190,35 @@ function appPitchLinks(clips){
     </button>`;
   }).join('');
 }
+// The Lab lessons an answer drew on (slabtech sql/coach-lessons-migration.sql), each a link that opens the lesson,
+// with where in the video the cited part starts
+const appLessonRefs = [];
+const appStamp = (sec) => { const t = Math.max(0, Math.floor(+sec || 0)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+function appLessonLinks(lessons){
+  return (lessons || []).map(l => {
+    const k = appLessonRefs.push(l) - 1;
+    return `<button class="example-chip lesson-link" type="button" data-lk="${k}">
+      <span class="play-btn" aria-hidden="true"><i class="ph-fill ph-book-open"></i></span>
+      <span><span class="example-label">From the Lab${l.st > 30 ? ' · at ' + appStamp(l.st) : ''}</span><span class="example-title">${esc(l.title)}</span></span>
+    </button>`;
+  }).join('');
+}
+function appOpenLessonLink(l){
+  let ref = null, unit = '';
+  categories.forEach(c => (c.subs || []).forEach(s => { if (!ref && s.id === l.videoId) { ref = s; unit = c.title; } }));
+  if (!ref) { showToast("That lesson isn't in your Lab.", 'ph-warning'); return; }
+  if (ref.status === 'locked' || ref.soon) { haptic('wrong'); showToast('You\u2019ll get there: it unlocks as you go through the Lab.', 'ph-lock-simple'); return; }
+  haptic('tap');
+  tourGo('courses');
+  setTimeout(() => openLesson(ref, unit, null), 250);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.lesson-link');
+  if (b) appSafe('lesson link', () => appOpenLessonLink(appLessonRefs[+b.dataset.lk]));
+});
+document.head.insertAdjacentHTML('beforeend', '<style>.lesson-link{ font:inherit; color:inherit; text-align:left; cursor:pointer; }'
+  + ' .lesson-link .play-btn{ display:grid; place-items:center; border-radius:50%; background:var(--amber); color:#14161b; flex:none; }</style>');
+
 async function appOpenPitch(c){
   if (currentXP < audioUnlockXP) { haptic('wrong'); showToast(`The Vault opens at ${audioUnlockXP} XP.`, 'ph-lock-simple'); return; }
   let r = VX.reps.find(x => x.days[0].doors.some(d => d.prefix === c.prefix && d.orig === c.door));

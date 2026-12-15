@@ -15,7 +15,8 @@ import { supabase } from '../utils/supabase'
  *     "messages": [{ "role": "user" | "assistant", "content": "..." }, ...]  // oldest first
  *   }
  *
- *   -> 200 { "reply": "...", "clips": [...] }   // clips: the door moments the reply drew on
+ *   -> 200 { "reply": "...", "clips": [...], "lessons": [...] }   // clips: the door moments the reply drew on;
+ *                                                                // lessons: the Lab lessons it drew on
  *
  * The endpoint verifies the token with Supabase to know who is asking.
  */
@@ -48,6 +49,13 @@ export interface CoachClip {
   en: number
 }
 
+/** A Lab lesson the answer drew on: its training video, title, and the second the cited part starts at */
+export interface CoachLesson {
+  videoId: string
+  title: string
+  st: number
+}
+
 export async function askCoach(messages: CoachMessage[], ctx: CoachAskContext): Promise<string> {
   return (await askCoachWithClips(messages, ctx)).reply
 }
@@ -55,9 +63,9 @@ export async function askCoach(messages: CoachMessage[], ctx: CoachAskContext): 
 export async function askCoachWithClips(
   messages: CoachMessage[],
   ctx: CoachAskContext,
-): Promise<{ reply: string; clips: CoachClip[]; limited?: boolean; adsLeft?: number }> {
+): Promise<{ reply: string; clips: CoachClip[]; lessons: CoachLesson[]; limited?: boolean; adsLeft?: number }> {
   if (!COACH_URL) {
-    return { reply: `${ctx.coachName} is still in training. Check back soon, the real answers are on the way.`, clips: [] }
+    return { reply: `${ctx.coachName} is still in training. Check back soon, the real answers are on the way.`, clips: [], lessons: [] }
   }
 
   const { data } = await supabase.auth.getSession()
@@ -85,6 +93,10 @@ export async function askCoachWithClips(
   const body = await res.json()
   if (typeof body?.reply !== 'string') throw new Error('Coach reply was empty')
   const clips = Array.isArray(body.clips) ? body.clips.filter((c: any) => c && c.prefix && c.door) : []
+  const lessons = Array.isArray(body.lessons)
+    ? body.lessons.filter((l: any) => l && typeof l.videoId === 'string' && typeof l.title === 'string')
+        .map((l: any) => ({ videoId: l.videoId, title: l.title, st: Number(l.st) || 0 }))
+    : []
   // limited: today's questions are used up; adsLeft: how many more a Free rep can earn by watching an ad
-  return { reply: body.reply, clips, limited: body.limited === true, adsLeft: Number(body.adsLeft) || 0 }
+  return { reply: body.reply, clips, lessons, limited: body.limited === true, adsLeft: Number(body.adsLeft) || 0 }
 }

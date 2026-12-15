@@ -499,14 +499,14 @@ def main(src):
 
     # ---- Ask Marshall: real coach replies ----
     html = rep(html, "  const reply = rep.replies[Math.floor(Math.random() * rep.replies.length)];\n",
-               "  let reply = rep.replies[Math.floor(Math.random() * rep.replies.length)], replyConnected = false, replyClips = [];\n"
-               "  const replyReady = APP ? appCoachReply(text).then(r => { reply = r.reply; replyConnected = r.connected; replyClips = r.clips; }) : Promise.resolve();\n")
+               "  let reply = rep.replies[Math.floor(Math.random() * rep.replies.length)], replyConnected = false, replyClips = [], replyLessons = [];\n"
+               "  const replyReady = APP ? appCoachReply(text).then(r => { reply = r.reply; replyConnected = r.connected; replyClips = r.clips; replyLessons = r.lessons || []; }) : Promise.resolve();\n")
     html = rep(html, "  setTimeout(() => {\n    if (token !== replyToken) return;\n    avatar.set('talking');",
                "  replyReady.then(() => setTimeout(() => {\n    if (token !== replyToken) return;\n    avatar.set('talking');")
     html = rep(html, "      container.insertAdjacentHTML('beforeend', exampleChipHtml(rep, exampleTrack));\n",
                "      if (!APP) container.insertAdjacentHTML('beforeend', exampleChipHtml(rep, exampleTrack));\n"
-               # The doors the answer drew on, as links to the full pitch in the Vault (bridge.js)
-               "      else if (replyClips.length) container.insertAdjacentHTML('beforeend', appPitchLinks(replyClips));\n")
+               # The Lab lessons, then the doors, the answer drew on: links to the lesson and the full pitch (bridge.js)
+               "      else if (replyClips.length || replyLessons.length) container.insertAdjacentHTML('beforeend', appLessonLinks(replyLessons) + appPitchLinks(replyClips));\n")
     html = rep(html, "    type();\n  }, 1500);\n}", "    type();\n  }, APP ? 300 : 1500));\n}")
     # Real answers come as short lists and run long: keep their line breaks, and type long ones faster
     html = rep(html, "    bubble.className = 'bubble bot';\n    container.appendChild(bubble);\n",
