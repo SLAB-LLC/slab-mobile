@@ -9,6 +9,10 @@
 // pile of cards for gear they've had for weeks. A rep who closes the app on a card sees it again next time.
 // SLAB super admins (every piece open) never get cards.
 //
+// Test switch (Alston 2026-12-15): tap the XP pill 5 times quickly to play three test cards, marked TEST, on any
+// account, super admins included. They're the rep's three best pieces (topped up with the next locked ones if they
+// have fewer). Equip works on pieces the rep really has; nothing a test card does counts as seen.
+//
 // Every XP change in the page ends in updateXPBadge(), so that's the hook: a grant, the native 'xp' event, a Slots
 // win, a Vault minute. The check waits a beat so the "+15 XP" toast lands first, and waits out onboarding.
 
@@ -78,7 +82,7 @@ function unlockNext(){
     </div>` : ''}
     <div class="ul-card">
       ${total > 1 ? `<div class="ul-count num">${n} of ${total}</div>` : ''}
-      <div class="ul-kick">${g.slot === 'ride' ? 'New ride unlocked' : 'New gear unlocked'}</div>
+      <div class="ul-kick">${g.test ? 'Test · ' : ''}${g.slot === 'ride' ? 'New ride unlocked' : 'New gear unlocked'}</div>
       <div class="ul-stage">
         <div class="ul-rays" aria-hidden="true"></div>
         <div class="ul-glow" aria-hidden="true"></div>
@@ -105,10 +109,12 @@ function unlockNext(){
   const answer = (equip) => {
     if (wrap.dataset.done) return;
     wrap.dataset.done = '1';
-    const seen = unlockSeen() || new Set();
-    seen.add(unlockKey(g)); unlockSaveSeen(seen);
+    if (!g.test) { const seen = unlockSeen() || new Set(); seen.add(unlockKey(g)); unlockSaveSeen(seen); }
     unlockNext.done = (unlockNext.done || 0) + 1;
-    if (equip) {
+    if (equip && g.test && !gearUnlocked(g)) {
+      showToast('Test card: ' + g.name + ' isn\u2019t unlocked yet', 'ph-lock-simple');
+      haptic('wrong');
+    } else if (equip) {
       Object.assign(ME.look, unlockEquipPatch(g));
       saveMe(); applyMe();
       if (typeof refreshStreetRide === 'function') appSafe('unlock ride', refreshStreetRide);
@@ -132,12 +138,24 @@ function unlockNext(){
     wrap.dataset.done = '1';
     const rest = [g, ...unlockQueue.splice(0)];
     const seen = unlockSeen() || new Set();
-    rest.forEach(x => seen.add(unlockKey(x))); unlockSaveSeen(seen);
+    rest.forEach(x => { if (!x.test) seen.add(unlockKey(x)); }); unlockSaveSeen(seen);
     unlockNext.done = 0;
     showToast(rest.length + ' items are in your locker', 'ph-check');
     haptic('success');
     unlockNext();
   });
+}
+
+function unlockTest(){
+  if (unlockQueue.some(x => x.test) || (unlockShowing && unlockShowing.test)) return;
+  const xp = (g) => g.xp > 0 && !g.limited;
+  const have = ALL_GEAR.filter(g => xp(g) && gearUnlocked(g)).sort((a, b) => b.xp - a.xp).slice(0, 3);
+  const more = ALL_GEAR.filter(g => xp(g) && !gearUnlocked(g)).sort((a, b) => a.xp - b.xp).slice(0, 3 - have.length);
+  const picks = [...have, ...more].sort((a, b) => a.xp - b.xp).map(g => ({ ...g, test:true }));
+  if (!picks.length) { showToast('No gear to test with', 'ph-lock-simple'); return; }
+  haptic('success');
+  unlockQueue.push(...picks);
+  if (!unlockShowing) unlockNext();
 }
 
 appSafe('gear unlocks', () => {
@@ -187,4 +205,11 @@ appSafe('gear unlocks', () => {
 </style>`);
   // a rep who earned gear while the app was closed (or on another phone) sees it once the page is up
   setTimeout(unlockCheck, 2500);
+  // the test switch: 5 quick taps on the XP pill (holding it is the course-ad test in zak.js)
+  const pill = $('xp-pill');
+  if (pill) { let taps = [];
+    pill.addEventListener('click', () => {
+      const now = Date.now(); taps = taps.filter(t => now - t < 2000); taps.push(now);
+      if (taps.length >= 5) { taps = []; appSafe('unlock test', unlockTest); }
+    }); }
 });
