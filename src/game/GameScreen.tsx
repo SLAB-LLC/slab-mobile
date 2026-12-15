@@ -303,6 +303,20 @@ export default function GameScreen() {
           if (error) throw new Error(error.message)
           return null
         }
+        // The rep's why (tools/game/basics.js): typed in the Know your why training, kept in their own sign-in
+        // profile so only they can read it, and shown on the plaque in Home base
+        case 'saveWhy': {
+          const why = String(payload?.why ?? '').trim().slice(0, 280)
+          if (!why) throw new Error('Type your why first')
+          const { error } = await supabase.auth.updateUser({ data: { why, why_at: new Date().toISOString() } })
+          if (error) throw new Error(error.message)
+          return null
+        }
+        case 'getWhy': {
+          const { data } = await supabase.auth.getUser()
+          const why = data.user?.user_metadata?.why
+          return typeof why === 'string' ? why : null
+        }
         case 'password': {
           const { error } = await supabase.auth.updateUser({ password: String(payload?.password ?? '') })
           if (error) throw new Error(error.message)
