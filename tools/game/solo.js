@@ -3440,3 +3440,57 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
   };
   const hexToRgb = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 });
+
+// ============ COMING SOON LESSONS ============
+// A company's numbered course can be planned longer than its videos so far (features.plannedLessons: Ace has 20, with
+// 8, 12 and 18-20 still being filmed, Alston 2026-12-15). The app adds a "Module 8 · Coming soon" stand-in in each
+// missing spot (src/game/boot.ts, soon:true): it sits in its numbered place on the street, never opens, is stepped
+// over on the path (finishing 7 unlocks 9), and is left out of progress and the summer pass-off. Adding the real
+// "Module 8" video later takes the spot by itself.
+if (APP && typeof categories !== 'undefined' && categories.some(c => c.subs.some(s => s.soon))) appSafe('coming soon lessons', () => {
+  // the path steps over them: whatever was opened next, the first real lesson after it is the one up next
+  const step = () => {
+    const all = categories.flatMap(c => c.subs);
+    all.forEach((s, i) => {
+      if (!s.soon || s.status !== 'active') return;
+      s.status = 'locked';
+      const nx = all.slice(i + 1).find(x => !x.soon && x.status === 'locked');
+      if (nx && !all.some(x => !x.soon && x.status === 'active')) nx.status = 'active';
+    });
+  };
+  const baseComplete = completeLesson;
+  completeLesson = function(subRef){ const r = baseComplete.apply(this, arguments); step(); renderCourse(); return r; };
+  // progress counts the real lessons only
+  const baseProgress = updateProgressUI;
+  updateProgressUI = function(){
+    const subs = categories.map(c => c.subs);
+    categories.forEach(c => { c.subs = c.subs.filter(x => !x.soon); });
+    try { return baseProgress.apply(this, arguments); } finally { categories.forEach((c, i) => { c.subs = subs[i]; }); }
+  };
+  // the summer pass-off doesn't wait on lessons that aren't out yet
+  if (typeof smNeeds === 'function') {
+    const baseNeeds = smNeeds;
+    smNeeds = function(){ const n = baseNeeds.apply(this, arguments); n.lessons = n.lessons.filter(s => !s.soon); return n; };
+  }
+  // "Up next" after a lesson names the next real one
+  const baseResult = showResult;
+  showResult = function(){
+    const r = baseResult.apply(this, arguments);
+    const nx = document.querySelector('#lv-body .lv-next b');
+    if (nx) { const all = categories.flatMap(c => c.subs), i = all.indexOf(lesson.ref), n = all.slice(i + 1).find(s => !s.soon); if (n) nx.textContent = n.title; else nx.parentElement.remove(); }
+    return r;
+  };
+  // a tap on a stand-in says so
+  const baseTap = onHouseTap;
+  onHouseTap = function(s){
+    if (s && s.ref && s.ref.soon) {
+      if (street.busy) return;
+      closePopups();
+      showToast((s.ref.title.split(' · ')[0] || 'This lesson') + ' is coming soon', 'ph-hourglass-medium');
+      haptic('tap');
+      return;
+    }
+    return baseTap.apply(this, arguments);
+  };
+  step();
+});

@@ -125,6 +125,9 @@ export interface TenantFeatures {
   /** "Coming soon" stand-ins wherever content will go (Lab houses, Vault cards, Library rows), for a brand
    *  set up before any of its content exists (tools/game/zak.js) */
   placeholders?: boolean
+  /** How many numbered lessons the company's course will have ("Module 8 · …" titles). Numbers with no video yet
+   *  show as "Coming soon" houses in their spot, skipped on the path and left out of progress (Ace: 20, 2026-12-15) */
+  plannedLessons?: number
   powerHour: { enabled: boolean; startHour: number; multiplier: number }
   streakTiers: StreakTier[]
   xp: {
