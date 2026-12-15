@@ -65,7 +65,7 @@ function xpEvent(reason, sourceId, amount, label){
     baseAwardXP(g.amount, boosts.length ? label + ' (' + boosts.join(', ') + ')' : label);
     currentXP = g.total; updateXPBadge(); applyLockStates();
     haptic('success');
-    ALL_GEAR.filter(x => prev < x.xp && currentXP >= x.xp).forEach(x => showToast((x.slot === 'ride' ? 'New ride: ' : 'Unlocked: ') + x.name, 'ph-star'));
+    // new gear opens with a full card (tools/game/unlocks.js), not a toast
     if ($('phone').classList.contains('me-open')) renderProfile(true);
   }).catch(() => {});
 }
