@@ -2071,7 +2071,8 @@ function hbPaintTile(cv, which){
   x.putImageData(img, 0, 0);
 }
 
-if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof drawSprite === 'function') appSafe('home base', () => {
+// Every company has it (Duncan 2026-12-15), not just the Solo and Ace suburbs; the tiles take each brand's colors.
+if (typeof mountCreator === 'function' && typeof drawSprite === 'function') appSafe('home base', () => {
   document.head.insertAdjacentHTML('beforeend', `<style>
     .hb-btn{ position:absolute; right:14px; z-index:40; display:none; width:54px; height:52px; padding:0; border:0; border-radius:8px; cursor:pointer;
       background:none; align-items:center; justify-content:center;
