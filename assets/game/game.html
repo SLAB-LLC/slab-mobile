@@ -8338,7 +8338,7 @@ function repDetailHTML(r){
     <div class="ow-h2">Roleplay vs. the bosses</div>
     ${OW_BOSS.map((b, i) => `<div class="mt-line"><span>${b}</span>${APP ? (r.boss[i] != null ? '<div class="ow-bar"><i style="width:100%"></i></div><span class="v">Beat</span>' : '<div class="ow-bar"></div><span class="v na">&mdash;</span>') : bar(r.boss[i])}</div>`).join('')}
     <div class="mt-level"><span class="ow-lab">Level</span><div class="ow-seg">${[['rookie', 'Rookie'], ['vet', 'Vet']].map(([k, n]) => `<button class="${(r.level || 'rookie') === k ? 'on' : ''}" data-level="${k}" type="button">${n}</button>`).join('')}</div>
-      <p class="ow-note">${(r.level || 'rookie') === 'vet' ? 'Every lesson, boss and the Vault are open. They earn XP from whatever they choose.' : 'Lessons unlock in order. The Vault opens at 500 XP.'}</p></div>
+      <p class="ow-note">${(r.level || 'rookie') === 'vet' ? 'Every lesson, boss and the Vault are open. They earn XP from whatever they choose.' : vaultRookieNote()}</p></div>
     <div class="mt-acts"><button class="ow-btn${mtState.pick === 'nudge' ? '' : ' ghost'}" data-pick="nudge" type="button"><i class="ph-fill ph-lightning" aria-hidden="true"></i>Nudge</button><button class="ow-btn${mtState.pick === 'shout' ? '' : ' ghost'}" data-pick="shout" type="button"><i class="ph-fill ph-star" aria-hidden="true"></i>Shout-out</button></div>
     ${picks}`;
 }
@@ -9593,11 +9593,11 @@ function owBindReal(el){
     const roleRow = $('inv-role') && $('inv-role').closest('.two');
     if (roleRow && !$('inv-level')) {
       roleRow.insertAdjacentHTML('afterend', `<div><span class="ow-lab">Level</span><div class="ow-seg" id="inv-level"><button class="on" data-lv="rookie" type="button">Rookie</button><button data-lv="vet" type="button">Vet</button></div>
-        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">Lessons unlock in order. The Vault opens at 500 XP.</p></div>`);
+        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">${vaultRookieNote()}</p></div>`);
       $('inv-level').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
         invLevel = b.dataset.lv;
         $('inv-level').querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b));
-        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : 'Lessons unlock in order. The Vault opens at 500 XP.';
+        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : vaultRookieNote();
         haptic('tap');
       });
     }
@@ -22847,6 +22847,49 @@ appSafe('gear unlocks', () => {
     }); }
 });
 
+
+// ============ THE VAULT OPENS WHEN THE LAB IS DONE (company rookies) ============
+// Alston, 2026-12-15: a rookie on a company earns the Vault by passing off every lesson in their Lab (video and
+// quiz), not by reaching an XP total. "Every lesson" is what the company has put in: 'Coming soon' stand-ins
+// don't count, and a lesson added later has to be passed too before the Vault opens again. Vets are not held to
+// it, and neither are solo reps (Free reps have their own gate, Sales Basics; tools/game/basics.js). A company
+// with no lessons in its Lab yet keeps the XP gate (features.vaultUnlockXp).
+// The page checks audioUnlockXP in several places, so while the gate is closed it is raised out of reach, as the
+// Basics gate does, and the lock screen and toasts say what's left instead of an XP count.
+const LAB_VAULT_XP = 1e9;
+const labVaultLessons = () => categories.flatMap(c => c.subs).filter(s => !s.soon);
+const labVaultOn = () => !!(APP && !APP.me.solo && APP.labOpen && !isVet() && labVaultLessons().length);
+const labVaultLeft = () => labVaultLessons().filter(s => s.status !== 'done').length;
+const labVaultLocked = () => labVaultOn() && labVaultLeft() > 0;
+const labVaultLine = () => { const n = labVaultLeft(); return `Pass ${n === 1 ? 'your last lesson' : `the ${n} lessons left`} in the Lab to open the Vault.`; };
+// what a manager reads when picking Rookie for someone (team screen, invite sheet)
+function vaultRookieNote(){
+  if (APP && !APP.me.solo && APP.labOpen) return 'Lessons unlock in order. The Vault opens once they pass every lesson.';
+  return `Lessons unlock in order. The Vault opens at ${APP ? APP.features.vaultUnlockXp : 500} XP.`;
+}
+if (APP && !APP.me.solo) appSafe('lab vault gate', () => {
+  let was = labVaultLocked();
+  const baseLocks = applyLockStates;
+  applyLockStates = function(){
+    const locked = labVaultLocked();
+    audioUnlockXP = locked ? LAB_VAULT_XP : (isVet() ? 0 : APP.features.vaultUnlockXp);
+    if (!locked && labVaultOn()) audioUnlockXP = 0;   // every lesson passed: open, whatever the XP
+    baseLocks();
+    if (locked) {
+      const all = labVaultLessons().length, n = all - labVaultLeft();
+      const bar = $('recordings-lock-bar'), label = $('recordings-lock-xp');
+      if (bar) bar.style.width = Math.round(n / all * 100) + '%';
+      if (label) label.textContent = `${n} / ${all} lessons passed`;
+    }
+    if (was && !locked) { showToast('Every lesson passed. The Vault is open', 'ph-lock-open'); try { applyVaultLock(); } catch (e) {} }
+    was = locked;
+  };
+  const baseToast = showToast;
+  showToast = function(text, icon){ return baseToast(labVaultLocked() && /The Vault opens at/.test(String(text)) ? labVaultLine() : text, icon); };
+  // a lesson already paid for (a retake) gives no XP, so check again whenever a lesson or quiz closes
+  document.addEventListener('click', () => { if (was) setTimeout(() => { try { if (!labVaultLocked()) applyLockStates(); } catch (e) {} }, 600); }, true);
+  applyLockStates(); try { applyVaultLock(); } catch (e) {}
+});
 
 // ============ MULTIPLE EXTRAS ============
 // Alston 2026-12-09: in every company a rep can wear several extras at once, as long as they don't sit in the
