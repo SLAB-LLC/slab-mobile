@@ -219,6 +219,8 @@ setInterval(() => { const k = $('td-count'); if (k && k.offsetParent) k.innerHTM
 const tdBaseBoard = renderLeaderboard;
 renderLeaderboard = function(changed){
   tdBaseBoard(changed);
+  // the box takes turns with the ads in the bar at the top of the board (tools/game/ads.js)
+  if (typeof adRailTD === 'function') { adRailTD(tdStripHTML(), tdStripTap); return; }
   const lb = $('leaderboard'); if (!lb) return;
   lb.insertAdjacentHTML('afterbegin', tdStripHTML());
   const s = $('td-strip'); if (s) s.addEventListener('click', tdStripTap);

@@ -15431,6 +15431,32 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-strip-x{ flex:none; width:40px; border:0; background:none; color:rgba(255,255,255,.55); cursor:pointer; display:grid; place-items:center; }
   .ad-strip-x .ph{ font-size:15px; }
 
+  /* ---- the leaderboard's rotating bar ---- */
+  .ad-rail{ position:relative; margin:0 0 16px; }
+  .ad-track{ display:flex; align-items:stretch; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding-bottom:6px; overscroll-behavior-x:contain; }
+  .ad-track::-webkit-scrollbar{ display:none; }
+  .ad-slide{ position:relative; flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; display:flex; min-height:118px; }
+  .ad-slide.td .td-strip{ margin:0; height:100%; }
+  .ad-slide.ad{ border-radius:16px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(var(--ad-rgb),.6), 0 5px 0 rgba(0,0,0,.45); }
+  .ad-sl-go{ position:relative; flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:4px; padding:12px 14px; border:0; color:#fff; text-align:left; cursor:pointer; overflow:hidden;
+    background:radial-gradient(120% 95% at 88% 0%, rgba(var(--ad-rgb),.6), transparent 58%), repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 9px, transparent 9px 18px), #16110d; }
+  .ad-sl-go img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .ad-sl-go.img::after{ content:''; position:absolute; inset:0; background:linear-gradient(0deg, rgba(0,0,0,.88), rgba(0,0,0,.2) 70%, rgba(0,0,0,.05)); }
+  .ad-sl-go.pro{ background:radial-gradient(90% 120% at 100% 0%, #ffd29a, transparent 55%), linear-gradient(135deg, #F4711E, #ff9a3d); color:var(--ad-ink); }
+  .ad-sl-go .ad-crown{ position:absolute; right:30px; top:-12px; font-size:96px; color:rgba(11,11,13,.13); transform:rotate(14deg); }
+  .ad-sl-go > *:not(img){ position:relative; z-index:1; }
+  .ad-sl-go .tag{ position:absolute; top:10px; left:12px; padding:3px 7px 2px; border-radius:5px; background:rgba(0,0,0,.55); color:var(--ad-soft); font:700 9.5px/1.2 'Barlow', sans-serif; letter-spacing:.14em; text-transform:uppercase; max-width:70%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ad-sl-go.pro .tag{ background:rgba(11,11,13,.16); color:var(--ad-ink); }
+  .ad-sl-go b{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; max-width:92%; font:700 22px/1 'Barlow Condensed', sans-serif; text-transform:uppercase; text-shadow:0 2px 12px rgba(0,0,0,.4); }
+  .ad-sl-go.pro b{ text-shadow:none; }
+  .ad-sl-go .cta{ display:inline-flex; align-items:center; gap:6px; margin-top:4px; padding:7px 11px; border-radius:999px; background:var(--ad-hot); color:var(--ad-on); font:700 12px/1 'Barlow', sans-serif; }
+  .ad-sl-go.pro .cta{ background:var(--ad-ink); color:#F4711E; }
+  .ad-sl-go .cta .ad-arr{ width:12px; height:12px; }
+  .ad-slide .ad-strip-x{ position:absolute; top:6px; right:6px; z-index:2; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.5); color:#fff; }
+  .ad-dots{ display:flex; justify-content:center; gap:6px; margin-top:4px; }
+  .ad-dots i{ width:6px; height:6px; border-radius:3px; background:rgba(255,255,255,.2); transition:width .25s, background .25s; }
+  .ad-dots i.on{ width:16px; background:#F4711E; }
+
   /* ---- the full-screen ad ---- */
   .ad-full{ position:absolute; inset:0; z-index:90; isolation:isolate; display:flex; flex-direction:column; overflow:hidden; background:#07070a; color:#fff; opacity:0; transform:scale(1.03); transition:opacity .25s ease, transform .4s cubic-bezier(.2,.8,.2,1); }
   .ad-full.show{ opacity:1; transform:none; }
@@ -15564,12 +15590,77 @@ function adMount(host, where, position, opts){
   adView(ad);
   return card;
 }
-// the leaderboard: a strip at the top that can be closed (Duncan, 2026-12-14: no card under the list)
+// ---- the leaderboard's rotating bar: Throwdown Thursday and the ads take turns at the top ----
+// (Duncan, 2026-12-14: no card under the list; one bar at the top that rotates.) tools/game/throwdown.js
+// hands its box over with adRailTD(); ads come from ADS. Closing an ad hides the ads for the day; the
+// Throwdown box stays. Pro reps see only the Throwdown box, so nothing rotates.
+const AD_RAIL_EVERY = 6000;
+const adRail = { td:null, tdTap:null, ads:null, i:0, touched:0, key:'' };
+function adRailAds(){
+  if (!adsOn() || adHidden('board')) return [];
+  if (!adRail.ads) {   // a fixed order for the session, heavier ads first-ish
+    const list = (ADS.length ? ADS : [AD_FALLBACK]).slice().sort((a, b) => Math.random() * (b.weight || 1) - Math.random() * (a.weight || 1));
+    adRail.ads = list.slice(0, 3);
+  }
+  return adRail.ads;
+}
+function adSlideHTML(ad, k){
+  const pro = ad.url === 'pro';
+  return `<div class="ad-slide ad" data-k="${k}"${adStyle(ad)}><button class="ad-sl-go${ad.image ? ' img' : ''}${pro && !ad.image ? ' pro' : ''}" type="button" data-ad-go>
+    ${ad.image ? `<img src="${esc(ad.image)}" alt="" loading="lazy">` : ''}${pro && !ad.image ? '<i class="ph-fill ph-crown-simple ad-crown" aria-hidden="true"></i>' : ''}
+    <span class="tag">${ad.sponsor ? 'Sponsored · ' + adWho(ad) : 'Ad · SLAB'}</span><b>${esc(ad.title)}</b>${ad.url ? `<span class="cta">${esc(ad.cta)}${adArrow}</span>` : ''}</button>
+    <button class="ad-strip-x" type="button" data-ad-x aria-label="Hide ads here for today"><i class="ph ph-x" aria-hidden="true"></i></button></div>`;
+}
+function adRailRender(){
+  const head = document.querySelector('#page-leaderboard .page-head'); if (!head) return;
+  const ads = adRailAds(), key = (adRail.td ? 'td|' : '') + ads.map(a => a.id || 'pro').join('|');
+  let rail = $('ad-rail');
+  if (!adRail.td && !ads.length) { if (rail) rail.remove(); adRail.key = ''; return; }
+  if (!rail || key !== adRail.key) {
+    if (rail) rail.remove();
+    adRail.key = key; adRail.i = 0;
+    const n = (adRail.td ? 1 : 0) + ads.length;
+    head.insertAdjacentHTML('afterend', `<div class="ad-rail${n > 1 ? ' multi' : ''}" id="ad-rail"><div class="ad-track" id="ad-track">${adRail.td ? '<div class="ad-slide td" data-k="0" id="ad-slide-td"></div>' : ''}${ads.map((a, k) => adSlideHTML(a, k + (adRail.td ? 1 : 0))).join('')}</div>${n > 1 ? `<div class="ad-dots" aria-hidden="true">${Array.from({ length:n }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>`);
+    rail = $('ad-rail');
+    const track = $('ad-track');
+    rail.querySelectorAll('.ad-slide.ad').forEach(sl => {
+      const ad = ads[+sl.dataset.k - (adRail.td ? 1 : 0)];
+      sl.querySelector('[data-ad-go]').onclick = (e) => { e.stopPropagation(); if (ad.url) adTap(ad); };
+      sl.querySelector('[data-ad-x]').onclick = (e) => {
+        e.stopPropagation(); haptic('tap');
+        try { localStorage.setItem('slab.adHidden.board', adToday()); } catch (er) {}
+        adRailRender();
+      };
+    });
+    const mark = () => {
+      const k = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (k === adRail.i && rail.dataset.seen) return;
+      adRail.i = k; rail.dataset.seen = '1';
+      rail.querySelectorAll('.ad-dots i').forEach((d, x) => d.classList.toggle('on', x === k));
+      const sl = track.children[k]; if (sl && sl.classList.contains('ad')) adView(ads[k - (adRail.td ? 1 : 0)]);
+    };
+    track.addEventListener('scroll', () => { clearTimeout(mark.t); mark.t = setTimeout(mark, 120); }, { passive:true });
+    ['touchstart', 'pointerdown'].forEach(ev => track.addEventListener(ev, () => { adRail.touched = Date.now(); }, { passive:true }));
+    setTimeout(mark, 200);
+  }
+  const td = $('ad-slide-td');
+  if (td && adRail.td) {
+    td.innerHTML = adRail.td;
+    const b = $('td-strip'); if (b && adRail.tdTap) b.addEventListener('click', adRail.tdTap);
+  }
+}
+// Throwdown Thursday's box goes in the bar (html '' or null: no box)
+function adRailTD(html, onTap){ adRail.td = html || null; adRail.tdTap = onTap || null; adRailRender(); }
+setInterval(() => {
+  const rail = $('ad-rail'), track = $('ad-track');
+  if (!rail || !track || !rail.classList.contains('multi') || document.hidden || !rail.offsetParent || Date.now() - adRail.touched < 9000) return;
+  if ($('td-strip') && $('td-strip').classList.contains('deny')) return;
+  const n = track.children.length, k = (adRail.i + 1) % n;
+  track.scrollTo({ left: k * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}, AD_RAIL_EVERY);
 const adBaseBoard = renderLeaderboard;
 renderLeaderboard = function(changed){
   adBaseBoard(changed);
-  const head = document.querySelector('#page-leaderboard .page-head');
-  if (head && !(document.querySelector('.ad-strip[data-ad-where="board"]') && adSlots.board && Date.now() - adSlots.board.at <= 45000)) adMount(head, 'board', 'afterend', { strip:true });
+  adRailRender();
 };
 const adBaseDays = vxRenderDays;
 vxRenderDays = function(){
@@ -15946,6 +16037,8 @@ setInterval(() => { const k = $('td-count'); if (k && k.offsetParent) k.innerHTM
 const tdBaseBoard = renderLeaderboard;
 renderLeaderboard = function(changed){
   tdBaseBoard(changed);
+  // the box takes turns with the ads in the bar at the top of the board (tools/game/ads.js)
+  if (typeof adRailTD === 'function') { adRailTD(tdStripHTML(), tdStripTap); return; }
   const lb = $('leaderboard'); if (!lb) return;
   lb.insertAdjacentHTML('afterbegin', tdStripHTML());
   const s = $('td-strip'); if (s) s.addEventListener('click', tdStripTap);
