@@ -16976,6 +16976,57 @@ if (APP && basicsOn()) appSafe('basics vault gate', () => {
   swap('.navbtn[data-page="library"]', () => 'The Lab is your Sales Basics street: seven trainings with Chad, then a boss fight. More neighborhoods open with Pro.');
 });
 
+// ============ ZAK IN THE VAULT (solo reps) ============
+// Zak Kornfeld gets a card in every solo rep's Vault, beside the other top reps. His recorded days unlock by plan:
+// Free hears his first day, Pro his first 10, and the Zak Pak (an add-on, not sold yet) every one of them.
+// Until his recordings are loaded, the card says they're coming. His days are found by name, whatever id the
+// server gives him; a Zak Pak rep is marked by PLAN.zakPak (or 'zak' in PLAN.addons) once the server sends it.
+const ZAK_FREE_DAYS = 1, ZAK_PRO_DAYS = 10;
+const zakPakOwned = () => !!(PLAN && (PLAN.zakPak || (Array.isArray(PLAN.addons) && PLAN.addons.includes('zak'))));
+const zakDayLimit = () => zakPakOwned() ? Infinity : planIsPro() ? ZAK_PRO_DAYS : ZAK_FREE_DAYS;
+let zakVaultId = null;
+const zakDayOpen = (dayId) => {
+  const d = VX.reps.find(r => r.id === dayId); if (!d || !zakVaultId || d.who !== zakVaultId) return true;
+  return vxDaysOf(zakVaultId).findIndex(x => x.id === dayId) < zakDayLimit();
+};
+function zakPakPitch(){
+  haptic('wrong');
+  if (!planIsPro()) { openGoPro('Pro opens 10 of Zak’s days. The Zak Pak opens all of them.'); return; }
+  planSheet(`<h2>The Zak Pak</h2><p class="ss-sub">Pro opens Zak’s first ${ZAK_PRO_DAYS} days. Every day he ever recorded, his live sales and his old Sunday trainings come with the Zak Pak, an add-on to Pro. It’s on the way.</p>
+    <button class="pl-go" type="button" data-close>Got it</button>`, 'zak-pak');
+}
+if (APP && APP.me && APP.me.solo && PLAN && typeof VX !== 'undefined' && typeof ZK_COACH_SHEET === 'string' && ZK_COACH_SHEET.startsWith('data:image')) appSafe('zak in the vault', () => {
+  if (VX.people === VX.reps) VX.people = VX.reps.slice();
+  let p = VX.people.find(x => /^zak\b/i.test(String(x.name)));
+  if (!p) VX.people.push(p = { id:'zak', name:'Zak Kornfeld', ini:'ZK', color:'#FF7A1A' });
+  zakVaultId = p.id;
+  buildAvatarFrames(ZK_COACH_SHEET).then(f => { avatarFrames.zakVault = f; try { vxRenderDays(); } catch (e) {} }).catch(() => {});
+  VX_AVK[p.id] = 'zakVault'; VX_TAG[p.id] = VX_TAG[p.id] || '2x Golden Door Winner';
+  const baseDays = vxRenderDays;
+  vxRenderDays = function(){
+    baseDays();
+    if (vxRepOpen || vxDaysOf(zakVaultId).length) return;
+    const card = document.querySelector(`#vx-days .vx-rc[data-rep="${zakVaultId}"]`); if (!card) return;
+    const sm = card.querySelector('small'); if (sm) sm.textContent = 'Days coming soon';
+    card.onclick = () => { haptic('tap'); showToast('Zak’s recorded days are on the way', 'ph-headphones'); };
+  };
+  const baseOpen = vxOpenDay;
+  vxOpenDay = function(rid, n, t){ if (!zakDayOpen(rid)) return zakPakPitch(); return baseOpen(rid, n, t); };
+  const basePass = vxPass;
+  vxPass = function(c){ return zakDayOpen(c.rep) && basePass(c); };
+  const baseRep = vxRenderRep;
+  vxRenderRep = function(el, rid){
+    baseRep(el, rid);
+    if (rid !== zakVaultId || zakPakOwned()) return;
+    el.querySelectorAll('.vx-day[data-day]').forEach(d => {
+      if (zakDayOpen(d.dataset.day) || d.classList.contains('pro-locked')) return;
+      d.classList.add('pro-locked');
+      d.insertAdjacentHTML('beforeend', '<span class="pro-tag"><i class="ph-fill ph-lock-simple" aria-hidden="true"></i>ZAK PAK</span>');
+      d.onclick = (e) => { e.stopPropagation(); zakPakPitch(); };
+    });
+  };
+});
+
 
 // ============ THE INTRO: PICK A PATH, MEET CHAD ============
 // A new rep with no company builds their rep, picks how they got here (dropped out, went to college, or
