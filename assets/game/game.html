@@ -21094,7 +21094,7 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
   // ---- SLAB Slots: an upright casino slot machine on the floor at the front left, turned toward the room ----
   // Drawn like the pool table, in the room's own perspective and pixels, on a layer of its own so its lights can
   // run: t steps the marquee bulbs and the reels, hot (spins waiting) lights it all up. Returns the box it covers.
-  const SM = { X:-1.2, Z:3.5, yaw:0.55, w:0.66, d:0.52, body:1.5, top:1.82 };
+  const SM = { X:-1.62, Z:3.06, yaw:0.55, w:0.66, d:0.52, body:1.5, top:1.82 };
   function paintSlotMachine(cv, L, t, hot){
     const { P } = L, g = cv.getContext('2d'), { R, quad } = pen(g);
     g.clearRect(0, 0, cv.width, cv.height);
