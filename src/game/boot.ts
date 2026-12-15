@@ -307,14 +307,14 @@ function addComingSoon(units: GameUnit[], planned: number) {
   }
 }
 
-async function loadLessons(companyId: string, userId: string, planned?: number): Promise<{ units: GameUnit[]; videos: VideoIndex }> {
+async function loadLessons(companyId: string, userId: string, planned?: number): Promise<{ units: GameUnit[]; videos: VideoIndex; extras: GameUnit[] }> {
   const [videosRes, playlistsRes, completionsRes] = await Promise.all([
     supabase.from('training_videos').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
     supabase.from('training_playlists').select('id, name, created_at').eq('company_id', companyId).order('created_at', { ascending: true }),
     supabase.from('video_completions').select('video_id').eq('user_id', userId),
   ])
   const videos = (videosRes.data ?? []) as any[]
-  if (!videos.length) return { units: [], videos: {} }
+  if (!videos.length) return { units: [], videos: {}, extras: [] }
 
   const playlists = (playlistsRes.data ?? []) as any[]
   const done = new Set(((completionsRes.data ?? []) as any[]).map((c) => c.video_id))
@@ -364,7 +364,7 @@ async function loadLessons(companyId: string, userId: string, planned?: number):
     return lesson
   }
 
-  const units: GameUnit[] = []
+  let units: GameUnit[] = []
   const placed = new Set<string>()
   for (const p of playlists) {
     const subs = ((linksRes.data ?? []) as any[])
@@ -378,7 +378,16 @@ async function loadLessons(companyId: string, userId: string, planned?: number):
   const loose = videos.filter((v) => !placed.has(v.id)).map(toLesson)
   if (loose.length) units.push({ title: units.length ? 'More lessons' : 'Lessons', meta: '', subs: loose })
 
-  if (planned && planned > 0) addComingSoon(units, Math.min(200, Math.floor(planned)))
+  // A numbered course (features.plannedLessons): the Lab is the "Module N" videos, and the company's other videos
+  // (Ace: Marshall's pitch clips) stay in the Vault only, as they were before the course went in
+  let extras: GameUnit[] = []
+  if (planned && planned > 0) {
+    const numbered = (s: GameLesson) => lessonNumber(s.title) != null
+    extras = units.map((u) => ({ ...u, subs: u.subs.filter((s) => !numbered(s)) })).filter((u) => u.subs.length)
+    if (extras.length === 1 && extras[0].title === 'More lessons') extras[0].title = 'Lessons'
+    units = units.map((u) => ({ ...u, subs: u.subs.filter(numbered) })).filter((u) => u.subs.length)
+    addComingSoon(units, Math.min(200, Math.floor(planned)))
+  }
 
   // One path: everything done stays done, the first lesson left is up next, the rest wait their turn
   // ("Coming soon" stand-ins stay locked and are stepped over)
@@ -392,7 +401,7 @@ async function loadLessons(companyId: string, userId: string, planned?: number):
       activeSet = true
     }
   }
-  return { units, videos: index }
+  return { units, videos: index, extras }
 }
 
 /** Every rep in SLAB, ranked by total XP (slabtech sql/solo-mode-migration.sql) */
@@ -534,7 +543,7 @@ export async function buildGameBoot(args: {
   const guestList = !ace && Array.isArray(theme.vaultGuests) ? theme.vaultGuests.filter((g) => g && typeof g.name === 'string' && typeof g.spriteUrl === 'string') : []
   const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan] = await Promise.all([
     // Ace's training videos are Marshall's: they play from his page in the Vault even while the street runs the standard levels
-    company && (features.companyLessons || ace) ? loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {} })) : Promise.resolve({ units: [], videos: {} }),
+    company && (features.companyLessons || ace) ? loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {}, extras: [] as GameUnit[] })) : Promise.resolve({ units: [], videos: {}, extras: [] as GameUnit[] }),
     company
       ? loadLeaders(company.id, { id: userId, name, xp: args.totalXp, streak: args.streakDays }).catch(() => [meRow])
       : Promise.resolve([meRow]),
@@ -637,7 +646,7 @@ export async function buildGameBoot(args: {
       labOpen: solo || (!!features.companyLessons && lessons.units.length > 0),
       lessons: features.companyLessons ? lessons.units : [],
       vaultVideos: ace
-        ? lessons.units.map((u) => ({ title: u.title, videos: u.subs.filter((v) => !v.soon).map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
+        ? (features.plannedLessons ? lessons.extras : lessons.units).map((u) => ({ title: u.title, videos: u.subs.filter((v) => !v.soon).map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
         : soloVideos.groups,
       doneLessons: doneLessons.lessons,
       bossWins: doneLessons.bosses,
