@@ -88,6 +88,9 @@ export interface GameLesson {
   description: string | null
   status: 'done' | 'active' | 'locked'
   video: { type: 'youtube' | 'upload' | 'drive'; url: string | null; duration: number | null }
+  /** A "Coming soon" stand-in for a numbered lesson with no video yet (features.plannedLessons): never opens,
+   *  skipped on the path and left out of progress */
+  soon?: boolean
   quiz?: GameQuizItem[]
   passMark?: number
 }
@@ -278,7 +281,33 @@ export function youtubeEmbedUrl(url: string): string | null {
 const LETTER_IDX = ['A', 'B', 'C', 'D']
 
 /** The company's training as units of lessons: playlists in order, then anything not in a playlist */
-async function loadLessons(companyId: string, userId: string): Promise<{ units: GameUnit[]; videos: VideoIndex }> {
+/** The lesson's number from a "Module 8 · …" title */
+const lessonNumber = (title: string) => {
+  const m = String(title || '').match(/\bmodule\s*(\d+)/i)
+  return m ? Number(m[1]) : null
+}
+
+/** Fills the numbers 1..planned that have no video with "Coming soon" stand-ins, each placed right after the lesson
+ *  (or stand-in) numbered just below it, or before the one just above it */
+function addComingSoon(units: GameUnit[], planned: number) {
+  const at = (n: number) => {
+    for (const u of units) { const i = u.subs.findIndex((s) => lessonNumber(s.title) === n); if (i >= 0) return { u, i } }
+    return null
+  }
+  if (!units.some((u) => u.subs.some((s) => lessonNumber(s.title) != null))) return
+  for (let n = 1; n <= planned; n++) {
+    if (at(n)) continue
+    const soon: GameLesson = { id: `soon-${n}`, title: `Module ${n} · Coming soon`, description: null, status: 'locked', soon: true, video: { type: 'drive', url: null, duration: null } }
+    let below: { u: GameUnit; i: number } | null = null
+    for (let k = n - 1; k >= 1 && !below; k--) below = at(k)
+    if (below) { below.u.subs.splice(below.i + 1, 0, soon); continue }
+    let above: { u: GameUnit; i: number } | null = null
+    for (let k = n + 1; k <= planned + 50 && !above; k++) above = at(k)
+    if (above) above.u.subs.splice(above.i, 0, soon)
+  }
+}
+
+async function loadLessons(companyId: string, userId: string, planned?: number): Promise<{ units: GameUnit[]; videos: VideoIndex }> {
   const [videosRes, playlistsRes, completionsRes] = await Promise.all([
     supabase.from('training_videos').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
     supabase.from('training_playlists').select('id, name, created_at').eq('company_id', companyId).order('created_at', { ascending: true }),
@@ -349,12 +378,16 @@ async function loadLessons(companyId: string, userId: string): Promise<{ units: 
   const loose = videos.filter((v) => !placed.has(v.id)).map(toLesson)
   if (loose.length) units.push({ title: units.length ? 'More lessons' : 'Lessons', meta: '', subs: loose })
 
+  if (planned && planned > 0) addComingSoon(units, Math.min(200, Math.floor(planned)))
+
   // One path: everything done stays done, the first lesson left is up next, the rest wait their turn
+  // ("Coming soon" stand-ins stay locked and are stepped over)
   let activeSet = false
   for (const u of units) {
-    u.meta = `${u.subs.length} lesson${u.subs.length === 1 ? '' : 's'}`
+    const real = u.subs.filter((s) => !s.soon).length
+    u.meta = `${real} lesson${real === 1 ? '' : 's'}`
     for (const s of u.subs) {
-      if (s.status === 'done') continue
+      if (s.status === 'done' || s.soon) continue
       s.status = activeSet ? 'locked' : 'active'
       activeSet = true
     }
@@ -501,7 +534,7 @@ export async function buildGameBoot(args: {
   const guestList = !ace && Array.isArray(theme.vaultGuests) ? theme.vaultGuests.filter((g) => g && typeof g.name === 'string' && typeof g.spriteUrl === 'string') : []
   const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan] = await Promise.all([
     // Ace's training videos are Marshall's: they play from his page in the Vault even while the street runs the standard levels
-    company && (features.companyLessons || ace) ? loadLessons(company.id, userId).catch(() => ({ units: [], videos: {} })) : Promise.resolve({ units: [], videos: {} }),
+    company && (features.companyLessons || ace) ? loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {} })) : Promise.resolve({ units: [], videos: {} }),
     company
       ? loadLeaders(company.id, { id: userId, name, xp: args.totalXp, streak: args.streakDays }).catch(() => [meRow])
       : Promise.resolve([meRow]),
@@ -604,7 +637,7 @@ export async function buildGameBoot(args: {
       labOpen: solo || (!!features.companyLessons && lessons.units.length > 0),
       lessons: features.companyLessons ? lessons.units : [],
       vaultVideos: ace
-        ? lessons.units.map((u) => ({ title: u.title, videos: u.subs.map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
+        ? lessons.units.map((u) => ({ title: u.title, videos: u.subs.filter((v) => !v.soon).map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
         : soloVideos.groups,
       doneLessons: doneLessons.lessons,
       bossWins: doneLessons.bosses,
