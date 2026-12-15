@@ -21077,7 +21077,7 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
     sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * sx, b = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * sx; return a + (b - a) * sy; };
   const W = 192, F = 150, CEIL = 1.7, FLOOR = -3.2, BACK = 9, CAR_LEN = 4.15;
   // the world, in meters: x right, y up from eye height (3.2 m off the floor), z away from you
-  const layout = (H) => { const VY = Math.round(H * 0.34); return { H, VY,
+  const layout = (H) => { const VY = Math.round(H * 0.27); return { H, VY,
     P:(X, Y, Z) => ({ x:W / 2 + F * X / Z, y:VY - F * Y / Z }),
     me:{ X:0.02, Z:2.9 }, rack:{ X0:0.86, X1:1.84, Z:2.95, top:FLOOR + 1.98 },
     car:{ X:-0.02, Z:7.3 }, sign:{ X:0.6, Y:FLOOR + 3.75, w:3.3 },
@@ -21094,13 +21094,13 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
   // ---- SLAB Slots: an upright casino slot machine on the floor at the front left, turned toward the room ----
   // Drawn like the pool table, in the room's own perspective and pixels, on a layer of its own so its lights can
   // run: t steps the marquee bulbs and the reels, hot (spins waiting) lights it all up. Returns the box it covers.
-  const SM = { X:-1.62, Z:3.06, yaw:0.55, w:0.66, d:0.52, body:1.5, top:1.82 };
+  const SM = { X:-1.44, Z:2.72, s:0.8, yaw:0.55, w:0.66, d:0.52, body:1.5, top:1.82 };
   function paintSlotMachine(cv, L, t, hot){
     const { P } = L, g = cv.getContext('2d'), { R, quad } = pen(g);
     g.clearRect(0, 0, cv.width, cv.height);
     const cs = Math.cos(SM.yaw), sn = Math.sin(SM.yaw);
     // u runs across the front (left to right), y up from the floor, w back into the machine (the front is at -d/2)
-    const pt = (u, y, w) => P(SM.X + u * cs - w * sn, FLOOR + y, SM.Z + u * sn + w * cs);
+    const pt = (u, y, w) => P(SM.X + (u * cs - w * sn) * SM.s, FLOOR + y * SM.s, SM.Z + (u * sn + w * cs) * SM.s);   // s: its size
     const hw = SM.w / 2, hd = SM.d / 2, fw = -hd - 0.002;
     const face = (u0, u1, y0, y1, w, c) => quad([pt(u0, y1, w), pt(u1, y1, w), pt(u1, y0, w), pt(u0, y0, w)], c);
     const side = (u, y0, y1, w0, w1, c) => quad([pt(u, y1, w0), pt(u, y1, w1), pt(u, y0, w1), pt(u, y0, w0)], c);
