@@ -800,9 +800,13 @@ appSafe('rep', initRep);
     solo = open(os.path.join(HERE, 'solo.js'), encoding='utf-8').read()
     # the Solo Library's blitz calendar (opens the Library tab for Solo reps)
     blitz = open(os.path.join(HERE, 'blitz.js'), encoding='utf-8').read()
+    # gear unlock cards: a full-screen reveal with Equip / Claim each time XP opens a piece (every company)
+    unlocks = open(os.path.join(HERE, 'unlocks.js'), encoding='utf-8').read()
+    html = rep(html, "  ALL_GEAR.filter(g => prev < g.xp && currentXP >= g.xp).forEach(g => showToast((g.slot === 'ride' ? 'New ride: ' : 'Unlocked: ') + g.name, 'ph-star'));\n",
+               "  // new gear opens with a full card (tools/game/unlocks.js), not a toast\n")
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + extras + '\n\n// ============ INIT ============')
 
     # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
     visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()
