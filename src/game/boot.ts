@@ -87,7 +87,7 @@ export interface GameLesson {
   title: string
   description: string | null
   status: 'done' | 'active' | 'locked'
-  video: { type: 'youtube' | 'upload'; url: string | null; duration: number | null }
+  video: { type: 'youtube' | 'upload' | 'drive'; url: string | null; duration: number | null }
   quiz?: GameQuizItem[]
   passMark?: number
 }
@@ -203,7 +203,7 @@ export interface GameBoot {
 }
 
 /** Lesson id -> where its video lives, kept natively so signed URLs are made on demand */
-export type VideoIndex = Record<string, { type: 'youtube' | 'upload'; youtubeUrl?: string | null; storagePath?: string | null }>
+export type VideoIndex = Record<string, { type: 'youtube' | 'upload' | 'drive'; youtubeUrl?: string | null; storagePath?: string | null }>
 
 /** The coach's sprite sheet as a data URL, or null (no sheet set, or it couldn't load: Marshall stays) */
 async function loadCoachSprite(url: string | null | undefined): Promise<string | null> {
@@ -257,6 +257,14 @@ const PAGE_ROLES: Record<UserProfile['role'], 'rep' | 'manager' | 'owner'> = {
 /** Ace runs its own library and prize; matched the same way the SQL seed matches it */
 export const isAceCompany = (company: Company | null) =>
   !!company && (/^ace/i.test(company.slug || '') || /^ace/i.test(company.name || ''))
+
+/** A Google Drive share link (video_type 'drive', kept in youtube_url) as Drive's embeddable player. The file has
+ *  to be shared as "Anyone with the link"; the website's Training > Manage page says so (slabtech src/utils/driveVideo.ts) */
+export function driveEmbedUrl(url: string): string | null {
+  if (!/drive\.google\.com|docs\.google\.com/.test(url)) return null
+  const m = url.match(/\/file\/d\/([\w-]{10,})/) || url.match(/[?&]id=([\w-]{10,})/)
+  return m ? `https://drive.google.com/file/d/${m[1]}/preview` : null
+}
 
 /** Turns any YouTube link into an embeddable player URL */
 export function youtubeEmbedUrl(url: string): string | null {
@@ -316,7 +324,7 @@ async function loadLessons(companyId: string, userId: string): Promise<{ units: 
       status: done.has(v.id) ? 'done' : 'locked',
       video: {
         type: v.video_type,
-        url: v.video_type === 'youtube' && v.youtube_url ? youtubeEmbedUrl(v.youtube_url) : null,
+        url: !v.youtube_url ? null : v.video_type === 'youtube' ? youtubeEmbedUrl(v.youtube_url) : v.video_type === 'drive' ? driveEmbedUrl(v.youtube_url) : null,
         duration: v.duration ?? null,
       },
     }

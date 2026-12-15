@@ -9260,9 +9260,10 @@ function appShowWatch(){
   const host = $('lv-real');
   const mount = (url) => {
     if (!host || lesson.ref !== ref) return;
-    if (v.type === 'youtube') {
-      host.innerHTML = `<iframe src="${ytPlayer(url)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-      // YouTube doesn't report the end inside a web view; open the next step after a fair watch
+    if (v.type === 'youtube' || v.type === 'drive' || /drive\.google\.com\/file/.test(url)) {
+      // Google Drive videos play in Drive's own player (a share link, "Anyone with the link")
+      host.innerHTML = `<iframe src="${/drive\.google\.com\/file/.test(url) ? url : ytPlayer(url)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+      // YouTube and Drive don't report the end inside a web view; open the next step after a fair watch
       clearTimeout(lesson.ytTimer);
       lesson.ytTimer = setTimeout(unlock, Math.min(90, Math.max(20, (v.duration || 120) * 0.6)) * 1000);
     } else {
@@ -9379,7 +9380,9 @@ function appPlayVideo(id, title){
     if (!box.isConnected) return;
     const holder = box.querySelector('.app-vid-box');
     if (!url) { holder.innerHTML = '<span class="app-vid-wait">This video isn\'t available right now.</span>'; return; }
-    holder.innerHTML = /youtube\.com\/embed|player\.vimeo/.test(url)
+    holder.innerHTML = /drive\.google\.com\/file/.test(url)
+      ? `<iframe src="${url}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`
+      : /youtube\.com\/embed|player\.vimeo/.test(url)
       ? `<iframe src="${/youtube\.com\/embed/.test(url) ? ytPlayer(url, true) : `${url}${url.includes('?') ? '&' : '?'}autoplay=1&playsinline=1`}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`
       : `<video src="${url}" controls autoplay playsinline></video>`;
   }).catch(e => { if (box.isConnected) box.querySelector('.app-vid-box').innerHTML = `<span class="app-vid-wait">${vxEsc((e && e.message) || 'Video could not load')}</span>`; });

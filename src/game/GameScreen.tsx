@@ -18,7 +18,7 @@ import { markVideoComplete } from '../services/training.service'
 import { askCoachWithClips, isCoachConnected } from '../services/coach.service'
 import { loadVaultDay, loadVaultLines } from './vault'
 import { startListening, stopListening } from './voice'
-import { buildGameBoot, isAceCompany, loadLeaders, loadPlan, VideoIndex, youtubeEmbedUrl } from './boot'
+import { buildGameBoot, driveEmbedUrl, isAceCompany, loadLeaders, loadPlan, VideoIndex, youtubeEmbedUrl } from './boot'
 import { deleteMyAccount, openPlanBilling, openProCheckout, throwdown } from '../services/plan.service'
 import { sendRankAlertPushes, takeUnseenRankAlerts } from '../services/rankAlerts.service'
 import { prepareGameFiles } from './files'
@@ -233,6 +233,7 @@ export default function GameScreen() {
           const v = videosRef.current[payload?.id]
           if (!v) throw new Error('Unknown lesson')
           if (v.type === 'youtube') return v.youtubeUrl ? youtubeEmbedUrl(v.youtubeUrl) : null
+          if (v.type === 'drive') return v.youtubeUrl ? driveEmbedUrl(v.youtubeUrl) : null
           const { data, error } = await supabase.storage.from('training-videos').createSignedUrl(v.storagePath || '', 3600)
           if (error || !data?.signedUrl) throw new Error('Video could not load')
           return data.signedUrl

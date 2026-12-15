@@ -134,7 +134,7 @@ export interface TrainingVideo {
   company_id: string
   title: string
   description?: string
-  video_type: 'youtube' | 'upload'
+  video_type: 'youtube' | 'upload' | 'drive'
   youtube_url?: string
   storage_path?: string
   thumbnail_url?: string
