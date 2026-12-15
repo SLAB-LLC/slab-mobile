@@ -182,6 +182,8 @@ export interface GameBoot {
    *  reel-backgrounds bucket): each reel plays a random one, muted, behind the rep's audio.
    *  null keeps the old Reels (features.reelsGameplay is off) */
   reelBackgrounds: string | null
+  /** Filmed clips that play in Reels as they are (Marshall Clip 1-4; slabtech sql/reel-videos-migration.sql) */
+  reelVideos: { id: string; title: string; duration: number | null; thumb: string | null }[]
   /** Which update the phone runs, shown under Sign out */
   build: string
   /** The phone can turn speech into chat text (src/game/voice.ts): the chat shows a mic */
@@ -450,6 +452,19 @@ async function loadMarshallVideos(): Promise<{ groups: GameBoot['vaultVideos']; 
   return { groups, videos }
 }
 
+/** Marshall's videos marked for Reels; empty until reel-videos-migration.sql has run */
+async function loadReelVideos(): Promise<{ list: GameBoot['reelVideos']; videos: VideoIndex }> {
+  const { data, error } = await supabase.rpc('marshall_reel_videos')
+  if (error) return { list: [], videos: {} }
+  const videos: VideoIndex = {}
+  const list: GameBoot['reelVideos'] = []
+  for (const v of (data ?? []) as any[]) {
+    videos[v.id] = { type: v.video_type, youtubeUrl: v.youtube_url, storagePath: v.storage_path }
+    if (v.video_type === 'upload') list.push({ id: v.id, title: v.title, duration: v.duration ?? null, thumb: v.thumbnail_url ?? null })
+  }
+  return { list, videos }
+}
+
 /** Every lesson the rep has been paid XP for; the standard levels are granted under their titles */
 /** Merch managers (slabtech sql/merch-managers.sql) get every outfit and ride like a SLAB super admin */
 async function loadMerchManager(): Promise<boolean> {
@@ -549,7 +564,7 @@ export async function buildGameBoot(args: {
   const meRow: GameLeader = { name, streak: args.streakDays, xp: args.totalXp, you: true }
 
   const guestList = !ace && Array.isArray(theme.vaultGuests) ? theme.vaultGuests.filter((g) => g && typeof g.name === 'string' && typeof g.spriteUrl === 'string') : []
-  const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan] = await Promise.all([
+  const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan, reelVids] = await Promise.all([
     // Ace's training videos are Marshall's: they play from his page in the Vault even while the street runs the standard levels
     company && (features.companyLessons || ace) ? loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {}, extras: [] as GameUnit[] })) : Promise.resolve({ units: [], videos: {}, extras: [] as GameUnit[] }),
     company
@@ -568,6 +583,7 @@ export async function buildGameBoot(args: {
     Promise.all(guestList.map((g) => loadCoachSprite(g.spriteUrl).catch(() => null))),
     profile?.role === 'super_admin' ? Promise.resolve(false) : loadMerchManager().catch(() => false),
     loadPlan().catch(() => null),
+    loadReelVideos().catch(() => ({ list: [], videos: {} as VideoIndex })),
   ])
   const vaultGuests = guestList
     .map((g, i) => ({ name: g.name, tag: g.tag ?? null, sprite: guestSprites[i] }))
@@ -579,7 +595,7 @@ export async function buildGameBoot(args: {
   if (meLeader) meLeader.goldenDoors = goldenDoors
 
   return {
-    videos: { ...lessons.videos, ...soloVideos.videos },
+    videos: { ...lessons.videos, ...soloVideos.videos, ...reelVids.videos },
     boot: {
       me: {
         id: userId,
@@ -646,6 +662,7 @@ export async function buildGameBoot(args: {
       media: args.media,
       vault,
       reelBackgrounds: !features.reelsGameplay ? null : supabase.storage.from('reel-backgrounds').getPublicUrl('manifest.json').data.publicUrl,
+      reelVideos: reelVids.list,
       build: args.build,
       voice: voiceAvailable(),
       // The street opens once a company's own lessons are in. Ace's standard levels are filler for now,
