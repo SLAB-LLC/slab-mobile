@@ -20944,36 +20944,6 @@ function hbPaintTile(cv, which){
   x.putImageData(img, 0, 0);
 }
 
-// The slot machine that stands in Home base: 24 x 36 pixels. t moves the marquee lights and rolls the reels a
-// notch; hot (spins waiting) lights it up.
-function hbPaintSlot(cv, t, hot){
-  const x = cv.getContext('2d'), R = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
-  x.clearRect(0, 0, 24, 36);
-  // the cabinet: black outline, red body with a light left edge and a dark right side
-  R('#0b0b0d', 2, 4, 20, 31); R('#7a2f2f', 3, 5, 18, 29); R('#a84444', 3, 5, 2, 29); R('#5a2222', 19, 5, 2, 29);
-  // the marquee on top, rounded, with a row of bulbs
-  R('#0b0b0d', 3, 0, 18, 6); R('#0b0b0d', 2, 1, 20, 4); R('#3a1414', 4, 1, 16, 4);
-  for (let i = 0; i < 6; i++) { const on = hot ? (i + t) % 2 === 0 : false; R(on ? '#ffe08a' : '#8a6a3a', 5 + i * 2.6 | 0, 2, 2, 2); }
-  // the reel window: three reels behind glass
-  R('#0b0b0d', 4, 9, 16, 10); R('#2a0f0f', 5, 10, 14, 8);
-  const SYM = [['#daae5d', '#ffe08a'], ['#4fd1a5', '#f2efe6'], ['#FF6C00', '#ffb07a'], ['#a77bff', '#e0d0ff'], ['#ff3b3b', '#ffb0b0']];
-  for (let i = 0; i < 3; i++) {
-    const rx = 6 + i * 4; R('#f2efe6', rx, 11, 3, 6);
-    const a = SYM[(i * 2 + (hot ? t : 0)) % 5]; R(a[0], rx, 12, 3, 3); R(a[1], rx + 1, 12, 1, 1);
-  }
-  R('rgba(255,255,255,.35)', 5, 10, 14, 1);
-  // the payline and the 7 plate
-  R(hot ? '#ffe08a' : '#c9a24a', 4, 21, 16, 3); R('#0b0b0d', 10, 21, 4, 3); R(hot ? '#ff3b3b' : '#a84444', 11, 22, 2, 1);
-  // the buttons, the coin slot, the tray
-  R('#0b0b0d', 5, 26, 3, 2); R(hot && t % 2 ? '#4fd1a5' : '#2e8f6f', 5, 26, 3, 1); R('#0b0b0d', 9, 26, 3, 2); R('#daae5d', 9, 26, 3, 1);
-  R('#0b0b0d', 15, 26, 3, 2); R('#c9c5bb', 16, 26, 1, 1);
-  R('#0b0b0d', 4, 30, 16, 3); R('#3a3a42', 5, 30, 14, 1); R('#daae5d', 8, 31, 2, 1); R('#daae5d', 13, 31, 1, 1);
-  // the lever on the right side, its red knob
-  R('#0b0b0d', 22, 8, 2, 13); R('#c9c5bb', 22, 9, 1, 11); R('#0b0b0d', 21, 5, 3, 4); R('#ff3b3b', 22, 6, 2, 2);
-  // the feet
-  R('#0b0b0d', 3, 35, 4, 1); R('#0b0b0d', 17, 35, 4, 1);
-}
-
 if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof drawSprite === 'function') appSafe('home base', () => {
   document.head.insertAdjacentHTML('beforeend', `<style>
     .hb-btn{ position:absolute; right:14px; z-index:40; display:none; width:54px; height:52px; padding:0; border:0; border-radius:8px; cursor:pointer;
@@ -20989,9 +20959,7 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
     #phone .sl-fab{ display:none !important; }
     #phone .sl{ z-index:88; }
     .hb-slot{ position:absolute; z-index:3; border:0; padding:0; background:none; cursor:pointer; border-radius:10px; }
-    .hb-scene .hb-slot canvas{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; image-rendering:pixelated; pointer-events:none; }
     .hb-slot.hot::after{ content:''; position:absolute; inset:-4px; border-radius:12px; animation:hbPulse 1.9s ease-in-out infinite; pointer-events:none; }
-    .hb-slot.hot canvas{ filter:drop-shadow(0 0 6px rgba(255,190,90,.55)); }
     .hb-slot .hb-badge{ top:-9px; right:-9px; }
     .hb-rack-hit .hb-badge{ top:-10px; left:-8px; right:auto; }
     .hb.dressing .hb-slot{ pointer-events:none; }
@@ -21122,6 +21090,76 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
   const pen = (g) => ({
     R:(x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
     quad:(pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(Math.round(p.x), Math.round(p.y)) : g.moveTo(Math.round(p.x), Math.round(p.y))); g.closePath(); g.fill(); } });
+
+  // ---- SLAB Slots: an upright casino slot machine on the floor at the front left, turned toward the room ----
+  // Drawn like the pool table, in the room's own perspective and pixels, on a layer of its own so its lights can
+  // run: t steps the marquee bulbs and the reels, hot (spins waiting) lights it all up. Returns the box it covers.
+  const SM = { X:-1.2, Z:3.5, yaw:0.55, w:0.66, d:0.52, body:1.5, top:1.82 };
+  function paintSlotMachine(cv, L, t, hot){
+    const { P } = L, g = cv.getContext('2d'), { R, quad } = pen(g);
+    g.clearRect(0, 0, cv.width, cv.height);
+    const cs = Math.cos(SM.yaw), sn = Math.sin(SM.yaw);
+    // u runs across the front (left to right), y up from the floor, w back into the machine (the front is at -d/2)
+    const pt = (u, y, w) => P(SM.X + u * cs - w * sn, FLOOR + y, SM.Z + u * sn + w * cs);
+    const hw = SM.w / 2, hd = SM.d / 2, fw = -hd - 0.002;
+    const face = (u0, u1, y0, y1, w, c) => quad([pt(u0, y1, w), pt(u1, y1, w), pt(u1, y0, w), pt(u0, y0, w)], c);
+    const side = (u, y0, y1, w0, w1, c) => quad([pt(u, y1, w0), pt(u, y1, w1), pt(u, y0, w1), pt(u, y0, w0)], c);
+    const lid = (u0, u1, y, w0, w1, c) => quad([pt(u0, y, w0), pt(u1, y, w0), pt(u1, y, w1), pt(u0, y, w1)], c);
+    const line = (a, b, c) => { const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y))); for (let i = 0; i <= n; i++) R(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, 1, 1, c); };
+    // the warm light it throws on the polished floor when it's lit, and its shadow
+    if (hot) { const c = pt(0, 0, -hd - 0.35), rg = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, F / SM.Z * 0.9);
+      rg.addColorStop(0, 'rgba(255,170,70,.32)'); rg.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = rg; g.fillRect(c.x - 60, c.y - 40, 120, 80); }
+    quad([pt(-hw - 0.06, 0, -hd - 0.08), pt(hw + 0.1, 0, -hd - 0.08), pt(hw + 0.1, 0, hd + 0.06), pt(-hw - 0.06, 0, hd + 0.06)], 'rgba(0,0,0,.5)');
+    // the plinth, and the cabinet: red lacquer, the side in shadow, chrome on the front edges
+    side(-hw, 0, 0.12, -hd, hd, '#0c0c0f'); face(-hw, hw, 0, 0.12, -hd, '#17171b'); R(pt(-hw, 0.12, -hd).x, pt(-hw, 0.12, -hd).y, pt(hw, 0.12, -hd).x - pt(-hw, 0.12, -hd).x, 1, '#3a3a42');
+    side(-hw, 0.12, SM.body, -hd, hd, '#4a1418'); side(-hw + 0.004, 0.14, SM.body - 0.02, -hd + 0.06, -hd + 0.1, '#5e1c21');
+    face(-hw, hw, 0.12, SM.body, -hd, '#8e2329');
+    face(-hw, -hw + 0.06, 0.12, SM.body, fw, '#b9b6ae'); face(-hw, -hw + 0.02, 0.12, SM.body, fw - 0.001, '#ecebe6');
+    face(hw - 0.06, hw, 0.12, SM.body, fw, '#7d7b75');
+    // the coin tray: a dark mouth with a chrome lip
+    face(-0.2, 0.2, 0.2, 0.32, fw, '#0b0b0d'); face(-0.2, 0.2, 0.2, 0.225, fw - 0.002, '#c9c5bb');
+    // the belly glass: a sunburst behind a big gold 7
+    face(-0.24, 0.24, 0.42, 0.84, fw, '#d9a63e'); face(-0.22, 0.22, 0.44, 0.82, fw, hot ? '#3a1250' : '#2a0f38');
+    for (let i = 0; i < 5; i++) { const u = -0.2 + i * 0.1; quad([pt(0, 0.63, fw), pt(u - 0.015, 0.82, fw), pt(u + 0.015, 0.82, fw)], hot ? 'rgba(255,214,120,.55)' : 'rgba(255,214,120,.25)'); }
+    face(-0.07, 0.08, 0.72, 0.77, fw - 0.002, '#ffd25a'); quad([pt(0.03, 0.72, fw - 0.002), pt(0.08, 0.72, fw - 0.002), pt(-0.01, 0.48, fw - 0.002), pt(-0.06, 0.48, fw - 0.002)], '#ffd25a');
+    face(-0.07, 0.08, 0.765, 0.77, fw - 0.003, '#fff3c0');
+    // the play deck: a ledge that sticks out, with the bet buttons and the big SPIN button lit on top
+    lid(-hw + 0.02, hw - 0.02, 0.96, -hd - 0.13, -hd, '#2c2c33'); face(-hw + 0.02, hw - 0.02, 0.9, 0.96, -hd - 0.13, '#141418');
+    side(-hw + 0.02, 0.9, 0.96, -hd - 0.13, -hd, '#0c0c0f');
+    [[-0.22, '#2e8f6f', '#4fd1a5'], [-0.1, '#a07a2a', '#ffd25a'], [0.02, '#a07a2a', '#ffd25a'], [0.15, '#8e1a1a', '#ff4a4a']].forEach(([u, off, on], i) => {
+      const a = pt(u, 0.965, -hd - 0.07), lit = hot && (i === 3 || (i + t) % 3 === 0); R(a.x - 1, a.y - 1, i === 3 ? 3 : 2, 2, lit ? on : off); });
+    // the reel window: black bezel, three white reels, a gold pay line
+    face(-0.26, 0.26, 1.04, 1.4, fw, '#0b0b0d'); face(-0.27, 0.27, 1.4, 1.43, fw, '#d9a63e'); face(-0.27, 0.27, 1.01, 1.04, fw, '#d9a63e');
+    const SYM = ['#ff3b3b', '#ffd25a', '#4fd1a5', '#a77bff', '#ff8a1f'];
+    for (let r = 0; r < 3; r++) {
+      const u0 = -0.235 + r * 0.16, u1 = u0 + 0.15; face(u0, u1, 1.07, 1.37, fw - 0.001, '#f2efe6'); face(u0, u1, 1.07, 1.1, fw - 0.002, '#b9b4a6'); face(u0, u1, 1.34, 1.37, fw - 0.002, '#b9b4a6');
+      const s = (r * 2 + (hot ? t : 0)) % 5, c = pt((u0 + u1) / 2, 1.22, fw - 0.003), m = pt((u0 + u1) / 2, 1.33, fw - 0.003);
+      R(c.x - 1, c.y - 2, 3, 3, SYM[s]); R(c.x - 1, c.y - 2, 1, 1, 'rgba(255,255,255,.8)'); R(m.x - 1, m.y, 3, 1, SYM[(s + 1) % 5]);
+    }
+    { const a = pt(-0.25, 1.22, fw - 0.004), b = pt(0.25, 1.22, fw - 0.004); line({ x:a.x, y:a.y + 2 }, { x:b.x, y:b.y + 2 }, hot ? '#ffd25a' : '#9a7a2e'); }
+    // the topper: a deeper lit box with the marquee, bulbs chasing round its edge
+    const tw = hw + 0.03, td = hd + 0.02, ty0 = SM.body, ty1 = SM.top;
+    side(-tw, ty0, ty1, -td, td, '#121216'); lid(-tw, tw, ty1, -td, td, '#2a2a31'); lid(-tw + 0.03, tw - 0.03, ty1 + 0.001, -td + 0.03, td - 0.03, '#202026');
+    face(-tw, tw, ty0, ty1, -td, '#1a1a1f');
+    face(-tw + 0.05, tw - 0.05, ty0 + 0.05, ty1 - 0.05, -td - 0.002, hot ? '#ff9a2a' : '#6a3a12');
+    face(-tw + 0.08, tw - 0.08, ty0 + 0.08, ty1 - 0.08, -td - 0.003, hot ? '#ffd25a' : '#8a5a1e');
+    // SLOTS, in blocky dark letters across the marquee
+    { const L5 = [[0b111, 0b100, 0b111, 0b001, 0b111], [0b100, 0b100, 0b100, 0b100, 0b111], [0b111, 0b101, 0b101, 0b101, 0b111], [0b111, 0b010, 0b010, 0b010, 0b010], [0b111, 0b100, 0b111, 0b001, 0b111]];
+      const cw = 0.072, ch = 0.032, u0 = -(5 * cw * 4 - cw) / 2 / 1, y0 = (ty0 + ty1) / 2 + ch * 2.5;
+      L5.forEach((rows, li) => rows.forEach((bits, ri) => { for (let b = 0; b < 3; b++) if (bits & (4 >> b)) {
+        const u = u0 + li * cw * 4 + b * cw * 1.0, p = pt(u + cw / 2, y0 - ri * ch, -td - 0.004); R(p.x, p.y, 1, 1, hot ? '#5a1a00' : '#2a1606'); } })); }
+    const bulbs = []; for (let i = 0; i <= 8; i++) { const u = -tw + 0.03 + (2 * tw - 0.06) * i / 8; bulbs.push(pt(u, ty1 - 0.025, -td - 0.004), pt(u, ty0 + 0.025, -td - 0.004)); }
+    bulbs.forEach((p, i) => { const on = hot ? (i + t) % 3 !== 0 : i % 4 === 0; R(p.x, p.y, 1, 1, on ? '#fff6d0' : '#6a5a3a'); });
+    // the lever on the right side: a chrome arm up from a pivot, a red ball on top
+    { const pv = pt(hw + 0.05, 1.0, -0.06), tp = pt(hw + 0.07, 1.48, -0.06); R(pv.x - 1, pv.y - 1, 3, 3, '#26262c'); line(pv, tp, '#d8d5cc'); line({ x:pv.x + 1, y:pv.y }, { x:tp.x + 1, y:tp.y }, '#8a877f');
+      R(tp.x - 1, tp.y - 3, 4, 4, '#c41e1e'); R(tp.x - 1, tp.y - 3, 2, 1, '#ff8080'); }
+    // a little halo round the topper when it's lit
+    if (hot) { const c = pt(0, (ty0 + ty1) / 2, -td), rg = g.createRadialGradient(c.x, c.y, 2, c.x, c.y, 26); rg.addColorStop(0, 'rgba(255,200,90,.28)'); rg.addColorStop(1, 'rgba(255,200,90,0)');
+      g.globalCompositeOperation = 'destination-over'; g.fillStyle = rg; g.fillRect(c.x - 30, c.y - 30, 60, 60); g.globalCompositeOperation = 'source-over'; }
+    const pts = [pt(-tw, ty1, -td), pt(tw, ty1, td), pt(-tw, ty1, td), pt(hw, 0, -hd), pt(-hw, 0, -hd), pt(hw + 0.09, 1.5, -0.06)];
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    return { x:Math.min(...xs) - 2, y:Math.min(...ys) - 4, w:Math.max(...xs) - Math.min(...xs) + 4, h:Math.max(...ys) - Math.min(...ys) + 6 };
+  }
 
   function paintRoom(H){
     const L = layout(H), { VY, P } = L;
@@ -21507,12 +21545,14 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
     const redraw = () => { const bob = reduceMotion ? 0 : tick % 2; drawRep(me, ME.look, bob); drawRep(refl, ME.look, bob); if (slotDraw) slotDraw(tick); };
     // SLAB Slots: a little pixel slot machine on the floor at the bottom left; it glows like the rack when spins are waiting
     const slotEl = document.createElement('button'); slotEl.type = 'button'; slotEl.className = 'hb-slot';
-    slotEl.innerHTML = '<canvas width="24" height="36" aria-hidden="true"></canvas><span class="hb-badge" hidden></span>';
-    { const sx0 = P(-1.78, FLOOR + 1.34, 2.55), sx1 = P(-1.16, FLOOR, 2.55), sw = (sx1.x - sx0.x) * k, sh = sw * 36 / 24;
-      Object.assign(slotEl.style, { left:Math.max(8, sx0.x * k) + 'px', top:(sx1.y * k - sh) + 'px', width:sw + 'px', height:sh + 'px' }); }
-    const slotCv = slotEl.querySelector('canvas'); let slotHot = false;
-    slotDraw = (t) => hbPaintSlot(slotCv, slotHot ? t : 0, slotHot);
-    if (typeof slotOpen === 'function' && typeof SLOT !== 'undefined' && SLOT.state && SLOT.state.enabled !== false || !APP) scene.appendChild(slotEl);
+    slotEl.innerHTML = '<span class="hb-badge" hidden></span>';
+    const slotCv = document.createElement('canvas'); slotCv.width = W; slotCv.height = H; let slotHot = false;
+    const slotBox = paintSlotMachine(slotCv, L, 0, false);
+    Object.assign(slotEl.style, { left:slotBox.x * k + 'px', top:slotBox.y * k + 'px', width:slotBox.w * k + 'px', height:slotBox.h * k + 'px' });
+    slotDraw = (t) => paintSlotMachine(slotCv, L, slotHot ? t : 0, slotHot);
+    const showSlot = () => { if (slotEl.parentNode) return; Object.assign(slotCv.style, { left:'0px', top:'0px', width:W * k + 'px', height:H * k + 'px' }); slotCv.className = 'hb-slotcv';
+      scene.insertBefore(slotCv, refl); scene.appendChild(slotEl); };
+    if (!APP || (typeof slotOpen === 'function' && typeof SLOT !== 'undefined' && SLOT.state && SLOT.state.enabled)) showSlot();
     slotEl.addEventListener('click', () => { haptic('tap'); if (typeof slotOpen === 'function') { if (SLOT.miniRoll) SLOT.miniRoll(); slotOpen(); } });
     redraw();
     const timer = setInterval(() => { tick++; redraw(); }, 480);
@@ -21548,7 +21588,7 @@ if ((SOLO_HOOD || ACE_SUBURB) && typeof mountCreator === 'function' && typeof dr
     window.addEventListener('keydown', onKey);
     open = { el, timer, onKey, tvRaf, slot:(spins, fresh) => {
       // a machine that shows up late (the slots state came in after the room opened)
-      if (!slotEl.parentNode && typeof SLOT !== 'undefined' && SLOT.state && SLOT.state.enabled) scene.appendChild(slotEl);
+      if (typeof SLOT !== 'undefined' && SLOT.state && SLOT.state.enabled) showSlot();
       slotHot = spins > 0; slotEl.classList.toggle('hot', slotHot); setBadge(slotEl.querySelector('.hb-badge'), spins);
       slotEl.setAttribute('aria-label', 'SLAB Slots' + (spins ? `, ${spins} spin${spins === 1 ? '' : 's'}` : ''));
       setBadge(hit.querySelector('.hb-badge'), fresh); slotDraw(tick); } };
