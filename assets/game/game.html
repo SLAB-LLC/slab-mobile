@@ -9232,6 +9232,7 @@ function ytPlayer(url, autoplay){
 }
 
 // Real lessons: video from the company's training library, and quiz questions when the lesson has them
+const WATCH_SHARE = 0.75; // share of a video's length a rep must watch before its quiz or next lesson opens
 const appLessonWatchable = () => APP && lesson.ref && lesson.ref.video;
 function appShowWatch(){
   setSteps('watch');
@@ -9263,13 +9264,35 @@ function appShowWatch(){
     if (v.type === 'youtube' || v.type === 'drive' || /drive\.google\.com\/file/.test(url)) {
       // Google Drive videos play in Drive's own player (a share link, "Anyone with the link")
       host.innerHTML = `<iframe src="${/drive\.google\.com\/file/.test(url) ? url : ytPlayer(url)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-      // YouTube and Drive don't report the end inside a web view; open the next step after a fair watch
-      clearTimeout(lesson.ytTimer);
-      lesson.ytTimer = setTimeout(unlock, Math.min(90, Math.max(20, (v.duration || 120) * 0.6)) * 1000);
+      // YouTube and Drive don't report progress inside a web view, so the next step opens after time on the
+      // lesson: WATCH_SHARE of the video's length (saved on the video in the training library). Only seconds
+      // with the lesson open and the app in front count, and they're kept per video so leaving doesn't reset them.
+      clearInterval(lesson.ytTimer);
+      if (!lesson.watched) {
+        const need = Math.round((v.duration || 120) * WATCH_SHARE);
+        const key = 'slab-watched-' + ref.id;
+        let seen = +(localStorage.getItem(key) || 0);
+        const left = () => {
+          const s = Math.max(0, need - seen), m = Math.floor(s / 60);
+          return m ? `${m} min ${s % 60 ? (s % 60) + ' s ' : ''}left` : `${s} s left`;
+        };
+        const hint = $('lv-hint');
+        if (hint) hint.textContent = `Watch the video to unlock ${hasQuiz ? 'the quiz' : 'the next lesson'} · ${left()}`;
+        if (seen >= need) unlock();
+        else lesson.ytTimer = setInterval(() => {
+          if (!host.isConnected || lesson.ref !== ref) { clearInterval(lesson.ytTimer); return; }
+          if (document.hidden) return;
+          seen += 1;
+          if (seen % 5 === 0 || seen >= need) localStorage.setItem(key, String(seen));
+          if (seen >= need) { clearInterval(lesson.ytTimer); unlock(); return; }
+          const h = $('lv-hint');
+          if (h) h.textContent = `Watch the video to unlock ${hasQuiz ? 'the quiz' : 'the next lesson'} · ${left()}`;
+        }, 1000);
+      }
     } else {
       host.innerHTML = `<video src="${url}" controls playsinline preload="metadata"></video>`;
       const el = host.querySelector('video');
-      el.addEventListener('timeupdate', () => { if (el.duration && el.currentTime >= el.duration * 0.9) unlock(); });
+      el.addEventListener('timeupdate', () => { if (el.duration && el.currentTime >= el.duration * WATCH_SHARE) unlock(); });
       el.addEventListener('ended', unlock);
     }
   };
