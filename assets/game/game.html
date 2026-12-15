@@ -22371,6 +22371,64 @@ if (APP && typeof categories !== 'undefined' && categories.some(c => c.subs.some
   step();
 });
 
+// ---- Full screen for lesson and Vault videos ----
+// Drive's own pop-out button leaves the app, and its player is small inside a phone-wide box. This adds a
+// Full screen button that turns the playing video sideways to fill the phone. Only CSS changes, so the
+// video keeps playing where it was.
+if (APP) appSafe('video full screen', () => {
+  const css = document.createElement('style');
+  css.textContent = `
+    .vfs-btn{ display:inline-flex; align-items:center; gap:6px; margin:10px 0 0; padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06); color:#EDEAE2; font:600 13px/1 'Barlow', sans-serif; }
+    .vfs-btn i{ font-size:16px; }
+    .app-vid-top .vfs-btn{ margin:0; }
+    .vfs-on{ position:fixed !important; z-index:300; left:50%; top:50%; width:100vh; height:100vw; width:100dvh; transform:translate(-50%,-50%) rotate(90deg); aspect-ratio:auto !important; border-radius:0 !important; border:0 !important; margin:0 !important; background:#000; display:block !important; }
+    .vfs-on iframe{ position:absolute !important; top:0; bottom:0; left:env(safe-area-inset-top, 0px); width:calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; height:100% !important; aspect-ratio:auto !important; }
+    .vfs-x{ position:absolute; z-index:2; top:12px; left:calc(env(safe-area-inset-top, 0px) + 12px); width:40px; height:40px; border-radius:50%; border:0; background:rgba(237,234,226,.92); color:#0b0b0d; font-size:20px; display:grid; place-items:center; }`;
+  document.head.appendChild(css);
+
+  const exit = (host) => {
+    host.classList.remove('vfs-on');
+    const x = host.querySelector('.vfs-x'); if (x) x.remove();
+  };
+  const enter = (host) => {
+    if (!host.querySelector('iframe')) return;
+    host.classList.add('vfs-on');
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'vfs-x'; x.setAttribute('aria-label', 'Exit full screen');
+    x.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+    x.onclick = (e) => { e.stopPropagation(); exit(host); };
+    host.appendChild(x);
+  };
+  const button = (host) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'vfs-btn';
+    b.innerHTML = '<i class="ph ph-monitor-play" aria-hidden="true"></i>Full screen';
+    b.onclick = () => enter(host);
+    return b;
+  };
+  // Add the button once a video frame lands in a lesson or Vault player
+  const add = (frame) => {
+    const lessonBox = frame.closest('.lv-real');
+    if (lessonBox) {
+      const next = lessonBox.nextElementSibling;
+      if (!(next && next.classList.contains('vfs-btn'))) lessonBox.after(button(lessonBox));
+      return;
+    }
+    const vaultBox = frame.closest('.app-vid-box');
+    if (vaultBox) {
+      const top = vaultBox.parentElement && vaultBox.parentElement.querySelector('.app-vid-top');
+      if (top && !top.querySelector('.vfs-btn')) top.insertBefore(button(vaultBox), top.querySelector('.app-vid-x'));
+    }
+  };
+  new MutationObserver((list) => {
+    for (const m of list) for (const n of m.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'IFRAME') add(n);
+      else if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(add);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+});
+
 // ============ MULTIPLE EXTRAS ============
 // Alston 2026-12-09: in every company a rep can wear several extras at once, as long as they don't sit in the
 // same place: shades, a chain, a watch and a cigar together, but never two pairs of glasses.
