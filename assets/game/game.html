@@ -2747,7 +2747,7 @@
         <hr>
         <div class="lv-step" id="lv-step-quiz"><b>2</b>Quiz</div>
       </div>
-      <div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>30</div>
+      <div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>100</div>
     </div>
     <div class="lv-scroll" id="lv-scroll">
       <div class="lv-unit" id="lv-unit"></div>
@@ -3083,7 +3083,7 @@ function completeLesson(subRef){
     allSubs[idx + 1].status = 'active';
   }
   renderCourse();
-  xpEvent('lesson_complete', subRef.id || subRef.title, 30, 'lesson complete');
+  xpEvent('lesson_complete', subRef.id || subRef.title, 100, 'lesson complete');
   scrollToActiveLesson(true, 700);
 }
 
@@ -3304,7 +3304,7 @@ function showResult(){
       <div class="lv-actions"><button class="btn btn-primary" id="lv-done">Back to your path</button></div>`;
   } else if (passed) {
     html = `<div class="lv-badge pass"><i class="ph-fill ph-trophy" aria-hidden="true"></i></div>
-      <h3>Lesson passed</h3><p>${appLessonWatchable() && !(lesson.ref.quiz || []).length ? '' : `You got ${lesson.score} of ${quizSet().length} right. `}+15 XP${next ? ' and the next lesson is unlocked.' : '. That was the last lesson!'}</p>
+      <h3>Lesson passed</h3><p>${appLessonWatchable() && !(lesson.ref.quiz || []).length ? '' : `You got ${lesson.score} of ${quizSet().length} right. `}+100 XP${next ? ' and the next lesson is unlocked.' : '. That was the last lesson!'}</p>
       ${next ? `<div class="lv-next">Up next<b>${next.title}</b></div>` : ''}
       <div class="lv-actions"><button class="btn btn-primary" id="lv-done">Continue</button></div>`;
   } else {

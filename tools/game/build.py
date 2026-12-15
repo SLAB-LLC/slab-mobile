@@ -476,7 +476,7 @@ def main(src):
     html = rep(html, '<h3>Nice review</h3><p>You got ${lesson.score} of 3.',
                '<h3>Nice review</h3><p>You got ${lesson.score} of ${quizSet().length}.')
     html = rep(html, '<h3>Lesson passed</h3><p>You got ${lesson.score} of 3 right. +15 XP',
-               '<h3>Lesson passed</h3><p>${appLessonWatchable() && !(lesson.ref.quiz || []).length ? \'\' : `You got ${lesson.score} of ${quizSet().length} right. `}+15 XP')
+               '<h3>Lesson passed</h3><p>${appLessonWatchable() && !(lesson.ref.quiz || []).length ? \'\' : `You got ${lesson.score} of ${quizSet().length} right. `}+100 XP')
     html = rep(html, '<h3>Almost there</h3><p>You got ${lesson.score} of 3. You need ${PASS_MARK} to pass',
                '<h3>Almost there</h3><p>You got ${lesson.score} of ${quizSet().length}. You need ${passMark()} to pass')
     html = rep(html, "function closeLesson(){\n  if (!$('phone').classList.contains('lesson-open')) return;\n",
@@ -582,11 +582,11 @@ def main(src):
                "if (ME.look && ME.look.ride === 'scooter' && gearXP() < 1500) { ME.look.ride = gearXP() >= 500 ? 'segway' : 'none'; saveMe(); }")
     html = rep(html, "if (ME.look && ME.look.ride === 'segway' && currentXP < 500) { ME.look.ride = 'none'; saveMe(); }",
                "if (ME.look && ME.look.ride === 'segway' && gearXP() < 500) { ME.look.ride = 'none'; saveMe(); }")
-    # A finished lesson is worth 30 XP (slabtech sql/lesson-xp-30.sql): the lesson screen's badge says so
+    # A finished lesson is worth 100 XP (slabtech sql/lesson-xp-100.sql): the lesson screen's badge says so
     html = rep(html, '<div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>15</div>',
-               '<div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>30</div>')
+               '<div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>100</div>')
     html = rep(html, "xpEvent('lesson_complete', subRef.id || subRef.title, 15, 'lesson complete');",
-               "xpEvent('lesson_complete', subRef.id || subRef.title, 30, 'lesson complete');")
+               "xpEvent('lesson_complete', subRef.id || subRef.title, 100, 'lesson complete');")
     html = rep(html, "<b>Ask Marshall</b><small>Answers from Marshall's real door interactions</small>",
                "<b>Ask ${APP_COACH ? bbEsc(APP_COACH.name) : 'Marshall'}</b><small>${APP_COACH ? 'Answers from top reps’ real door interactions' : 'Answers from Marshall’s real door interactions'}</small>")
 
