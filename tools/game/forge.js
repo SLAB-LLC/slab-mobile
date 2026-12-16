@@ -76,6 +76,35 @@ const fgSaguaro = (put, cx, foot, h, w, seed, lit, arms) => {
     for (let y = tipY; y <= ay - R; y++) { const d = y - tipY; col(Math.round(xa - half) + (d === 0 && aw > 2 ? 1 : 0), aw - (d === 0 && aw > 2 ? 2 : 0), y, tipY, foot); }
   }
 };
+// Mexican fan palm, the tall skinny Tucson kind: a slender ringed trunk, a skirt of dead fronds under a small round
+// crown of fan leaves. Uplit from the foot.
+const fgFanPalm = (put, cx, foot, h, seed, lit) => {
+  const r = fgRand(seed), top = foot - h, lean = (r() - 0.5) * 6;
+  const xAt = (y) => Math.round(cx + lean * ((foot - y) / h) ** 2);
+  for (let y = top + 6; y < foot; y++) {
+    const x0 = xAt(y) - 1, up = (foot - y) / h, wide = y > foot - 5 ? 4 : 3;
+    for (let x = 0; x < wide; x++) { let c = x === 0 ? '#a89478' : x === 1 ? '#86745e' : '#5e5244';
+      if ((y - top) % 3 === 0) c = fgMix(c, '#3e342a', 0.35);
+      if (lit && up < 0.5) c = fgMix(c, '#f0b868', (0.5 - up) * (x === 0 ? 0.9 : 0.5));
+      put(x0 + x - (wide > 3 ? 1 : 0), y, c); }
+  }
+  const cxT = xAt(top + 6);
+  // the skirt of old fronds, hanging down the trunk under the crown
+  for (let y = top + 6; y < top + 18; y++) { const w = 1 + Math.round((y - top - 6) * 0.18); for (let x = -w; x <= w; x++) if (fgHash(x + seed, y) < 0.75) put(cxT + x, y, (x + y) % 3 ? '#5e4630' : '#7a5e3c'); }
+  // the crown: fronds radiating all the way round, each a stiff stalk ending in a splayed fan; the lower ones droop
+  const LEAF = lit ? ['#8fbf62', '#5f9448', '#3e6a34'] : ['#6a9a58', '#4a7a44', '#2e5432'];
+  const cy = top + 5, n = 20;
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2 + (r() - 0.5) * 0.2, down = Math.sin(a) > 0, len = (down ? 11 : 13) + r() * 4;
+    let x = cxT, y = cy;
+    for (let s = 1; s <= len; s++) {
+      x = cxT + Math.cos(a) * s; y = cy + Math.sin(a) * s * 0.7 + (down ? (s / len) ** 2 * 5 : Math.abs(Math.cos(a)) * (s / len) ** 2 * 4);
+      put(Math.round(x), Math.round(y), LEAF[s < 3 ? 0 : 1]);
+    }
+    // the fan at the tip: a few short rays splaying out
+    [-0.45, 0, 0.45].forEach(d => { for (let s = 1; s <= 3; s++) put(Math.round(x + Math.cos(a + d) * s), Math.round(y + Math.sin(a + d) * s * 0.7 + (down ? s * 0.6 : 0)), LEAF[2]); });
+  }
+  for (let y = cy - 2; y <= cy + 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y - 2 * cy * y + cy * cy < 6) put(cxT + x, y, (x + y) & 1 ? LEAF[1] : LEAF[2]);};
 // Palo verde: green bark, low branching trunks, an airy yellow-green canopy (s = scale, 1 = a full tree)
 const fgPaloVerde = (put, cx, foot, s, seed, lit) => {
   const r = fgRand(seed), BARK = ['#8aa648', '#6f8c38', '#56702c'], LEAF = lit ? ['#b6cf5a', '#93b046', '#6f8e36', '#4e6c2a'] : ['#7f9a44', '#68833a', '#516b30', '#3a5226'];
@@ -126,6 +155,15 @@ const FG_PLANTS = {
   agave:[18, 11, (put) => {
     const leaves = [[-8, -2], [-6, -6], [-2, -9], [2, -9], [6, -6], [8, -2], [-4, -3], [4, -3]];
     leaves.forEach(([dx, dy]) => { for (let k = 0; k <= 8; k++) { const t = k / 8, x = Math.round(9 + dx * t), y = Math.round(10 + dy * t); put(x, y, t > 0.85 ? '#3a3a32' : dx < 0 ? '#9ab4ae' : '#7a9690'); if (t < 0.6) put(x + (dx < 0 ? 1 : -1), y, '#6a8680'); } }); }],
+  // the big ocotillo for the yards: a vase of long whips, leafed out green from foot to tip after the rain
+  ocotilloBig:[28, 48, (put, seed) => { const r = fgRand(seed);
+    for (let k = 0; k < 11; k++) { const a = -0.62 + k * 0.124 + (r() - 0.5) * 0.08, len = 34 + r() * 12, bow = (r() - 0.5) * 0.6;
+      for (let s = 0; s < len; s++) { const t = s / len, x = Math.round(14 + Math.sin(a) * s * 0.55 + Math.sin(t * Math.PI) * bow * 3), y = Math.round(47 - s);
+        put(x, y, '#5e5a44');
+        const n = fgHash(k * 53 + s, seed);
+        if (s > 2 && n < 0.8) put(x + (s % 2 ? 1 : -1), y, n < 0.3 ? '#a9cf62' : n < 0.6 ? '#86b04a' : '#62903a');
+        if (s > 4 && n > 0.55) put(x + (s % 2 ? -1 : 1), y, '#73a042'); } }
+    for (let x = 9; x < 20; x++) put(x, 47, '#3a4a2a'); }],
   ocotillo:[16, 28, (put, seed) => { const r = fgRand(seed);
     for (let k = 0; k < 7; k++) { const a = -0.75 + k * 0.25 + (r() - 0.5) * 0.12, len = 20 + r() * 7;
       for (let s = 0; s < len; s++) { const x = Math.round(8 + Math.sin(a) * s * 0.45), y = Math.round(27 - s); put(x, y, '#5a5040');
@@ -284,12 +322,13 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
   const TREE = { W:64, H:120, fx:32, fy:117 }, TREE_SM = { W:36, H:64, fx:18, fy:62 };
   window.FG_TREE = TREE;
   paintTree = function(canvas, kind){
-    const small = canvas.dataset.small === '1', P = small ? TREE_SM : TREE, k = kind ? 1 : 0;
+    const small = canvas.dataset.small === '1', P = small ? TREE_SM : TREE, k = kind === 2 && !small ? 2 : kind ? 1 : 0;
     canvas.dataset.kind = k;
     if (!canvas.dataset.seed) canvas.dataset.seed = String((Math.random() * 1e6) | 0);
     const seed = +canvas.dataset.seed;
     const g = pixelCanvas(canvas, P.W, P.H, (put) => {
-      if (k === 0) fgSaguaro(put, P.fx, P.fy, small ? 40 + seed % 12 : 82 + seed % 24, small ? 5 : 9, seed, !small);
+      if (k === 2) fgFanPalm(put, P.fx, P.fy, 104 + seed % 10, seed, true);
+      else if (k === 0) fgSaguaro(put, P.fx, P.fy, small ? 40 + seed % 12 : 82 + seed % 24, small ? 5 : 9, seed, !small);
       else fgPaloVerde(put, P.fx, P.fy, small ? 0.62 : 1.05, seed, !small);
     });
     // the uplight: a fixture at the foot and a soft pool of light
@@ -317,12 +356,12 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
       const s = isoPt(q.u, q.v);
       if (s.x < 8 || s.x > street.WW - 8 || busy.some(o => Math.hypot(o.x - s.x, o.y - s.y) < o.r)) continue;
       const c = document.createElement('canvas'); c.className = 'st-tree'; c.setAttribute('aria-hidden', 'true');
-      paintTree(c, k % 2); place(c, s.x, s.y, TREE); c.style.zIndex = objZ(q.u, q.v);
+      paintTree(c, k % 3 === 1 ? 2 : k % 2); place(c, s.x, s.y, TREE);   // every third one a tall fan palm c.style.zIndex = objZ(q.u, q.v);
       wrap.appendChild(c); busy.push({ x:s.x, y:s.y, r:22 });
     }
     // desert landscaping in the yards, a few plants beside each walk
     wrap.querySelectorAll('.fg-yard').forEach(e => e.remove());
-    const TYPES = ['prickly', 'agave', 'aloe', 'barrel', 'creosote', 'prickly', 'aloe', 'creosote'];
+    const TYPES = ['prickly', 'ocotilloBig', 'aloe', 'barrel', 'creosote', 'prickly', 'ocotilloBig', 'agave'];
     for (let k = -1; k < N - 1; k++) {
       const p = street.verts[k]; if (!p) continue; const even = (k & 1) === 0;
       for (let j = 0; j < 5; j++) {
@@ -413,6 +452,28 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson sky', () => {
     for (let x = 3; x < W - 3; x++) { if (fgHash(x, 77) > 0.12) continue; const h = 3 + (fgHash(x, 78) * 5 | 0), y = hill[x];
       for (let k = 0; k < h; k++) set(x, y - k, [14, 22, 18]);
       if (h > 4) { const a = fgHash(x, 79) < 0.5 ? -1 : 1; set(x + a, y - 2, [14, 22, 18]); set(x + a, y - 3, [14, 22, 18]); } }
+    // homes up in the foothills (Alston 2026-12-15, like the Catalina Foothills): white desert modern and terracotta
+    // adobe, stepped up the slope below the range, lights on inside. A few small clusters, tiny with the distance.
+    const HOUSE = [[[190, 184, 172], [150, 144, 134]], [[176, 128, 100], [134, 94, 72]], [[200, 192, 178], [160, 152, 140]], [[160, 112, 86], [120, 82, 62]]];
+    const LITE = [[255, 214, 130], [255, 186, 96], [255, 232, 180]];
+    for (let x = 4; x < W - 10; x++) {
+      if (fgHash(x, 501) > 0.09) continue;
+      const n = (fgHash(x, 502) * 3 | 0) + 1;                                // a cluster of 1 to 3
+      for (let k = 0; k < n; k++) {
+        const hx = x + k * (6 + (fgHash(x + k, 503) * 4 | 0)), w = 4 + (fgHash(hx, 504) * 5 | 0), hh = 2 + (fgHash(hx, 505) * 2 | 0);
+        if (hx + w >= W) break;
+        const base = hill[Math.min(W - 1, hx + (w >> 1))] - 1 - (fgHash(hx, 506) * 9 | 0);   // somewhere up the slope
+        if (base - hh < crest[hx] + 3) continue;
+        const [lit, side] = HOUSE[(fgHash(hx, 507) * 4) | 0];
+        for (let y = base - hh; y <= base; y++) for (let xx = hx; xx < hx + w; xx++) set(xx, y, xx >= hx + w - 1 ? side : lit, 0.9);
+        for (let xx = hx; xx < hx + w; xx++) set(xx, base - hh - 1, [70, 62, 56], 0.7);     // the roofline
+        for (let xx = hx + 1; xx < hx + w - 1; xx += 2) if (fgHash(xx, base) < 0.7) set(xx, base - (hh > 2 ? 1 : 0), LITE[(fgHash(xx, 9) * 3) | 0]);
+        if (fgHash(hx, 508) < 0.5) set(hx + w, base, [255, 200, 120], 0.6);            // a yard light
+        // a step of desert scrub around it
+        for (let xx = hx - 1; xx <= hx + w; xx++) if (fgHash(xx, 509) < 0.5) set(xx, base + 1, [34, 54, 36]);
+      }
+      x += 14;
+    }
     g.putImageData(im, 0, 0);
     c._fg = { base:g.getImageData(0, 0, W, SKY_H), tw, crest };
   };
@@ -759,6 +820,56 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
       g.fillStyle = on ? '#ffe7a8' : '#6a4a2a'; g.fillRect(Math.round(x * K), Math.round(y * K), 2, 2); });
   };
 
+  // ---- the motel under the sign (Alston 2026-12-15): a one-story adobe motor court. An office with a red neon MOTEL
+  // board on its roof, a row of rooms behind a covered portal on wood posts, vigas under the parapet, turquoise doors,
+  // a lamp at each door and most rooms lit, a classic car parked on the gravel out front ----
+  let motelCache = null;
+  const paintMotel = () => {
+    if (motelCache) return motelCache;
+    const W = 64, H = 30, c = document.createElement('canvas'), T = 8;           // T: rows above the roof for the board
+    const g = pixelCanvas(c, W, H, (put) => {
+      const WALL = '#8f6a52', WALL2 = '#7f5d47', SH = '#5c4434', SIDE = '#6a4e3c', VIGA = '#3a2618';
+      const rect = (x0, y0, x1, y1, col) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, typeof col === 'function' ? col(x, y) : col); };
+      const stucco = (x, y) => fgHash(x, y + 7) < 0.1 ? WALL2 : WALL;
+      // the office: taller, on the left
+      rect(0, T + 2, 16, H - 4, stucco); rect(1, T + 1, 15, T + 1, stucco); rect(3, T, 13, T, stucco);
+      for (let x = 2; x < 16; x += 4) put(x, T + 4, VIGA);
+      rect(3, T + 8, 10, T + 13, (x, y) => y === T + 8 || x === 3 || x === 10 ? '#4a3020' : (x + y) % 5 ? '#ffd27a' : '#ffbf5e');   // the lit lobby window
+      rect(12, T + 10, 14, H - 4, '#2f7f84');
+      // the rooms
+      rect(17, T + 7, W - 3, H - 4, stucco);
+      for (let x = 17; x < W - 2; x++) { const step = Math.floor((x - 17) / 15) % 2; put(x, T + 6 - step, stucco); if (step) put(x, T + 6, stucco); }
+      for (let x = 19; x < W - 3; x += 4) put(x, T + 8, VIGA);
+      rect(W - 3, T + 8, W - 1, H - 4, SIDE);                                    // the end wall, turned away
+      // the portal: a beam on posts, the wall in its shade
+      rect(17, T + 11, W - 3, H - 4, (x, y) => fgHash(x, y) < 0.1 ? SH : '#664c3a');
+      rect(17, T + 10, W - 2, T + 11, '#4a3020');
+      for (let x = 18; x < W - 2; x += 8) rect(x, T + 12, x, H - 4, '#5a3a26');
+      // the rooms' doors and windows, most lit
+      for (let k = 0, x = 20; x + 6 < W - 3; x += 8, k++) {
+        rect(x, T + 14, x + 1, H - 4, '#2f7f84'); put(x + 1, T + 18, '#c9a24a');
+        const on = (k * 5 + 3) % 7 !== 0;
+        rect(x + 3, T + 14, x + 5, T + 16, on ? '#ffcf7a' : '#2a2a30'); if (on) put(x + 4, T + 14, '#ffe6b0');
+        put(x + 2, T + 13, '#fff0c8');                                            // the door lamp
+      }
+      // the gravel lot, and a classic car in turquoise and white
+      rect(0, H - 3, W - 1, H - 1, (x, y) => fgHash(x, y + 3) < 0.25 ? '#4a4438' : '#3a352c');
+      rect(34, H - 6, 45, H - 4, '#3fa8a8'); rect(36, H - 8, 42, H - 7, '#e8e4da'); rect(37, H - 7, 41, H - 7, '#1e2a38');
+      put(45, H - 5, '#fff6c8'); put(34, H - 5, '#ff3a2a'); put(36, H - 3, '#141416'); put(43, H - 3, '#141416');
+      // the board on its post
+      rect(7, T - 1, 7, T, '#5d6168'); rect(0, 0, 22, T - 2, '#2a0a0e');
+    });
+    // MOTEL in red neon on the board
+    const F = { M:['10001', '11011', '10101', '10001', '10001'], O:['111', '101', '101', '101', '111'], T:['111', '010', '010', '010', '010'], E:['111', '100', '110', '100', '111'], L:['100', '100', '100', '100', '111'] };
+    const tubes = [];
+    let tx = 1; 'MOTEL'.split('').forEach((ch) => { F[ch].forEach((row, y) => row.split('').forEach((v, x) => { if (v === '1') tubes.push([tx + x, 1 + y]); })); tx += F[ch][0].length + 1; });
+    g.save(); g.shadowColor = '#ff3050'; g.shadowBlur = 4; g.fillStyle = '#ff5a6a'; tubes.forEach(([x, y]) => g.fillRect(x, y, 1, 1)); g.restore();
+    g.fillStyle = '#ffd0d6'; tubes.forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+    // the lamps' and windows' light spilling out under the portal and onto the lot
+    g.globalAlpha = 0.16; g.fillStyle = '#ffb04a'; for (let x = 20; x < 60; x += 8) g.fillRect(x - 1, 22, 8, 6); g.fillRect(2, 24, 12, 4); g.globalAlpha = 1;
+    motelCache = c; return c;
+  };
+
   // the javelinas: a sow and her two piglets, trotting and rooting by the pond. Collared peccaries: bristly
   // grey-black, a pale collar, a pig's snout
   const paintJavelina = (c, small, step, root) => { const W = small ? 12 : 18, H = small ? 9 : 12; c.width = W; c.height = H; const g = c.getContext('2d');
@@ -854,8 +965,13 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
       const roll = rnd();
       plants.push({ x, y, depth, type:roll < 0.45 ? 'saguaro' : roll < 0.85 ? 'paloverde' : 'ocotillo', seed:(rnd() * 1e6) | 0 }); left--;
     }
+    // the adobe motel at the sign's feet: clear the desert off its lot, then it takes its place by depth
+    const MO = paintMotel(), mx0 = signX + 4, mFoot = signFoot - 2;   // the pole stands just left of the office
+    for (let i = plants.length - 1; i >= 0; i--) { const p = plants[i]; if (p.x > mx0 - 4 && p.x < mx0 + MO.width + 4 && p.y > mFoot - MO.height + 4 && p.y < mFoot + (p.type === 'saguaro' || p.type === 'paloverde' ? 24 : 11)) plants.splice(i, 1); }   // and nothing tall standing in front of it
+    plants.push({ x:mx0, y:mFoot, type:'motel' });
     plants.sort((a, b) => a.y - b.y).forEach(p => {
       const ctx = p.y < signFoot ? bg : fg, fy = p.y + UP;
+      if (p.type === 'motel') { ctx.drawImage(MO, p.x, fy - MO.height + 1); return; }
       if (p.type === 'saguaro' || p.type === 'paloverde') {
         // smaller the farther back they stand, like the trees on the other streets; a mix of no arms, one and two
         const h = p.type === 'saguaro' ? Math.round(9 + p.depth * 30 + (p.seed % 5)) : 0, arms = [0, 1, 1, 2, 2, 0, 1, 2][p.seed % 8];
