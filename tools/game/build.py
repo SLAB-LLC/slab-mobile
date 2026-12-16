@@ -230,7 +230,7 @@ def marshall_titles(html):
                'VX.people = VX.people || VX.reps;\n'
                "if (!APP || (APP.brand && APP.brand.isAce)) document.querySelectorAll('.vx-cade').forEach(e => e.remove());\n")
     # the Vault's first tab is Long form (was Full Days), set in the Reels tab's type
-    html = rep(html, '<span class="vx-fd"><small>Full</small>Days</span>', 'Long form', 2)
+    html = rep(html, '<canvas class="vx-sun" aria-hidden="true"></canvas><span class="vx-fd"><small>Full</small>Days</span>', 'Long form', 2)   # no sun on the tab
     # Records (VX_REC) used to sit on Marshall's page; the page is two tiles now (tools/game/vaultprofile.js)
     return html
 
