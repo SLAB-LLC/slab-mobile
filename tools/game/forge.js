@@ -33,8 +33,8 @@ const fgFbm = (x, y) => fgNoise(x, y) * 0.55 + fgNoise(x * 2.1 + 17, y * 2.1 + 5
 
 // Saguaro: a ribbed column with a rounded top and arms that turn up. Uplit (lit) from a fixture at its foot, warm on
 // the lower trunk; otherwise moonlit. h is the trunk's height, w its width.
-const FG_SAG = { lit:['#7fa76a', '#5f8a52', '#45703f', '#2f5330'], moon:['#4f7457', '#3d6248', '#2c4d38', '#1d3628'] };
-const fgSaguaro = (put, cx, foot, h, w, seed, lit) => {
+const FG_SAG = { lit:['#7fa76a', '#5f8a52', '#45703f', '#2f5330'], moon:['#6a9070', '#557d5e', '#406a4c', '#2c5038'] };
+const fgSaguaro = (put, cx, foot, h, w, seed, lit, arms) => {
   const r = fgRand(seed), P = lit ? FG_SAG.lit : FG_SAG.moon;
   const col = (x0, ww, y, yTop, yBot) => {
     // a cross-section: ribs every 2px, lit on the left, dark on the right
@@ -53,15 +53,27 @@ const fgSaguaro = (put, cx, foot, h, w, seed, lit) => {
     const d = y - top, inset = d === 0 ? Math.ceil(w * 0.3) : d === 1 ? (w > 4 ? 1 : 0) : 0;
     col(cx - Math.floor(w / 2) + inset, w - 2 * inset, y, top, foot);
   }
-  // arms: out sideways, then up, rounded at the tip
-  const nArms = h < 18 ? (r() < 0.5 ? 1 : 0) : h < 34 ? 1 + (r() < 0.6 ? 1 : 0) : 2 + (r() < 0.45 ? 1 : 0);
-  const aw = Math.max(2, Math.round(w * 0.72));
+  // arms (Alston 2026-12-15: a mix of none, one and two, shaped like the real thing). Each leaves the trunk a
+  // third to halfway up, swings out in a smooth rounded elbow and turns straight up, stopping short of the crown,
+  // a bit thinner than the trunk with a rounded tip. arms: a count to force, else picked by height.
+  const nArms = arms != null ? arms : h < 18 ? (r() < 0.5 ? 1 : 0) : h < 34 ? 1 + (r() < 0.6 ? 1 : 0) : 2 + (r() < 0.45 ? 1 : 0);
+  const aw = Math.max(2, Math.round(w * 0.75)), half = aw / 2;
+  const firstSide = r() < 0.5 ? 1 : -1, used = [];
   for (let a = 0; a < nArms; a++) {
-    const side = (a + (seed & 1)) % 2 ? 1 : -1, ay = foot - Math.round(h * (0.42 + r() * 0.2)), out = Math.round(w * (0.9 + r() * 0.5)) + 2;
-    const up = Math.round(h * (0.18 + r() * 0.24)), ex = side < 0 ? cx - Math.floor(w / 2) - out : cx + Math.ceil(w / 2) + out - aw;
-    // the elbow
-    for (let y = ay - aw + 1; y <= ay; y++) for (let x = Math.min(ex, cx), x1 = Math.max(ex + aw, cx); x < x1; x++) put(x, y, y === ay ? P[3] : y === ay - aw + 1 ? P[0] : P[1]);
-    for (let y = ay - aw - up; y <= ay; y++) { const d = y - (ay - aw - up); col(ex + (d === 0 ? 1 : 0), aw - (d === 0 ? 2 : 0), y, ay - aw - up, foot); }
+    const side = a % 2 ? -firstSide : firstSide;
+    // two arms on one side sit at different heights
+    let ay = foot - Math.round(h * (0.34 + r() * 0.18)); if (used.some(v => Math.abs(v - ay) < aw + 3)) ay -= aw + 4; used.push(ay);
+    const R = Math.max(aw, Math.round(w * (0.7 + r() * 0.5)) + 1);              // the elbow's radius
+    const tipY = Math.min(ay - R - 2, foot - Math.round(h * (0.62 + r() * 0.2)));  // never above the crown
+    const xs = cx + side * (w / 2 - 0.5);                                           // where it leaves the trunk
+    const xa = xs + side * R;                                                       // the upright part's center
+    const disc = (px, py) => { for (let y = Math.floor(py - half); y <= py + half; y++) for (let x = Math.floor(px - half); x <= px + half; x++) {
+      const dx = x - px, dy = y - py; if (dx * dx + dy * dy > half * half + 0.3) continue;
+      put(x, y, dx < -half * 0.4 ? P[0] : dx > half * 0.5 ? P[3] : dy > half * 0.4 ? P[2] : P[1]); } };
+    // the elbow: a quarter circle from sideways to straight up
+    for (let t = 0; t <= Math.PI / 2 + 0.01; t += 0.08) disc(xs + side * R * Math.sin(t), ay - R * (1 - Math.cos(t)));
+    // the upright part, ribbed like the trunk, rounded at the tip
+    for (let y = tipY; y <= ay - R; y++) { const d = y - tipY; col(Math.round(xa - half) + (d === 0 && aw > 2 ? 1 : 0), aw - (d === 0 && aw > 2 ? 2 : 0), y, tipY, foot); }
   }
 };
 // Palo verde: green bark, low branching trunks, an airy yellow-green canopy (s = scale, 1 = a full tree)
@@ -826,15 +838,15 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
     // BACK street px above the stone wall)
     const rnd = fgRand(WW * 7 + maxEdge), plants = [], BACK = 6;
     // a carpet of bushes over the whole band, rows a few px apart, jittered so it doesn't read as a grid
-    for (let y = 3, row = 0; y < maxEdge; y += 4, row++) for (let x = (row % 2) * 5 - 4; x < WW + 6; x += 9) {
+    for (let y = 3, row = 0; y < maxEdge; y += 6, row++) for (let x = (row % 2) * 7 - 4; x < WW + 6; x += 14) {
       const px = Math.round(x + (rnd() - 0.5) * 6), py = Math.round(y + (rnd() - 0.5) * 3), e = edge[Math.max(0, Math.min(WW - 1, px))];
-      if (py > e - BACK || py < 2) continue;
+      if (py > e - BACK || py < 2 || rnd() < 0.25) continue;                // a few gaps, so some ground shows
       if (Math.abs(px - signX) < 6 && Math.abs(py - signFoot) < 4) continue;
       const roll = rnd();
       plants.push({ x:px, y:py, depth:py / Math.max(30, maxEdge), type:roll < 0.62 ? 'creosote' : roll < 0.78 ? 'prickly' : roll < 0.88 ? 'aloe' : roll < 0.95 ? 'agave' : 'barrel', seed:(rnd() * 1e6) | 0 });
     }
     // and standing up out of it: saguaros, palo verdes, ocotillo
-    const count = Math.round(WW * maxEdge / 260);
+    const count = Math.round(WW * maxEdge / 300);
     for (let i = 0, left = count; i < count * 3 && left > 0; i++) {
       const x = Math.round(rnd() * WW), e = edge[Math.max(0, Math.min(WW - 1, x))]; if (e < BACK + 4) continue;
       const y = Math.round(2 + rnd() * (e - BACK - 2)), depth = y / Math.max(30, maxEdge);   // 0 far .. 1 near
@@ -842,18 +854,17 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
       const roll = rnd();
       plants.push({ x, y, depth, type:roll < 0.45 ? 'saguaro' : roll < 0.85 ? 'paloverde' : 'ocotillo', seed:(rnd() * 1e6) | 0 }); left--;
     }
-    // a few big saguaros near the front, standing tall against the range
-    [0.07, 0.47, 0.86].forEach((f, i) => { const x = Math.round(WW * f), e = edge[Math.min(WW - 1, x)]; if (e > BACK + 10) plants.push({ x, y:Math.min(e - BACK, Math.round(e * (0.6 + (i % 2) * 0.25))), depth:1, type:'saguaro', seed:i * 977 + 13, big:true }); });
     plants.sort((a, b) => a.y - b.y).forEach(p => {
       const ctx = p.y < signFoot ? bg : fg, fy = p.y + UP;
       if (p.type === 'saguaro' || p.type === 'paloverde') {
-        const h = p.type === 'saguaro' ? Math.round((p.big ? 52 : 10) + p.depth * (p.big ? 22 : 24) + (p.seed % 9)) : 0;
-        const w = p.type === 'saguaro' ? (h > 50 ? 7 : h > 30 ? 5 : 3) : 0, box = p.type === 'saguaro' ? h + 4 : 40, bw = p.type === 'saguaro' ? 40 : 56;
-        const spr = fgSprite(bw, box, (put) => p.type === 'saguaro' ? fgSaguaro(put, bw >> 1, box - 1, h, w, p.seed, false) : fgPaloVerde(put, bw >> 1, box - 1, 0.35 + p.depth * 0.5, p.seed, false));
+        // smaller the farther back they stand, like the trees on the other streets; a mix of no arms, one and two
+        const h = p.type === 'saguaro' ? Math.round(9 + p.depth * 30 + (p.seed % 5)) : 0, arms = [0, 1, 1, 2, 2, 0, 1, 2][p.seed % 8];
+        const w = p.type === 'saguaro' ? (h > 30 ? 5 : h > 18 ? 4 : 3) : 0, box = p.type === 'saguaro' ? h + 4 : 40, bw = p.type === 'saguaro' ? 40 : 56;
+        const spr = fgSprite(bw, box, (put) => p.type === 'saguaro' ? fgSaguaro(put, bw >> 1, box - 1, h, w, p.seed, false, arms) : fgPaloVerde(put, bw >> 1, box - 1, 0.25 + p.depth * 0.45, p.seed, false));
         ctx.drawImage(spr, p.x - (bw >> 1), fy - box + 1);
       } else {
         const spr = fgPlant(p.type, p.seed);
-        const k = p.depth < 0.35 && p.type !== 'ocotillo' ? 0.6 : 1;     // far off, the small stuff is smaller
+        const k = 0.5 + p.depth * 0.5;                                     // far off, the small stuff is smaller
         ctx.drawImage(spr, Math.round(p.x - spr.width * k / 2), Math.round(fy - spr.height * k + 1), Math.round(spr.width * k), Math.round(spr.height * k));
       }
     });
