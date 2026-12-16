@@ -44,6 +44,13 @@ const SOLO_COURSES = [
     { title:'Moving them to yes', subs:['Mirroring without copying', 'Leaning in at the right time', 'Handing over the pen'] },
   ] },
 ];
+// Duncan 2026-12-15: for reps on a plan, the Pro neighborhoods (tools/game/prohoods.js) take over from the outlines
+// above: Objections (five units) on the DIY ranch streets, Switchovers in old town (coming soon: it waits on Zak's
+// pitch), Working your area, Body language at the beach, Closing and Mentality (those three on the suburb for now).
+if (SOLO_HOOD && typeof PRO_COURSES !== 'undefined' && typeof basicsOn === 'function' && basicsOn()) {
+  const sw = SOLO_COURSES.find(c => c.id === 'switch');
+  SOLO_COURSES.splice(1, SOLO_COURSES.length - 1, ...PRO_COURSES.map(c => c.soon ? { ...sw, paid:true, soon:true } : { ...c, pro:true }));
+}
 const SO_THEMES = {
   suburb:{ houses:['subA', 'subB', 'subC'], bosses:['subBrick', 'subGrand'], bg:'#1b3a2b',
     streets:['Meadowbrook Ln', 'Stonegate Dr', 'Willow Creek Ct', 'Fox Run Rd', 'Heritage Oaks Blvd', 'Briarwood Way'] },
@@ -70,9 +77,11 @@ if (SOLO_HOOD && typeof categories !== 'undefined') appSafe('solo courses', () =
   const done = new Set((APP && APP.doneLessons) || []);
   SOLO_COURSES[0].units = categories.slice();
   SOLO_COURSES.slice(1).forEach(c => {
-    c.units = c.units.map(u => ({ title:u.title, meta:u.subs.length + ' lessons',
-      subs:u.subs.map(t => ({ title:t, status:APP.labOpen && done.has(t) ? 'done' : 'locked' })) }));
+    if (c.pro) { c.units = proCourseUnits(c); return; }
+    c.units = c.units.map(u => ({ title:u.title, meta:c.soon ? 'Coming soon' : u.subs.length + ' lessons',
+      subs:u.subs.map(t => ({ title:t, status:APP.labOpen && done.has(t) ? 'done' : 'locked', ...(c.soon ? { soon:true } : {}) })) }));
   });
+  if (SOLO_COURSES.some(c => c.pro) && typeof BOSSES !== 'undefined') proBossesInto(BOSSES);
   let saved = null; try { saved = localStorage.getItem(SO_COURSE_KEY); } catch (e) {}
   soloSetCourse(saved || 'basics');
 });
@@ -3036,7 +3045,7 @@ if (SOLO_HOOD && typeof onHouseTap === 'function') appSafe('beach paywall', () =
   onHouseTap = function(st){
     if (soloCourse && soloCourse.paid && !street.busy && typeof planIsPro === 'function' && !planIsPro() && stopStatus(st) !== 'locked') {
       haptic('wrong'); closePopups();
-      if (typeof openGoPro === 'function') openGoPro('Body language comes with SLAB Pro.');
+      if (typeof openGoPro === 'function') openGoPro(`${soloCourse.title} comes with SLAB Pro.`);
       return;
     }
     return baseTap.apply(this, arguments);
