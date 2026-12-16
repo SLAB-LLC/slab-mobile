@@ -437,23 +437,29 @@ if (APP && APP.features && APP.features.aceLibrary && APP.brand && !APP.brand.is
   const rgb = (h) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   const spine = (c) => `linear-gradient(90deg, ${mix(c, '#000000', 0.18)} 0 6%, ${mix(c, '#ffffff', 0.16)} 6% 12%, ${c} 12%)`;
-  const inks = [ink, acc, mix(ink, '#ffffff', 0.32), mix(acc, '#000000', 0.3), mix(ink, '#ffffff', 0.16), mix(acc, ink, 0.5)];
-  const card = `background:#f8f9fb; border:3px solid ${ink}; box-shadow:4px 4px 0 ${ink};`;
+  // a dark brand (Forge, 2026-12-16) has a light ink: cards on its own night surface instead of white paper, framed
+  // in its accent, the spines in deep tones the white labels read on
+  const lum = (h) => { const [r, g, b] = rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+  const dark = lum(ink) > 0.6;
+  const base = dark ? mix(okHex(APP.brand.background, '#0e0c12'), '#ffffff', 0.16) : ink;
+  const frame = dark ? mix(acc, '#000000', 0.35) : ink, paper = dark ? mix(okHex(APP.brand.background, '#0e0c12'), '#ffffff', 0.06) : '#f8f9fb';
+  const inks = [base, acc, mix(base, '#ffffff', dark ? 0.12 : 0.32), mix(acc, '#000000', 0.3), mix(base, '#ffffff', dark ? 0.22 : 0.16), mix(acc, base, 0.5)];
+  const card = `background:${paper}; border:3px solid ${frame}; box-shadow:4px 4px 0 ${frame};`;
   document.head.insertAdjacentHTML('beforeend', `<style>
     html .lib-entry, html .lib-entry:hover, html .ace-shelf{ ${card} }
-    html .lib-entry .lib-entry-title{ color:${ink}; text-shadow:2px 2px 0 ${mix(acc, '#ffffff', 0.72)}; }
-    html .lib-entry .lib-entry-sub{ color:${mix(ink, '#ffffff', 0.34)}; }
+    html .lib-entry .lib-entry-title{ color:${ink}; text-shadow:2px 2px 0 ${dark ? mix(acc, '#000000', 0.45) : mix(acc, '#ffffff', 0.72)}; }
+    html .lib-entry .lib-entry-sub{ color:${dark ? mix(ink, '#000000', 0.3) : mix(ink, '#ffffff', 0.34)}; }
     html .lib-entry-sub b, html .lib-entry .shelf-count{ color:${acc}; }
-    html .ace-book, html .ace-book:nth-child(n){ border-color:${ink}; box-shadow:inset -6px 0 0 rgba(0,0,0,.2), inset 3px 0 0 rgba(255,255,255,.1); color:#fff; }
+    html .ace-book, html .ace-book:nth-child(n){ border-color:${frame}; box-shadow:inset -6px 0 0 rgba(0,0,0,.2), inset 3px 0 0 rgba(255,255,255,.1); color:#fff; }
     ${inks.slice(0, 3).map((c, i) => `html .ace-shelf-row:nth-child(1) .ace-book:nth-child(${i + 1}){ background:${spine(c)}; }`).join(' ')}
     ${inks.slice(3).map((c, i) => `html .ace-shelf-row:nth-child(2) .ace-book:nth-child(${i + 1}){ background:${spine(c)}; }`).join(' ')}
     html .ace-book::before{ background:#fff; box-shadow:0 5px 0 #fff; opacity:.75; }
     html .ace-book > i, html .ace-book b{ color:#fff; }
     html .ace-book span{ color:rgba(255,255,255,.75); }
-    html .ace-plank{ background:linear-gradient(180deg, ${acc} 0 3px, ${ink} 3px); border-color:${ink}; box-shadow:none; }
-    html .ace-ic.k-audio, html .ace-ic.k-doc, html .ace-ic.k-form{ background:${mix(ink, '#ffffff', 0.88)}; color:${ink}; }
-    html .ace-ic.k-pdf, html .ace-ic.k-slides{ background:${mix(acc, '#ffffff', 0.86)}; color:${acc}; }
-    html .ace-ic.k-sheet, html .ace-ic.k-image{ background:${mix(ink, '#ffffff', 0.8)}; color:${mix(ink, '#ffffff', 0.15)}; }
+    html .ace-plank{ background:linear-gradient(180deg, ${acc} 0 3px, ${frame} 3px); border-color:${frame}; box-shadow:none; }
+    html .ace-ic.k-audio, html .ace-ic.k-doc, html .ace-ic.k-form{ background:${dark ? mix(base, '#ffffff', 0.08) : mix(ink, '#ffffff', 0.88)}; color:${ink}; }
+    html .ace-ic.k-pdf, html .ace-ic.k-slides{ background:${dark ? mix(acc, '#000000', 0.7) : mix(acc, '#ffffff', 0.86)}; color:${acc}; }
+    html .ace-ic.k-sheet, html .ace-ic.k-image{ background:${dark ? mix(base, '#ffffff', 0.16) : mix(ink, '#ffffff', 0.8)}; color:${dark ? ink : mix(ink, '#ffffff', 0.15)}; }
   </style>`);
   renderAce();
 });
