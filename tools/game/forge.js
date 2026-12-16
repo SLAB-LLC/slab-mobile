@@ -469,6 +469,7 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
     const isYard = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= GW || y >= GH || !mask || !mask[y * GW + x]) return false;
       const i = (y * GW + x) * 4; return now[i] === was[i] && now[i + 1] === was[i + 1] && now[i + 2] === was[i + 2]; };
     const toUV = (x, y) => { const a = x - street.X0, b = 2 * (y - street.Y0); return { u:(b + a) / 2, v:(b - a) / 2 }; };
+    const yard = [];
     const TYPES = ['barrelCluster', 'sotol', 'boulder', 'agave', 'organPipe', 'sage', 'prickly', 'boulder', 'ocotilloBig', 'sotol', 'barrel', 'sage', 'aloe', 'boulder', 'pot', 'barrelCluster', 'agave', 'sage'];
     for (let y = 16, row = 0; y < GH - 8; y += 19, row++) for (let x = (row % 2) * 17 + 8; x < street.WW - 6; x += 34) {
       if (fgHash(x * 3 + 7, y * 5 + 1) < 0.35) continue;
@@ -477,12 +478,38 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
       const q = toUV(sx, sy);
       if (street.stops.some(s => q.u > s.ub - 3 && q.u < s.U + 3 && q.v > s.vb - 3 && q.v < s.V + 3)) continue;
       if (busy.some(o => Math.hypot(o.x - sx, o.y - sy) < o.r)) continue;
-      const type = TYPES[(fgHash(sx, sy * 7) * TYPES.length) | 0], src = fgPlant(type, (sx * 7 + sy) | 0), c = document.createElement('canvas');
-      c.className = 'fg-yard'; c.setAttribute('aria-hidden', 'true'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
-      Object.assign(c.style, { position:'absolute', imageRendering:'pixelated', pointerEvents:'none', left:Math.round((sx - src.width / 2) * S) + 'px', top:Math.round((sy - src.height + 1) * S) + 'px', width:Math.round(src.width * S) + 'px', height:Math.round(src.height * S) + 'px', zIndex:objZ(q.u, q.v) });
-      wrap.appendChild(c); busy.push({ x:sx, y:sy, r:type === 'boulder' ? 8 : 12 });
+      const type = TYPES[(fgHash(sx, sy * 7) * TYPES.length) | 0];
+      yard.push({ x:sx, y:sy, z:objZ(q.u, q.v), src:fgPlant(type, (sx * 7 + sy) | 0) });
+      busy.push({ x:sx, y:sy, r:type === 'boulder' ? 8 : 12 });
     }
+    street.fgYard = yard;
+    drawYard();
   };
+  // The yard plants are drawn onto one layer per strip of yard between two houses, not a canvas each (Alston
+  // 2026-12-16: ~250 little canvases made the page heavy enough that phones killed it, a black screen until the app
+  // reloaded it). Each layer sits just above the house behind its strip and below the one in front, the same as the
+  // plants did one by one; the rep and the rest of the street's life now always pass in front of the plants of
+  // their own strip (they keep to the walks, so it rarely shows). Call it again after changing street.fgYard.
+  const drawYard = () => {
+    const wrap = $('path-wrap'); if (!wrap) return;
+    const S = street.S;
+    wrap.querySelectorAll('.fg-yard').forEach(e => e.remove());
+    const bands = new Map();
+    (street.fgYard || []).forEach(p => { const b = Math.floor(p.z / 10000); if (!bands.has(b)) bands.set(b, []); bands.get(b).push(p); });
+    bands.forEach((list, b) => {
+      list.sort((p, q) => p.z - q.z || p.x - q.x);
+      const x0 = Math.floor(Math.min(...list.map(p => p.x - p.src.width / 2))), x1 = Math.ceil(Math.max(...list.map(p => p.x + p.src.width / 2)));
+      const y0 = Math.floor(Math.min(...list.map(p => p.y - p.src.height + 1))), y1 = Math.ceil(Math.max(...list.map(p => p.y + 1)));
+      const c = document.createElement('canvas'); c.className = 'fg-yard'; c.setAttribute('aria-hidden', 'true');
+      c.width = x1 - x0; c.height = y1 - y0;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      list.forEach(p => g.drawImage(p.src, Math.round(p.x - p.src.width / 2) - x0, Math.round(p.y - p.src.height + 1) - y0));
+      Object.assign(c.style, { position:'absolute', imageRendering:'pixelated', pointerEvents:'none', left:Math.round(x0 * S) + 'px', top:Math.round(y0 * S) + 'px',
+        width:Math.round(c.width * S) + 'px', height:Math.round(c.height * S) + 'px', zIndex:b * 10000 + 1000 });
+      wrap.appendChild(c);
+    });
+  };
+  street.fgYardDraw = drawYard;
 });
 
 // ============ THE SKY: STARS, THE MILKY WAY, THE SANTA CATALINAS ============
@@ -1118,7 +1145,8 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
     const cu = courtUV();
     clearTrees((u, v) => u > cu.u0 - 30 && u < cu.u1 + 40 && v > cu.v0 - 24 && v < cu.v1 + 60);
     { const cs = [[cu.u0, cu.v0], [cu.u1, cu.v0], [cu.u0, cu.v1], [cu.u1, cu.v1]].map(([u, v]) => isoPt(u, v)), x0 = Math.min(...cs.map(p => p.x)), x1 = Math.max(...cs.map(p => p.x)), y0 = Math.min(...cs.map(p => p.y)), y1 = Math.max(...cs.map(p => p.y));
-      wrap.querySelectorAll('canvas.st-tree, canvas.fg-yard').forEach(t => { const fx = parseFloat(t.style.left) / S + parseFloat(t.style.width) / S / 2, fy = parseFloat(t.style.top) / S + parseFloat(t.style.height) / S; if (fx > x0 - 18 && fx < x1 + 18 && fy > y0 && fy < y1 + 110) t.style.display = 'none'; }); }
+      wrap.querySelectorAll('canvas.st-tree').forEach(t => { const fx = parseFloat(t.style.left) / S + parseFloat(t.style.width) / S / 2, fy = parseFloat(t.style.top) / S + parseFloat(t.style.height) / S; if (fx > x0 - 18 && fx < x1 + 18 && fy > y0 && fy < y1 + 110) t.style.display = 'none'; });
+      if (street.fgYard && street.fgYardDraw) { street.fgYard = street.fgYard.filter(p => !(p.x > x0 - 18 && p.x < x1 + 18 && p.y > y0 && p.y < y1 + 110)); street.fgYardDraw(); } }
     const mid = (cu.u0 + cu.u1) / 2, vm = (cu.v0 + cu.v1) / 2;
     const pl = PB.map((look, i) => ({ look, el:mk(wrap), u:i ? cu.u1 - 14 : cu.u0 + 14, v:vm, tv:vm, swing:0 }));
     const ball = document.createElement('i'); ball.className = 'fg-ball'; ball.setAttribute('aria-hidden', 'true'); wrap.appendChild(ball);
