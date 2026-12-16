@@ -150,7 +150,8 @@ window.SLAB_HOODS = [
 ];
 
 function basicsOn(){ return !!(APP && APP.me.solo && PLAN); }
-const basicsById = (id) => BASICS.find(l => l.id === id);
+// the Pro trainings (prohoods.js) play in the same player
+const basicsById = (id) => BASICS.find(l => l.id === id) || (window.PRO_LESSON_BY_ID ? window.PRO_LESSON_BY_ID(id) : null);
 
 // ---- the training: Chad and his slideshow ----
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -261,7 +262,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 function basicsPlay(host, ref, onDone){
   const data = basicsById(ref.id); if (!data || !host) return;
-  host.classList.add('ct');
+  host.classList.add('ct'); host.classList.toggle('pro', !!data.pro);
   host.innerHTML = `<div class="ct-screen"><div class="ct-h"></div><div class="ct-pts"></div><i class="ph-fill ct-ico" aria-hidden="true"></i><div class="ct-n"></div></div>
     <div class="ct-floor"></div><canvas class="ct-chad" width="184" height="168" aria-hidden="true"></canvas>
     <div class="ct-say" aria-live="polite"></div><div class="ct-tap"></div><div class="ct-nav"><button type="button" class="ct-prev">‹ Back</button><button type="button" class="ct-next">Next ›</button></div><div class="ct-bar">${data.slides.map(() => '<i></i>').join('')}</div>`;
@@ -305,13 +306,20 @@ function basicsPlay(host, ref, onDone){
     i = n;
     const s = data.slides[i], w = host.clientWidth || 340;
     if (gate) { gate.stop(); gate = null; }
-    const scr = host.querySelector('.ct-screen'); scr.classList.remove('vid', 'why'); scr.querySelectorAll('.ct-vid, .ct-why').forEach(e => e.remove());
+    const scr = host.querySelector('.ct-screen'); scr.classList.remove('vid', 'why', 'gold', 'fig'); scr.querySelectorAll('.ct-vid, .ct-why, .ct-fig, .ct-gold, .ct-more').forEach(e => e.remove());
     tapEl.textContent = '';
-    if (s.video && s.video.yt) gate = basicsVideoGate(host, s.video, ref);
+    if (s.video && s.video.upload) gate = basicsUploadGate(host, s.video, ref);
+    else if (s.video && s.video.yt) gate = basicsVideoGate(host, s.video, ref);
     else if (s.video && s.video.url) gate = basicsLinkGate(host, s.video, ref);
     else if (s.input === 'why') gate = basicsWhyGate(host);
     host.querySelector('.ct-h').textContent = s.h;
     host.querySelector('.ct-pts').innerHTML = s.pts.map(p => `<div class="ct-pt">${esc(p)}</div>`).join('');
+    // Pro slides: a gold nugget's credit, a drawing beside the points, an optional link
+    if (s.gold) { scr.classList.add('gold'); host.querySelector('.ct-h').insertAdjacentHTML('beforebegin', `<div class="ct-gold">Gold nugget · ${esc(s.gold)}</div>`); }
+    if (s.fig && typeof proFig === 'function') { scr.classList.add('fig'); scr.insertAdjacentHTML('beforeend', proFig(s.fig)); }
+    if (s.more) { const m = document.createElement('div'); m.className = 'ct-more'; m.innerHTML = `<button type="button">▶ ${esc(s.more.label)}</button>`;
+      m.querySelector('button').onclick = (e) => { e.stopPropagation(); haptic('tap'); if (APP && typeof appCall === 'function') appCall('adOpen', { url:s.more.url }).catch(() => {}); else window.open(s.more.url, '_blank'); };
+      host.querySelector('.ct-pts').after(m); }
     const ico = host.querySelector('.ct-ico'); ico.className = 'ph-fill ct-ico ' + s.icon;
     host.querySelector('.ct-n').textContent = `${i + 1} / ${data.slides.length}`;
     host.querySelectorAll('.ct-bar i').forEach((b, k) => b.classList.toggle('on', k <= i));
@@ -364,11 +372,36 @@ if (typeof showQuestion === 'function') {
 // through once (or is reviewing a finished lesson) can skip. If the player page never reports (an older copy of
 // the site), the slide opens after the video's full length instead.
 const basicsWatchedKey = (yt) => 'slab.watched.' + yt + '.' + ((APP && APP.me.id) || '');
+// ---- an uploaded SLAB video (training_videos, e.g. Marshall's): plays in the slide, through to the end ----
+function basicsUploadGate(host, v, ref){
+  let finished = (ref && ref.status === 'done'); try { finished = finished || localStorage.getItem(basicsWatchedKey(v.upload)) === '1'; } catch (e) {}
+  const scr = host.querySelector('.ct-screen'); scr.classList.add('vid');
+  const box = document.createElement('div'); box.className = 'ct-vid';
+  box.innerHTML = '<div class="lv-real-wait">Loading video…</div><div class="ct-vbar"><i></i></div>';
+  box.addEventListener('click', (e) => e.stopPropagation());
+  scr.appendChild(box);
+  const bar = box.querySelector('.ct-vbar i'), tap = host.querySelector('.ct-tap');
+  const label = () => { tap.textContent = finished ? 'TAP ▸' : 'WATCH IT ALL'; };
+  const done = () => { if (finished) return; finished = true; try { localStorage.setItem(basicsWatchedKey(v.upload), '1'); } catch (e) {} bar.style.width = '100%'; label(); haptic('success'); };
+  let max = 0, vid = null;
+  const mount = (url) => {
+    if (!url || !document.contains(box)) { if (document.contains(box)) { box.querySelector('.lv-real-wait').textContent = 'Video could not load.'; done(); } return; }
+    vid = document.createElement('video'); vid.src = url; vid.controls = true; vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.autoplay = true;
+    vid.addEventListener('timeupdate', () => { if (vid.currentTime > max + 2.5) vid.currentTime = max; else max = Math.max(max, vid.currentTime);   // no skipping ahead
+      if (vid.duration > 0) bar.style.width = Math.min(100, max / vid.duration * 100) + '%'; if (vid.duration > 0 && max >= vid.duration - 2) done(); });
+    vid.addEventListener('ended', done);
+    box.querySelector('.lv-real-wait').replaceWith(vid);
+  };
+  if (APP && typeof appCall === 'function') appCall('videoUrl', { id:v.upload }).then(mount).catch(() => mount(null)); else mount(null);
+  label();
+  return { done: () => finished, nudge: () => {}, stop: () => { if (vid) vid.pause(); } };
+}
 function basicsVideoGate(host, v, ref){
   let seen = false, finished = (ref && ref.status === 'done'); try { finished = finished || localStorage.getItem(basicsWatchedKey(v.yt)) === '1'; } catch (e) {}
   const scr = host.querySelector('.ct-screen'); scr.classList.add('vid');
   const box = document.createElement('div'); box.className = 'ct-vid';
-  box.innerHTML = `<iframe src="${YT_PLAYER}?v=${encodeURIComponent(v.yt)}&autoplay=1&lock=1" allow="autoplay; encrypted-media" title="${esc(v.by || 'Video')}"></iframe><div class="ct-vbar"><i></i></div>`;
+  const clip = (v.start ? `&start=${v.start | 0}` : '') + (v.end ? `&end=${v.end | 0}` : '');
+  box.innerHTML = `<iframe src="${YT_PLAYER}?v=${encodeURIComponent(v.yt)}&autoplay=1&lock=1${clip}" allow="autoplay; encrypted-media" title="${esc(v.by || 'Video')}"></iframe><div class="ct-vbar"><i></i></div>`;
   box.addEventListener('click', (e) => e.stopPropagation());
   scr.appendChild(box);
   const bar = box.querySelector('.ct-vbar i'), tap = host.querySelector('.ct-tap');
@@ -498,11 +531,14 @@ if (APP && APP.me.solo) appSafe('why plaque', () => {
 // ---- put the neighborhood on the street ----
 if (APP && basicsOn() && !(APP.features.companyLessons && APP.lessons && APP.lessons.length)) appSafe('sales basics', () => {
   const done = new Set(APP.doneLessons || []);
+  // in order, no skipping: each training opens once the one before it is passed. A "vet" level would open every
+  // door and the boss at once (normalizePath, bossStatus), so Sales Basics treats every rep as a rookie.
+  if (ME.level === 'vet') ME.level = 'rookie';
   let open = true;
-  const subs = BASICS.map(l => {
+  const subs = BASICS.map((l, k) => {
     const status = done.has(l.id) ? 'done' : open ? 'active' : 'locked';
-    if (status === 'active') open = false;
-    return { id:l.id, title:l.title, description:null, status, video:{ type:'chad', url:null, duration:l.mins * 60 }, quiz:l.quiz, passMark:2 };
+    if (status !== 'done') open = false;
+    return { id:l.id, title:`${k + 1}. ${l.title}`, description:null, status, video:{ type:'chad', url:null, duration:l.mins * 60 }, quiz:l.quiz, passMark:2 };
   });
   categories.splice(0, categories.length, { title:BASICS_UNIT, meta:`${BASICS.length} trainings`, subs });
   Object.keys(BOSSES).forEach(k => delete BOSSES[k]);
@@ -567,4 +603,55 @@ if (APP && basicsOn()) appSafe('basics vault gate', () => {
   swap('#vx .vx-reps', (b) => basicsVaultLocked() ? 'This is the Vault: real pitches, full days of top reps knocking doors. ' + BASICS_VAULT_LINE : chadOn() ? 'This is the Vault: real pitches, full days of top reps knocking doors. Pick a rep and listen door by door while you drive.' : b);
   swap('.nav-marshall', (b) => chadOn() ? 'Tap Chad to text him a question. He knows the basics and you get three a day. Marshall answers in Pro.' : b);
   swap('.navbtn[data-page="library"]', () => 'The Lab is your Sales Basics street: seven trainings with Chad, then a boss fight. More neighborhoods open with Pro.');
+});
+
+// ============ ZAK IN THE VAULT (solo reps) ============
+// Zak Kornfeld gets a card in every solo rep's Vault, beside the other top reps. His recorded days unlock by plan:
+// Free hears his first day, Pro his first 10, and the Zak Pak (an add-on, not sold yet) every one of them.
+// Until his recordings are loaded, the card says they're coming. His days are found by name, whatever id the
+// server gives him; a Zak Pak rep is marked by PLAN.zakPak (or 'zak' in PLAN.addons) once the server sends it.
+const ZAK_FREE_DAYS = 1, ZAK_PRO_DAYS = 10;
+const zakPakOwned = () => !!(PLAN && (PLAN.zakPak || (Array.isArray(PLAN.addons) && PLAN.addons.includes('zak'))));
+const zakDayLimit = () => zakPakOwned() ? Infinity : planIsPro() ? ZAK_PRO_DAYS : ZAK_FREE_DAYS;
+let zakVaultId = null;
+const zakDayOpen = (dayId) => {
+  const d = VX.reps.find(r => r.id === dayId); if (!d || !zakVaultId || d.who !== zakVaultId) return true;
+  return vxDaysOf(zakVaultId).findIndex(x => x.id === dayId) < zakDayLimit();
+};
+function zakPakPitch(){
+  haptic('wrong');
+  if (!planIsPro()) { openGoPro('Pro opens 10 of Zak’s days. The Zak Pak opens all of them.'); return; }
+  planSheet(`<h2>The Zak Pak</h2><p class="ss-sub">Pro opens Zak’s first ${ZAK_PRO_DAYS} days. Every day he ever recorded, his live sales and his old Sunday trainings come with the Zak Pak, an add-on to Pro. It’s on the way.</p>
+    <button class="pl-go" type="button" data-close>Got it</button>`, 'zak-pak');
+}
+if (APP && APP.me && APP.me.solo && PLAN && typeof VX !== 'undefined' && typeof ZK_COACH_SHEET === 'string' && ZK_COACH_SHEET.startsWith('data:image')) appSafe('zak in the vault', () => {
+  if (VX.people === VX.reps) VX.people = VX.reps.slice();
+  let p = VX.people.find(x => /^zak\b/i.test(String(x.name)));
+  if (!p) VX.people.push(p = { id:'zak', name:'Zak Kornfeld', ini:'ZK', color:'#FF7A1A' });
+  zakVaultId = p.id;
+  buildAvatarFrames(ZK_COACH_SHEET).then(f => { avatarFrames.zakVault = f; try { vxRenderDays(); } catch (e) {} }).catch(() => {});
+  VX_AVK[p.id] = 'zakVault'; VX_TAG[p.id] = VX_TAG[p.id] || '2x Golden Door Winner';
+  const baseDays = vxRenderDays;
+  vxRenderDays = function(){
+    baseDays();
+    if (vxRepOpen || vxDaysOf(zakVaultId).length) return;
+    const card = document.querySelector(`#vx-days .vx-rc[data-rep="${zakVaultId}"]`); if (!card) return;
+    const sm = card.querySelector('small'); if (sm) sm.textContent = 'Days coming soon';
+    card.onclick = () => { haptic('tap'); showToast('Zak’s recorded days are on the way', 'ph-headphones'); };
+  };
+  const baseOpen = vxOpenDay;
+  vxOpenDay = function(rid, n, t){ if (!zakDayOpen(rid)) return zakPakPitch(); return baseOpen(rid, n, t); };
+  const basePass = vxPass;
+  vxPass = function(c){ return zakDayOpen(c.rep) && basePass(c); };
+  const baseRep = vxRenderRep;
+  vxRenderRep = function(el, rid){
+    baseRep(el, rid);
+    if (rid !== zakVaultId || zakPakOwned()) return;
+    el.querySelectorAll('.vx-day[data-day]').forEach(d => {
+      if (zakDayOpen(d.dataset.day) || d.classList.contains('pro-locked')) return;
+      d.classList.add('pro-locked');
+      d.insertAdjacentHTML('beforeend', '<span class="pro-tag"><i class="ph-fill ph-lock-simple" aria-hidden="true"></i>ZAK PAK</span>');
+      d.onclick = (e) => { e.stopPropagation(); zakPakPitch(); };
+    });
+  };
 });
