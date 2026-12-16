@@ -802,6 +802,8 @@ appSafe('rep', initRep);
                  for f in sorted(glob.glob(os.path.join(HERE, 'intro-art', '*.webp')))}
     intro = intro.replace('/*INTRO_ART*/{}', json.dumps(intro_art))
     zak = open(os.path.join(HERE, 'zak.js'), encoding='utf-8').read()
+    # Forge Enterprises' Tucson night street, on Zak's road layout; inlined right after zak.js (skin 'forge')
+    zak += '\n\n' + open(os.path.join(HERE, 'forge.js'), encoding='utf-8').read()
     # the Solo rep's own street (a suburb on Zak's road layout); after zak so the two never both run
     solo = open(os.path.join(HERE, 'solo.js'), encoding='utf-8').read()
     # the Solo Library's blitz calendar (opens the Library tab for Solo reps)
