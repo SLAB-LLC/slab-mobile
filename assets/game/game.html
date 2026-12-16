@@ -838,8 +838,6 @@
   .vx-h{ font:400 8px/1 'Press Start 2P', monospace; color:#8d8577; letter-spacing:1px; margin:18px 2px 9px; display:flex; justify-content:space-between; align-items:center; }
   .vx-h span:last-child{ font:600 11px/1 'Barlow', sans-serif; letter-spacing:0; color:#7d766a; }
   .vx-box{ background:#17140f; box-shadow:0 0 0 2px var(--pxb), var(--pxs); }
-  .vx-rec{ padding:4px 12px; } .vx-rec > div{ display:flex; gap:10px; align-items:center; padding:8px 0; font:600 13px/1.3 'Barlow', sans-serif; color:#e9e2d3; }
-  .vx-rec > div + div{ border-top:2px solid #221e18; } .vx-rec i{ color:var(--g); font-size:16px; flex:none; }
   .vx-row{ display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:11px; align-items:center; padding:11px 12px; width:100%; text-align:left; background:none; border:0; color:inherit; border-bottom:2px solid #221e18; cursor:pointer; font:inherit; }
   .vx-row:last-child{ border-bottom:0; }
   .vx-row b{ display:block; font-size:14.5px; font-weight:700; line-height:1.25; }
@@ -2548,7 +2546,7 @@
     <!-- RECORDINGS PAGE -->
     <section class="page" id="page-recordings" style="position:relative;">
       <div id="recordings-content"><div class="vx" id="vx">
-        <div class="vx-top"><h1 style="margin:0"><div class="vx-ttlrow"><button class="vx-ttl" id="vx-ttl" aria-label="The Vault. Replay the door">THE VAULT</button></div></h1><div class="vx-seg" data-v="days" role="tablist" aria-label="Vault section"><button class="on" data-v="days" role="tab" aria-selected="true"><span class="vx-lbl"><canvas class="vx-sun" aria-hidden="true"></canvas><span class="vx-fd"><small>Full</small>Days</span></span></button><button data-v="reels" role="tab" aria-selected="false"><span class="vx-lbl">Reels<canvas class="vx-phn" aria-hidden="true"></canvas></span></button></div></div>
+        <div class="vx-top"><h1 style="margin:0"><div class="vx-ttlrow"><button class="vx-ttl" id="vx-ttl" aria-label="The Vault. Replay the door">THE VAULT</button></div></h1><div class="vx-seg" data-v="days" role="tablist" aria-label="Vault section"><button class="on" data-v="days" role="tab" aria-selected="true"><span class="vx-lbl">Long form</span></button><button data-v="reels" role="tab" aria-selected="false"><span class="vx-lbl">Reels<canvas class="vx-phn" aria-hidden="true"></canvas></span></button></div></div>
         <div class="vx-goal" id="vx-goal"></div>
         <div id="vx-days"></div>
       </div></div>
@@ -8338,7 +8336,7 @@ function repDetailHTML(r){
     <div class="ow-h2">Roleplay vs. the bosses</div>
     ${OW_BOSS.map((b, i) => `<div class="mt-line"><span>${b}</span>${APP ? (r.boss[i] != null ? '<div class="ow-bar"><i style="width:100%"></i></div><span class="v">Beat</span>' : '<div class="ow-bar"></div><span class="v na">&mdash;</span>') : bar(r.boss[i])}</div>`).join('')}
     <div class="mt-level"><span class="ow-lab">Level</span><div class="ow-seg">${[['rookie', 'Rookie'], ['vet', 'Vet']].map(([k, n]) => `<button class="${(r.level || 'rookie') === k ? 'on' : ''}" data-level="${k}" type="button">${n}</button>`).join('')}</div>
-      <p class="ow-note">${(r.level || 'rookie') === 'vet' ? 'Every lesson, boss and the Vault are open. They earn XP from whatever they choose.' : 'Lessons unlock in order. The Vault opens at 500 XP.'}</p></div>
+      <p class="ow-note">${(r.level || 'rookie') === 'vet' ? 'Every lesson, boss and the Vault are open. They earn XP from whatever they choose.' : vaultRookieNote()}</p></div>
     <div class="mt-acts"><button class="ow-btn${mtState.pick === 'nudge' ? '' : ' ghost'}" data-pick="nudge" type="button"><i class="ph-fill ph-lightning" aria-hidden="true"></i>Nudge</button><button class="ow-btn${mtState.pick === 'shout' ? '' : ' ghost'}" data-pick="shout" type="button"><i class="ph-fill ph-star" aria-hidden="true"></i>Shout-out</button></div>
     ${picks}`;
 }
@@ -8726,7 +8724,6 @@ function vxRenderRep(el, rid){
   const days = vxDaysOf(rid), r = VX.people.find(p => p.id === rid), ds = days.flatMap(x => x.days[0].doors);
   el.innerHTML = `<button class="vx-back" id="vx-back"><i class="ph ph-caret-left" aria-hidden="true"></i>All reps</button>
     <div class="vx-rephead"><span class="vx-fwrap sm"><canvas class="vx-face" data-av="${VX_AVK[rid]}" width="92" height="84" aria-hidden="true"></canvas></span><span><b>${r.name}</b><em class="vx-tagl">${(VX_TAG[rid] || '')}</em><small>${ds.filter(d => d.kind === 'sale').length} sales on tape · redacted</small></span></div>
-    ${VX_REC[rid] ? `<div class="vx-h"><span>RECORDS</span><span></span></div><div class="vx-box vx-rec">${VX_REC[rid].map(t => `<div><i class="ph-fill ph-trophy" aria-hidden="true"></i><span>${t}</span></div>`).join('')}</div>` : ''}
     <div class="vx-h"><span>FULL DAYS</span><span>Tap a door to start there</span></div>
     <div class="vx-box">${days.map(x => { const day = x.days[0], dd = day.doors; return `<div class="vx-day" data-day="${x.id}"><b>${day.t}, ${day.date}</b><small>${day.area ? day.area + ' · ' : ''}${vxFmt(day.mins * 60)} · ${dd.length} doors · ${dd.filter(d => d.kind === 'sale').length} sales</small><div class="vx-chunks">${vxChunks(x.id)}</div></div>`; }).join('')}</div>${vxLegend()}
     ${APP ? '' : `<div class="vx-h"><span>DOORS</span><span>${ds.length}</span></div>`}
@@ -8826,7 +8823,7 @@ function vxReelsShell(){
   let el = $('vx-reels'); if (el) return el;
   el = document.createElement('div'); el.className = 'vx-reels'; el.id = 'vx-reels';
   el.innerHTML = `<div class="vx-feed" id="vx-feed"></div>
-    <div class="vx-rtop"><div class="row1"><div class="vx-ttlrow"><button class="vx-ttl" data-door="1" aria-label="The Vault. Replay the door">THE VAULT</button></div><div class="vx-seg" data-v="days"><button data-v="days" role="tab" aria-selected="true"><span class="vx-lbl"><canvas class="vx-sun" aria-hidden="true"></canvas><span class="vx-fd"><small>Full</small>Days</span></span></button><button class="on" data-v="reels" role="tab" aria-selected="false"><span class="vx-lbl">Reels<canvas class="vx-phn" aria-hidden="true"></canvas></span></button></div></div><div class="vx-chips" id="vx-chips"></div></div>
+    <div class="vx-rtop"><div class="row1"><div class="vx-ttlrow"><button class="vx-ttl" data-door="1" aria-label="The Vault. Replay the door">THE VAULT</button></div><div class="vx-seg" data-v="days"><button data-v="days" role="tab" aria-selected="true"><span class="vx-lbl">Long form</span></button><button class="on" data-v="reels" role="tab" aria-selected="false"><span class="vx-lbl">Reels<canvas class="vx-phn" aria-hidden="true"></canvas></span></button></div></div><div class="vx-chips" id="vx-chips"></div></div>
     <div class="vx-scrim" id="vx-scrim"></div><div class="vx-sheet" id="vx-sheet"></div>`;
   $('screen-wrap').appendChild(el);
   el.querySelectorAll('.vx-seg button').forEach(b => b.onclick = () => { if (b.dataset.v !== vxView) vxSetView(b.dataset.v); });
@@ -8968,7 +8965,6 @@ function vxOpenComments(c, card){
 
 // ---- pixel bits: the sun on Days, the phone on Reels, gold bars by the title, rep faces ----
 const VX_TAG = { m:'Pest Industry Record Holder', r:'2x Golden Door Winner' };
-const VX_REC = { m:['Most personal commission earnings in a single season', 'Most retained commissionable revenue in a single season', 'Highest retention on $1.5M+ in serviced revenue', '2,100+ serviced subscriptions across 1,730 households'] };
 const VX_AVK = { m: APP_COACH ? 'marshallVault' : 'marshall', r:'rylan' };
 const AVATAR_BLINK = { rylan:[2, 1, 2] };
 function vxGrid(cv, w, h, f){ cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); f((x, y, c, ww, hh) => { g.fillStyle = c; g.fillRect(x, y, ww || 1, hh || 1); }); }
@@ -9445,6 +9441,9 @@ function appPlayVideo(id, title){
 // The demo's roster, teams and announcements are filled from the account's company (company_roster)
 // and every change goes to the server: role, level, team, on/off, teams, invite links, pushes.
 const ownerApp = () => !!(APP && (APP.me.role === 'owner' || APP.me.role === 'manager'));
+// the monthly prize on the leaderboard: companies running one. At Ace only admins (company admins and SLAB admins, the
+// owner view) see it for now; reps and managers don't (Alston, 2026-12-15)
+const prizeShown = () => !!(APP && APP.features.monthlyPrize && (!(APP.brand && APP.brand.isAce) || APP.me.role === 'owner'));
 const owIds = new Map();
 const owDays = (t) => t ? Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 864e5)) : null;
 const owFirst = (n) => String(n || '').split(/[\s@]/)[0];
@@ -9593,11 +9592,11 @@ function owBindReal(el){
     const roleRow = $('inv-role') && $('inv-role').closest('.two');
     if (roleRow && !$('inv-level')) {
       roleRow.insertAdjacentHTML('afterend', `<div><span class="ow-lab">Level</span><div class="ow-seg" id="inv-level"><button class="on" data-lv="rookie" type="button">Rookie</button><button data-lv="vet" type="button">Vet</button></div>
-        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">Lessons unlock in order. The Vault opens at 500 XP.</p></div>`);
+        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">${vaultRookieNote()}</p></div>`);
       $('inv-level').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
         invLevel = b.dataset.lv;
         $('inv-level').querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b));
-        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : 'Lessons unlock in order. The Vault opens at 500 XP.';
+        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : vaultRookieNote();
         haptic('tap');
       });
     }
@@ -9937,8 +9936,8 @@ if (APP) {
     if (!cv) return;
     dock.classList.remove('swap'); cv.style.animation = 'none'; void cv.offsetWidth; cv.style.animation = '';
   };
-  // Monthly prize only for companies running one
-  if (!APP.features.monthlyPrize) { const pz = document.querySelector('#page-leaderboard .prize'); if (pz) pz.style.display = 'none'; }
+  // Monthly prize only for companies running one, and at Ace only for admins
+  if (!prizeShown()) { const pz = document.querySelector('#page-leaderboard .prize'); if (pz) pz.style.display = 'none'; }
 }
 
 // ============ TYPED BOSS FIGHTS (graded by Claude through the website) ============
@@ -10031,7 +10030,7 @@ const tourAt = TOUR.findIndex(t => t.sel === '#me-btn');
 TOUR.splice(tourAt < 0 ? TOUR.length : tourAt, 0,
   { sel:'#vx .vx-reps', go: tourVault, get text(){ return 'This is the Vault: full days of the best reps knocking doors. Pick a rep and listen door by door while you drive.' + vaultLockLine(); } },
   { sel:'#vx .vx-seg button[data-v="reels"]', go: tourVault, text:'Reels is a feed of the best moments: closes, objections, switchovers. Tune it to hear exactly what you need to work on.' },
-  { sel:'#prize-stage', go: () => tourGo('leaderboard'), get text(){ return 'The rep with the most XP this month wins the prize. Every lesson, boss and Vault minute counts.'; } },
+  ...(!prizeShown() ? [] : [{ sel:'#prize-stage', go: () => tourGo('leaderboard'), get text(){ return 'The rep with the most XP this month wins the prize. Every lesson, boss and Vault minute counts.'; } }]),
 );
 
 // Steps whose target isn't in the app (the old lesson path) would show as gaps in "3 of 10"
@@ -10098,7 +10097,7 @@ function lbSetScope(scope){
   leaders.splice(0, leaders.length, ...board);
   if (!leaders.some(l => l.you)) leaders.push(lbFill({ name: APP.me.name, streak: APP.me.streakDays, xp: currentXP, you:true }));
   const pz = document.querySelector('#page-leaderboard .prize');
-  if (pz) pz.style.display = scope === 'global' || !APP.features.monthlyPrize ? 'none' : '';
+  if (pz) pz.style.display = scope === 'global' || !prizeShown() ? 'none' : '';
   const sub = document.querySelector('#page-leaderboard .page-sub');
   if (sub) sub.textContent = scope === 'global' ? 'Every SLAB rep, ranked by total XP' : 'Your company, ranked by total XP';
   document.querySelectorAll('#lb-scope button').forEach(b => {
@@ -10935,6 +10934,94 @@ if (typeof RIDES !== 'undefined' && RIDES.skateboard) appSafe('podium tricks', (
 })();
 
 
+// ============ VAULT: A REP'S PAGE FITS ON ONE SCREEN ============
+// Alston, 2026-12-15: a rep's page in the Vault is just the rep and two tiles, with no scrolling:
+//   Full days  the sun, "Listen to the entire process from start to finish" -> a page of their days in colored
+//              blocks, with the color key at the very top
+//   Videos     a pixel play button -> a page of their videos, as the section used to look
+// Records sit between the rep and the tiles (Alston brought them back to fill the screen). A rep with no videos
+// keeps the tile, greyed out.
+// This replaces the demo's vxRenderRep and comes before pro.js and basics.js, which wrap it: they lock days
+// (.vx-day[data-day]) on whichever page shows them.
+const VX_REC = { m:['Most personal commission earnings in a single season', 'Most retained commissionable revenue in a single season',
+  'Highest retention on $1.5M+ in serviced revenue', '2,100+ serviced subscriptions across 1,730 households'] };
+let vxRepSub = null, vxRepSubFor = null;   // which page of the rep is open: null (their page), 'days' or 'videos'
+const vxRepVideoCount = (rid) => APP ? appVaultVideoCount(rid) : 0;
+function vxPaintPlay(cv){
+  // the sun's palette (vxPaintSun): cream highlight, yellow, orange and red toward the bottom-right corner
+  vxGrid(cv, 16, 16, (P) => {
+    const W = '#f4ecdb', Y = '#dcc87a', O = '#dc9a62', R = '#d4735a', D = '#c3504a', T = '#5a2a1e';
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((x === 0 || x === 15) && (y === 0 || y === 15)) continue;   // clipped corners
+      const s = x + y;
+      P(x, y, s >= 24 ? D : s >= 19 ? R : s >= 13 ? O : Y);
+    }
+    P(2, 1, W, 4, 1); P(1, 2, W, 1, 4); P(2, 2, W);
+    // the triangle, pointing right
+    for (let x = 0; x < 7; x++) { const h = 9 - Math.round(x * 9 / 7); if (h > 0) P(5 + x, 8 - Math.ceil(h / 2), T, 1, h); }
+  });
+}
+function vxRenderRep(el, rid){
+  if (vxRepSubFor !== rid) { vxRepSub = null; vxRepSubFor = rid; }
+  const days = vxDaysOf(rid), r = VX.people.find(p => p.id === rid), ds = days.flatMap(x => x.days[0].doors), first = r.name.split(' ')[0];
+  const nv = vxRepVideoCount(rid);
+  const back = (label) => `<button class="vx-back" id="vx-back"><i class="ph ph-caret-left" aria-hidden="true"></i>${label}</button>`;
+  const toRep = () => { vxRepSub = null; vxRenderDays(); $('screen').scrollTo({ top:0 }); updateChatDock(); };
+  if (vxRepSub === 'days') {
+    el.innerHTML = `${back(vxEsc(r.name))}${vxLegend()}
+      <div class="vx-h"><span>FULL DAYS</span><span>Tap a door to start there</span></div>
+      <div class="vx-box">${days.map(x => { const day = x.days[0], dd = day.doors; return `<div class="vx-day" data-day="${x.id}"><b>${day.t}, ${day.date}</b><small>${day.area ? day.area + ' · ' : ''}${vxFmt(day.mins * 60)} · ${dd.length} doors · ${dd.filter(d => d.kind === 'sale').length} sales</small><div class="vx-chunks">${vxChunks(x.id)}</div></div>`; }).join('')}</div>
+      ${APP ? '' : `<div class="vx-h"><span>DOORS</span><span>${ds.length}</span></div>
+      <div class="vx-box">${ds.map((d, i) => `<button class="vx-tr" data-n="${d.n}" style="grid-template-columns:22px 42px minmax(0,1fr) auto"><span class="rk">${d.n}</span><span class="vx-th"><canvas data-k="${d.kind}" data-s="${i}"></canvas></span><span><b>${vxEsc(d.title)}</b><small>${VX_KIND[d.kind][0]}${d.objs.length ? ' · ' + d.objs.filter(o => VX_OBJ[o]).map(o => VX_OBJ[o]).join(', ') : ''}</small></span><span class="lk">${vxFmt(d.dur)}</span></button>`).join('')}</div>`}`;
+    el.querySelectorAll('.vx-th canvas').forEach(cv => vxThumb(cv, cv.dataset.k, +cv.dataset.s));
+    $('vx-back').onclick = toRep;
+    el.querySelectorAll('[data-day]').forEach(b => b.onclick = (e) => {
+      const id = b.dataset.day, c = e.target.closest('[data-i]'), p = vxS.prog && vxS.prog.rid === id ? vxS.prog : null;
+      if (c) vxOpenDay(id, +c.dataset.i + 1, 0); else vxOpenDay(id, p ? p.n : 1, p ? p.t : 0);
+    });
+    el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => vxOpenDay(rid, +b.dataset.n, 0));
+    return;
+  }
+  if (vxRepSub === 'videos') {
+    el.innerHTML = `${back(vxEsc(r.name))}
+      <div class="vx-h"><span>VIDEOS</span><span>${nv || ''}</span></div>
+      ${nv ? appVaultVideosHTML() : `<div class="vx-box"><div class="vx-empty"><span class="tv"></span><span>No videos from ${vxEsc(first)} yet. When they're uploaded, they show up right here.</span></div></div>`}`;
+    $('vx-back').onclick = toRep;
+    if (APP) appBindVaultVideos(el);
+    return;
+  }
+  el.innerHTML = `${back('All reps')}
+    <div class="vx-rephead"><span class="vx-fwrap sm"><canvas class="vx-face" data-av="${VX_AVK[rid]}" width="92" height="84" aria-hidden="true"></canvas></span><span><b>${r.name}</b><em class="vx-tagl">${(VX_TAG[rid] || '')}</em><small>${ds.filter(d => d.kind === 'sale').length} sales on tape · redacted</small></span></div>
+    ${VX_REC[rid] ? `<div class="vx-h"><span>RECORDS</span><span></span></div><div class="vx-box vx-rec">${VX_REC[rid].map(t => `<div><i class="ph-fill ph-trophy" aria-hidden="true"></i><span>${t}</span></div>`).join('')}</div>` : ''}
+    <button class="vx-tile" data-sub="days" type="button"${days.length ? '' : ' disabled'}><canvas class="vx-tsun vx-tico" aria-hidden="true"></canvas><span><b>Full days</b><small>Listen to the entire process from start to finish</small><em>${days.length ? `${days.length} ${days.length === 1 ? 'day' : 'days'} · ${ds.length} doors` : 'No days yet'}</em></span><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+    <button class="vx-tile" data-sub="videos" type="button"${nv ? '' : ' disabled'}><canvas class="vx-play vx-tico" aria-hidden="true"></canvas><span><b>Videos</b><small>${nv ? `Watch ${vxEsc(first)} on camera` : `No videos from ${vxEsc(first)} yet`}</small>${nv ? `<em>${nv} ${nv === 1 ? 'video' : 'videos'}</em>` : ''}</span><i class="ph ph-caret-right" aria-hidden="true"></i></button>`;
+  el.querySelectorAll('canvas.vx-tsun').forEach(vxPaintSun);
+  el.querySelectorAll('canvas.vx-play').forEach(vxPaintPlay);
+  $('vx-back').onclick = () => { vxRepOpen = null; vxRepSub = null; vxRenderDays(); updateChatDock(); };
+  vxFaces(el);
+  el.querySelectorAll('.vx-tile[data-sub]').forEach(b => b.onclick = () => {
+    if (b.disabled) return;
+    haptic('tap'); vxRepSub = b.dataset.sub; vxRenderDays(); $('screen').scrollTo({ top:0 }); updateChatDock();
+  });
+}
+(function(){
+  const st = document.createElement('style');
+  st.textContent = `
+  .vx-tile{ display:grid; grid-template-columns:44px minmax(0,1fr) 18px; gap:14px; align-items:center; width:100%; margin-top:14px; padding:16px 14px;
+    text-align:left; background:#17140f; box-shadow:0 0 0 2px var(--pxb), var(--pxs); border:0; color:inherit; font:inherit; cursor:pointer; }
+  .vx-tile:active:not(:disabled){ transform:translate(2px, 2px); box-shadow:0 0 0 2px var(--pxb); }
+  .vx-tile .vx-tico{ width:44px; height:44px; image-rendering:pixelated; }
+  .vx-tile b{ display:block; font:400 11px/1.2 'Press Start 2P', monospace; color:var(--g); letter-spacing:.5px; text-transform:uppercase; }
+  .vx-tile small{ display:block; margin-top:7px; font:600 14px/1.3 'Barlow', sans-serif; color:#e9e2d3; }
+  .vx-tile em{ display:block; margin-top:5px; font:600 12px/1 'Barlow', sans-serif; font-style:normal; color:#8d8577; }
+  .vx-tile > i{ color:#8d8577; font-size:18px; }
+  .vx-tile:disabled{ cursor:default; opacity:.45; filter:grayscale(1); }
+  .vx-tile:disabled > i{ visibility:hidden; }
+  .vx-rec{ padding:4px 12px; } .vx-rec > div{ display:flex; gap:10px; align-items:center; padding:8px 0; font:600 13px/1.3 'Barlow', sans-serif; color:#e9e2d3; }
+  .vx-rec > div + div{ border-top:2px solid #221e18; } .vx-rec i{ color:var(--g); font-size:16px; flex:none; }`;
+  document.head.appendChild(st);
+})();
+
 // ============ HOLIDAY SEASONS ============
 // The street dresses up for eight holidays (Duncan, 2026-11-06). Each holiday has a limited hat and a
 // limited outfit: keep a 7-day streak inside the window for the hat, and also earn 1,000 XP in the window for
@@ -11413,6 +11500,17 @@ function decorateStreet(){
   if (main === 'fourth') for (let i = 0; i < H / 260; i++) { const cx = 20 + rnd() * (street.WW - 40), cy = rnd() * H, col = ['#ff4a4a','#ffffff','#5b8cff','#ffd34a'][i % 4];
     for (let a = 0; a < 16; a++) { const ang = a / 16 * Math.PI * 2; for (let r = 4; r < 13; r += 2) sPx(sg, Math.round(cx + Math.cos(ang) * r), Math.round(cy + Math.sin(ang) * r * 0.9), r > 9 ? col + '99' : col); } sPx(sg, cx | 0, cy | 0, '#ffffff'); }
   if (main === 'stpats') for (let i = 0; i < H / 50; i++) sPx(sg, rnd() * street.WW | 0, rnd() * H | 0, '#ffd34a');
+  // the module names stay clear: no snow over a lesson or boss label (Alston, 2026-12-15).
+  // Their pills in street units, as the chimneys measure them (solo.js); a label is lifted by its transform
+  const clearLabels = () => wrap.querySelectorAll('.st-label').forEach(e => {
+    const m = getComputedStyle(e).transform, ty = m && m !== 'none' ? +m.split(',')[5].replace(')', '') || 0 : 0;
+    [...e.children].filter(k => k.offsetWidth).forEach(k => {
+      const l = (e.offsetLeft + k.offsetLeft) / S, t = (e.offsetTop + k.offsetTop + ty) / S;
+      sg.clearRect(Math.floor(l) - 2, Math.floor(t) - 2, Math.ceil(k.offsetWidth / S) + 5, Math.ceil(k.offsetHeight / S) + 5);
+    });
+  });
+  // now, and again once the labels have settled (other dressing may still nudge them, as Ace's chimneys wait for)
+  if (main === 'xmas') { clearLabels(); setTimeout(() => { if (sky.isConnected) clearLabels(); }, 150); }
   wrap.appendChild(sky);
 }
 const basePaintDog = paintDog;
@@ -24897,6 +24995,49 @@ appSafe('gear unlocks', () => {
     }); }
 });
 
+
+// ============ THE VAULT OPENS WHEN THE LAB IS DONE (company rookies) ============
+// Alston, 2026-12-15: a rookie on a company earns the Vault by passing off every lesson in their Lab (video and
+// quiz), not by reaching an XP total. "Every lesson" is what the company has put in: 'Coming soon' stand-ins
+// don't count, and a lesson added later has to be passed too before the Vault opens again. Vets are not held to
+// it, and neither are solo reps (Free reps have their own gate, Sales Basics; tools/game/basics.js). A company
+// with no lessons in its Lab yet keeps the XP gate (features.vaultUnlockXp).
+// The page checks audioUnlockXP in several places, so while the gate is closed it is raised out of reach, as the
+// Basics gate does, and the lock screen and toasts say what's left instead of an XP count.
+const LAB_VAULT_XP = 1e9;
+const labVaultLessons = () => categories.flatMap(c => c.subs).filter(s => !s.soon);
+const labVaultOn = () => !!(APP && !APP.me.solo && APP.labOpen && !isVet() && labVaultLessons().length);
+const labVaultLeft = () => labVaultLessons().filter(s => s.status !== 'done').length;
+const labVaultLocked = () => labVaultOn() && labVaultLeft() > 0;
+const labVaultLine = () => { const n = labVaultLeft(); return `Pass ${n === 1 ? 'your last lesson' : `the ${n} lessons left`} in the Lab to open the Vault.`; };
+// what a manager reads when picking Rookie for someone (team screen, invite sheet)
+function vaultRookieNote(){
+  if (APP && !APP.me.solo && APP.labOpen) return 'Lessons unlock in order. The Vault opens once they pass every lesson.';
+  return `Lessons unlock in order. The Vault opens at ${APP ? APP.features.vaultUnlockXp : 500} XP.`;
+}
+if (APP && !APP.me.solo) appSafe('lab vault gate', () => {
+  let was = labVaultLocked();
+  const baseLocks = applyLockStates;
+  applyLockStates = function(){
+    const locked = labVaultLocked();
+    audioUnlockXP = locked ? LAB_VAULT_XP : (isVet() ? 0 : APP.features.vaultUnlockXp);
+    if (!locked && labVaultOn()) audioUnlockXP = 0;   // every lesson passed: open, whatever the XP
+    baseLocks();
+    if (locked) {
+      const all = labVaultLessons().length, n = all - labVaultLeft();
+      const bar = $('recordings-lock-bar'), label = $('recordings-lock-xp');
+      if (bar) bar.style.width = Math.round(n / all * 100) + '%';
+      if (label) label.textContent = `${n} / ${all} lessons passed`;
+    }
+    if (was && !locked) { showToast('Every lesson passed. The Vault is open', 'ph-lock-open'); try { applyVaultLock(); } catch (e) {} }
+    was = locked;
+  };
+  const baseToast = showToast;
+  showToast = function(text, icon){ return baseToast(labVaultLocked() && /The Vault opens at/.test(String(text)) ? labVaultLine() : text, icon); };
+  // a lesson already paid for (a retake) gives no XP, so check again whenever a lesson or quiz closes
+  document.addEventListener('click', () => { if (was) setTimeout(() => { try { if (!labVaultLocked()) applyLockStates(); } catch (e) {} }, 600); }, true);
+  applyLockStates(); try { applyVaultLock(); } catch (e) {}
+});
 
 // ============ MULTIPLE EXTRAS ============
 // Alston 2026-12-09: in every company a rep can wear several extras at once, as long as they don't sit in the
