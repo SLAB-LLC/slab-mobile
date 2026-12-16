@@ -314,8 +314,12 @@ if (APP && APP.features && APP.features.placeholders) appSafe('placeholders', ()
   // portrait from the coach sheet (Alston 2026-12-09) and his two Golden Door wins ----
   if (typeof vxRenderDays === 'function') {
     const ZAK_LOOK = { skin:3, eyes:0, eyeStyle:'dot', hair:'curly', hairColor:0, face:'stubble', top:'zkpaisley', hat:'zkcap', pants:'zkgrey', shoes:'sneaker', extra:'zkpearls', ride:'none' };
+    // any other brand: its coach's card if it has its own coach sheet, else a "coming soon" silhouette under the company's name
+    const coachCfg = (APP.brand && APP.brand.coach) || {};
     const cards = [
-      { name:full, tag:'2x Golden Door Winner', sub:'Days on the way', look:ZAK_LOOK, av:'marshall' },
+      ZAK ? { name:full, tag:'2x Golden Door Winner', sub:'Days on the way', look:ZAK_LOOK, av:'marshall' }
+        : coachCfg.sprite ? { name:coachCfg.fullName || full, tag:coachCfg.vaultTag || 'Coming soon', sub:'Days on the way', look:null, av:'marshall' }
+        : { name:full, tag:'Coming soon', sub:'Days on the way', look:null },
     ];
     // his face on the card: the coach in his own gear
     const face = (cv, look) => {
