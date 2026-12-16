@@ -229,19 +229,9 @@ def marshall_titles(html):
     html = rep(html, 'VX.people = VX.people || VX.reps;\n',
                'VX.people = VX.people || VX.reps;\n'
                "if (!APP || (APP.brand && APP.brand.isAce)) document.querySelectorAll('.vx-cade').forEach(e => e.remove());\n")
-    html = rep(html, "const VX_AVK = {",
-               "const VX_REC = { m:['Most personal commission earnings in a single season', "
-               "'Most retained commissionable revenue in a single season', "
-               "'Highest retention on $1.5M+ in serviced revenue', "
-               "'2,100+ serviced subscriptions across 1,730 households'] };\n"
-               "const VX_AVK = {")
-    html = rep(html, "sales on tape · redacted</small></span></div>\n",
-               "sales on tape · redacted</small></span></div>\n"
-               "    ${VX_REC[rid] ? `<div class=\"vx-h\"><span>RECORDS</span><span></span></div><div class=\"vx-box vx-rec\">${VX_REC[rid].map(t => `<div><i class=\"ph-fill ph-trophy\" aria-hidden=\"true\"></i><span>${t}</span></div>`).join('')}</div>` : ''}\n")
-    html = rep(html, '  .vx-box{ background:#17140f; box-shadow:0 0 0 2px var(--pxb), var(--pxs); }\n',
-               '  .vx-box{ background:#17140f; box-shadow:0 0 0 2px var(--pxb), var(--pxs); }\n'
-               '  .vx-rec{ padding:4px 12px; } .vx-rec > div{ display:flex; gap:10px; align-items:center; padding:8px 0; font:600 13px/1.3 \'Barlow\', sans-serif; color:#e9e2d3; }\n'
-               '  .vx-rec > div + div{ border-top:2px solid #221e18; } .vx-rec i{ color:var(--g); font-size:16px; flex:none; }\n')
+    # the Vault's first tab is Long form (was Full Days), set in the Reels tab's type
+    html = rep(html, '<span class="vx-fd"><small>Full</small>Days</span>', 'Long form', 2)
+    # Records (VX_REC) used to sit on Marshall's page; the page is two tiles now (tools/game/vaultprofile.js)
     return html
 
 
@@ -451,6 +441,7 @@ def main(src):
 
     build_login(html)
     bridge = open(os.path.join(HERE, 'bridge.js'), encoding='utf-8').read()
+    vaultprofile = open(os.path.join(HERE, 'vaultprofile.js'), encoding='utf-8').read()
     slab_true = base64.b64encode(open(os.path.join(HERE, 'slab-true.png'), 'rb').read()).decode()
     bridge = bridge.replace('/*SLAB_TRUE*/', 'data:image/png;base64,' + slab_true)
 
@@ -815,7 +806,7 @@ appSafe('rep', initRep);
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
     # a rookie's note on the team screen: what opens the Vault (tools/game/vaultgate.js)
     html = rep(html, "'Lessons unlock in order. The Vault opens at 500 XP.'}</p>", "vaultRookieNote()}</p>")
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + vaultgate + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + vaultprofile + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + vaultgate + '\n\n' + extras + '\n\n// ============ INIT ============')
 
     # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
     visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()
