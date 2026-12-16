@@ -444,6 +444,8 @@ async function loadMarshallVideos(): Promise<{ groups: GameBoot['vaultVideos']; 
   const groups: GameBoot['vaultVideos'] = []
   const videos: VideoIndex = {}
   for (const v of (data ?? []) as any[]) {
+    // Ace's numbered course ("Module N") belongs to the Lab, not Marshall's Videos (Alston, 2026-12-16)
+    if (lessonNumber(v.title) != null) continue
     videos[v.id] = { type: v.video_type, youtubeUrl: v.youtube_url, storagePath: v.storage_path }
     let g = groups.find((x) => x.title === v.playlist)
     if (!g) groups.push((g = { title: v.playlist, videos: [] }))
@@ -671,7 +673,7 @@ export async function buildGameBoot(args: {
       labOpen: solo || (!!features.companyLessons && lessons.units.length > 0),
       lessons: features.companyLessons ? lessons.units : [],
       vaultVideos: ace
-        ? (features.plannedLessons ? lessons.extras : lessons.units).map((u) => ({ title: u.title, videos: u.subs.filter((v) => !v.soon).map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
+        ? (features.plannedLessons ? lessons.extras : lessons.units).map((u) => ({ title: u.title, videos: u.subs.filter((v) => !v.soon && lessonNumber(v.title) == null).map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) })).filter((g) => g.videos.length)
         : soloVideos.groups,
       doneLessons: doneLessons.lessons,
       bossWins: doneLessons.bosses,
