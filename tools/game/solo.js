@@ -1242,10 +1242,19 @@ if (ACE_SUBURB && typeof renderStreet === 'function' && typeof activeSeasons ===
 // He pulls up, the rep hops out, he drives off, and the rep walks to their door.
 if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'function') appSafe('solo course ride', () => {
   document.head.insertAdjacentHTML('beforeend', `<style>
-    .so-courses{ position:relative; z-index:1; display:flex; justify-content:flex-end; margin:-6px 0 14px; }
-    .so-seg{ display:inline-flex; gap:3px; padding:3px; background:var(--surface); border:1px solid var(--hairline); border-radius:12px; }
-    .so-seg button{ border:0; background:none; color:var(--text-dim); font:600 12px/1 'Barlow', sans-serif; padding:0 7px; min-height:32px; border-radius:9px; cursor:pointer; white-space:nowrap; transition:background .18s, color .18s; }
+    .so-courses{ position:relative; z-index:5; display:flex; justify-content:flex-end; margin:-6px 0 14px; }
+    .so-dd{ position:relative; }
+    .so-dd-btn{ display:inline-flex; align-items:center; gap:8px; border:1px solid var(--hairline); background:var(--surface); color:var(--text); font:700 13px/1 'Barlow', sans-serif; padding:0 12px; min-height:36px; border-radius:12px; cursor:pointer; white-space:nowrap; }
+    .so-dd-btn .k{ color:var(--text-dim); font-weight:600; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+    .so-dd-btn .cur{ color:var(--amber); }
+    .so-dd-btn .car{ transition:transform .18s; font-size:10px; color:var(--text-dim); }
+    .so-dd.open .so-dd-btn .car{ transform:rotate(180deg); }
+    .so-seg{ position:absolute; right:0; top:calc(100% + 6px); display:none; flex-direction:column; gap:2px; min-width:220px; max-width:calc(100vw - 28px); padding:5px; background:var(--surface); border:1px solid var(--hairline); border-radius:14px; box-shadow:0 14px 34px rgba(0,0,0,.55); }
+    .so-dd.open .so-seg{ display:flex; }
+    .so-seg button{ display:flex; align-items:center; justify-content:space-between; gap:10px; border:0; background:none; color:var(--text); font:600 14px/1.1 'Barlow', sans-serif; padding:0 12px; min-height:42px; border-radius:10px; cursor:pointer; text-align:left; transition:background .18s, color .18s; }
+    .so-seg button .tag{ font:700 9px/1 'Barlow', sans-serif; letter-spacing:.08em; padding:3px 6px; border-radius:6px; background:rgba(255,255,255,.08); color:var(--text-dim); }
     .so-seg button.on{ background:var(--amber); color:#0b0b0d; }
+    .so-seg button.on .tag{ background:rgba(0,0,0,.18); color:#0b0b0d; }
     .so-seg button.going{ background:rgba(218,174,93,.22); color:var(--text); }
     .so-seg button:disabled{ cursor:default; }
     .so-getin{ font:900 15px/1.05 'Barlow', sans-serif; letter-spacing:.02em; max-width:none; padding:6px 11px; }
@@ -1257,14 +1266,27 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
   // ---- the picker ----
   const stats = document.querySelector('#page-courses .stats');
   if (!stats) return;
-  stats.insertAdjacentHTML('afterend', `<div class="so-courses" id="so-courses"><div class="so-seg" role="group" aria-label="Course">${
-    SOLO_COURSES.map(c => `<button type="button" data-course="${c.id}">${c.title}</button>`).join('')}</div></div>`);
+  // A dropdown, not a row of tabs: with the Pro neighborhoods there are too many to fit across a phone.
+  const soTag = (c) => c.soon ? 'SOON' : (c.paid && !(typeof planIsPro === 'function' && planIsPro()) ? 'PRO' : '');
+  stats.insertAdjacentHTML('afterend', `<div class="so-courses" id="so-courses"><div class="so-dd">
+    <button type="button" class="so-dd-btn" aria-haspopup="true" aria-expanded="false"><span class="k">Neighborhood</span><span class="cur"></span><span class="car">\u25BC</span></button>
+    <div class="so-seg" role="menu" aria-label="Course">${
+    SOLO_COURSES.map(c => `<button type="button" role="menuitem" data-course="${c.id}"><span>${c.title}</span>${soTag(c) ? `<span class="tag">${soTag(c)}</span>` : ''}</button>`).join('')}</div></div></div>`);
   const pick = $('so-courses');
-  const showPicked = (going) => pick.querySelectorAll('button').forEach(b => {
-    const on = b.dataset.course === soloCourse.id;
-    b.classList.toggle('on', on && !going); b.classList.toggle('going', b.dataset.course === going);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !!going;
-  });
+  const dd = pick.querySelector('.so-dd'), ddBtn = pick.querySelector('.so-dd-btn');
+  const ddOpen = (open) => { dd.classList.toggle('open', open); ddBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  ddBtn.addEventListener('click', (e) => { e.stopPropagation(); haptic('tap'); ddOpen(!dd.classList.contains('open')); });
+  document.addEventListener('click', (e) => { if (!pick.contains(e.target)) ddOpen(false); });
+  const showPicked = (going) => {
+    const cur = SOLO_COURSES.find(c => c.id === (going || soloCourse.id));
+    pick.querySelector('.cur').textContent = cur ? cur.title : '';
+    pick.querySelectorAll('button[data-course]').forEach(b => {
+      const on = b.dataset.course === soloCourse.id;
+      b.classList.toggle('on', on && !going); b.classList.toggle('going', b.dataset.course === going);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !!going;
+    });
+    if (going) ddOpen(false);
+  };
   showPicked(null);
   // (the thin progress strip that pins to the top lives in its own block below: Ace has it too)
   const refresh = () => { const bar = $('unit-bar'); if (bar) bar.innerHTML = ''; if (typeof updateProgressUI === 'function') updateProgressUI(); };
@@ -1272,7 +1294,8 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
 
   let riding = false;
   pick.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-course]'); if (!b || riding || b.dataset.course === soloCourse.id) return;
+    const b = e.target.closest('button[data-course]'); if (!b) return;
+    ddOpen(false); if (riding || b.dataset.course === soloCourse.id) return;
     if (street.busy || (typeof dropoffRunning !== 'undefined' && dropoffRunning)) { haptic('wrong'); return; }
     haptic('tap'); ride(b.dataset.course);
   });
