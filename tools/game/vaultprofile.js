@@ -3,18 +3,26 @@
 //   Full days  the sun, "Listen to the entire process from start to finish" -> a page of their days in colored
 //              blocks, with the color key at the very top
 //   Videos     a pixel play button -> a page of their videos, as the section used to look
-// Records are gone (to keep it uncluttered). A rep with no videos keeps the tile, greyed out.
+// Records sit between the rep and the tiles (Alston brought them back to fill the screen). A rep with no videos
+// keeps the tile, greyed out.
 // This replaces the demo's vxRenderRep and comes before pro.js and basics.js, which wrap it: they lock days
 // (.vx-day[data-day]) on whichever page shows them.
+const VX_REC = { m:['Most personal commission earnings in a single season', 'Most retained commissionable revenue in a single season',
+  'Highest retention on $1.5M+ in serviced revenue', '2,100+ serviced subscriptions across 1,730 households'] };
 let vxRepSub = null, vxRepSubFor = null;   // which page of the rep is open: null (their page), 'days' or 'videos'
 const vxRepVideoCount = (rid) => APP ? appVaultVideoCount(rid) : 0;
 function vxPaintPlay(cv){
+  // the sun's palette (vxPaintSun): cream highlight, yellow, orange and red toward the bottom-right corner
   vxGrid(cv, 16, 16, (P) => {
-    const G = '#f2c94c', L = '#ffe9a8', D = '#c8961f', K = '#2a1d05';
-    P(1, 0, K, 14, 1); P(0, 1, K, 1, 14); P(15, 1, K, 1, 14); P(1, 15, K, 14, 1);
-    P(1, 1, G, 14, 14); P(1, 1, L, 13, 1); P(1, 2, L, 1, 12); P(14, 2, D, 1, 13); P(2, 14, D, 12, 1);
+    const W = '#f4ecdb', Y = '#dcc87a', O = '#dc9a62', R = '#d4735a', D = '#c3504a', T = '#5a2a1e';
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((x === 0 || x === 15) && (y === 0 || y === 15)) continue;   // clipped corners
+      const s = x + y;
+      P(x, y, s >= 24 ? D : s >= 19 ? R : s >= 13 ? O : Y);
+    }
+    P(2, 1, W, 4, 1); P(1, 2, W, 1, 4); P(2, 2, W);
     // the triangle, pointing right
-    for (let x = 0; x < 7; x++) { const h = 9 - Math.round(x * 9 / 7); if (h > 0) P(5 + x, 8 - Math.ceil(h / 2), K, 1, h); }
+    for (let x = 0; x < 7; x++) { const h = 9 - Math.round(x * 9 / 7); if (h > 0) P(5 + x, 8 - Math.ceil(h / 2), T, 1, h); }
   });
 }
 function vxRenderRep(el, rid){
@@ -48,6 +56,7 @@ function vxRenderRep(el, rid){
   }
   el.innerHTML = `${back('All reps')}
     <div class="vx-rephead"><span class="vx-fwrap sm"><canvas class="vx-face" data-av="${VX_AVK[rid]}" width="92" height="84" aria-hidden="true"></canvas></span><span><b>${r.name}</b><em class="vx-tagl">${(VX_TAG[rid] || '')}</em><small>${ds.filter(d => d.kind === 'sale').length} sales on tape · redacted</small></span></div>
+    ${VX_REC[rid] ? `<div class="vx-h"><span>RECORDS</span><span></span></div><div class="vx-box vx-rec">${VX_REC[rid].map(t => `<div><i class="ph-fill ph-trophy" aria-hidden="true"></i><span>${t}</span></div>`).join('')}</div>` : ''}
     <button class="vx-tile" data-sub="days" type="button"${days.length ? '' : ' disabled'}><canvas class="vx-tsun vx-tico" aria-hidden="true"></canvas><span><b>Full days</b><small>Listen to the entire process from start to finish</small><em>${days.length ? `${days.length} ${days.length === 1 ? 'day' : 'days'} · ${ds.length} doors` : 'No days yet'}</em></span><i class="ph ph-caret-right" aria-hidden="true"></i></button>
     <button class="vx-tile" data-sub="videos" type="button"${nv ? '' : ' disabled'}><canvas class="vx-play vx-tico" aria-hidden="true"></canvas><span><b>Videos</b><small>${nv ? `Watch ${vxEsc(first)} on camera` : `No videos from ${vxEsc(first)} yet`}</small>${nv ? `<em>${nv} ${nv === 1 ? 'video' : 'videos'}</em>` : ''}</span><i class="ph ph-caret-right" aria-hidden="true"></i></button>`;
   el.querySelectorAll('canvas.vx-tsun').forEach(vxPaintSun);
@@ -71,6 +80,8 @@ function vxRenderRep(el, rid){
   .vx-tile em{ display:block; margin-top:5px; font:600 12px/1 'Barlow', sans-serif; font-style:normal; color:#8d8577; }
   .vx-tile > i{ color:#8d8577; font-size:18px; }
   .vx-tile:disabled{ cursor:default; opacity:.45; filter:grayscale(1); }
-  .vx-tile:disabled > i{ visibility:hidden; }`;
+  .vx-tile:disabled > i{ visibility:hidden; }
+  .vx-rec{ padding:4px 12px; } .vx-rec > div{ display:flex; gap:10px; align-items:center; padding:8px 0; font:600 13px/1.3 'Barlow', sans-serif; color:#e9e2d3; }
+  .vx-rec > div + div{ border-top:2px solid #221e18; } .vx-rec i{ color:var(--g); font-size:16px; flex:none; }`;
   document.head.appendChild(st);
 })();
