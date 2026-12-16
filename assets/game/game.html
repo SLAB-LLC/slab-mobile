@@ -15531,8 +15531,12 @@ const AD_BREAK_GAP = 8 * 60 * 1000, AD_SKIP_AFTER = 5, AD_REWARD_SECONDS = 15;
 let adLastId = null, adLastBreak = 0;
 const adCounted = {};
 
-function adPick(){
-  const pool = ADS.length > 1 ? ADS.filter(a => a.id !== adLastId) : ADS.length ? ADS : [AD_FALLBACK];
+// where: the spot asking (board, vault, lesson, quiz, break, reward). An ad with placements set on /ads
+// only shows in those spots; with none set it shows anywhere. A spot no ad wants gets SLAB's Pro ad.
+const adFits = (a, where) => !where || !Array.isArray(a.placements) || !a.placements.length || a.placements.includes(where);
+function adPick(where){
+  const fit = ADS.filter(a => adFits(a, where));
+  const pool = fit.length > 1 ? fit.filter(a => a.id !== adLastId) : fit.length ? fit : [AD_FALLBACK];
   let r = Math.random() * pool.reduce((s, a) => s + (a.weight || 1), 0), pick = pool[0];
   for (const a of pool) { r -= (a.weight || 1); if (r <= 0) { pick = a; break; } }
   adLastId = pick.id;
@@ -15756,7 +15760,7 @@ function adMount(host, where, position, opts){
   document.querySelectorAll(`[data-ad-where="${where}"]`).forEach(n => n.remove());
   if (!host || !adsOn() || (opts.strip && adHidden(where))) return null;
   let slot = adSlots[where];
-  if (!slot || Date.now() - slot.at > 45000) slot = adSlots[where] = { ad: adPick(), at: Date.now() };
+  if (!slot || Date.now() - slot.at > 45000) slot = adSlots[where] = { ad: adPick(where), at: Date.now() };
   const ad = slot.ad, t = document.createElement('template');
   t.innerHTML = (opts.strip ? adStripHTML(ad, where) : adCardHTML(ad, where)).trim();
   const card = t.content.firstElementChild;
@@ -15781,7 +15785,8 @@ const adRail = { td:null, tdTap:null, ads:null, i:0, touched:0, key:'' };
 function adRailAds(){
   if (!adsOn() || adHidden('board')) return [];
   if (!adRail.ads) {   // a fixed order for the session, heavier ads first-ish
-    const list = (ADS.length ? ADS : [AD_FALLBACK]).slice().sort((a, b) => Math.random() * (b.weight || 1) - Math.random() * (a.weight || 1));
+    const fit = ADS.filter(a => adFits(a, 'board'));
+    const list = (fit.length ? fit : [AD_FALLBACK]).slice().sort((a, b) => Math.random() * (b.weight || 1) - Math.random() * (a.weight || 1));
     adRail.ads = list.slice(0, 3);
   }
   return adRail.ads;
@@ -15856,7 +15861,7 @@ vxRenderDays = function(){
 // opts.loot / opts.icon: what the reward tile shows (e.g. '+1 spin', 'ph-star'); opts.next: what plays after a break
 function adBreak(opts){
   return new Promise((resolve) => {
-    const ad = adPick(), secs = opts.seconds, pro = ad.url === 'pro';
+    const ad = adPick(opts.reward ? 'reward' : 'break'), secs = opts.seconds, pro = ad.url === 'pro';
     const el = document.createElement('div');
     el.className = 'ad-full'; el.id = 'ad-full'; const tint = /style="([^"]*)"/.exec(adStyle(ad)); if (tint) el.style.cssText = tint[1]; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Advertisement');
     const art = ad.image ? `<div class="pic"><img src="${esc(ad.image)}" alt=""></div>` : pro ? '<i class="ph-fill ph-crown-simple crown" aria-hidden="true"></i>' : '';
