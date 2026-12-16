@@ -446,11 +446,11 @@ function owBindReal(el){
     const roleRow = $('inv-role') && $('inv-role').closest('.two');
     if (roleRow && !$('inv-level')) {
       roleRow.insertAdjacentHTML('afterend', `<div><span class="ow-lab">Level</span><div class="ow-seg" id="inv-level"><button class="on" data-lv="rookie" type="button">Rookie</button><button data-lv="vet" type="button">Vet</button></div>
-        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">Lessons unlock in order. The Vault opens at 500 XP.</p></div>`);
+        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">${vaultRookieNote()}</p></div>`);
       $('inv-level').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
         invLevel = b.dataset.lv;
         $('inv-level').querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b));
-        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : 'Lessons unlock in order. The Vault opens at 500 XP.';
+        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : vaultRookieNote();
         haptic('tap');
       });
     }
