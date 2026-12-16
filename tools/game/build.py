@@ -793,6 +793,8 @@ appSafe('rep', initRep);
         import json as _json
         chad = chad.replace('/*CHAD_SEG*/null', _json.dumps(chad_seg))
     basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
+    # the Pro trainings (data + drawings); after basics, whose player they use, and before solo, which reads PRO_COURSES
+    prohoods = open(os.path.join(HERE, 'prohoods.js'), encoding='utf-8').read()
     intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
     # the intro's first-person pictures: tools/game/intro-art/<CODE>.webp (see intro.js)
     import glob, json
@@ -810,7 +812,7 @@ appSafe('rep', initRep);
                "  // new gear opens with a full card (tools/game/unlocks.js), not a toast\n")
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + extras + '\n\n// ============ INIT ============')
 
     # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
     visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()

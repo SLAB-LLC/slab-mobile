@@ -150,7 +150,8 @@ window.SLAB_HOODS = [
 ];
 
 function basicsOn(){ return !!(APP && APP.me.solo && PLAN); }
-const basicsById = (id) => BASICS.find(l => l.id === id);
+// the Pro trainings (prohoods.js) play in the same player
+const basicsById = (id) => BASICS.find(l => l.id === id) || (window.PRO_LESSON_BY_ID ? window.PRO_LESSON_BY_ID(id) : null);
 
 // ---- the training: Chad and his slideshow ----
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -261,7 +262,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 function basicsPlay(host, ref, onDone){
   const data = basicsById(ref.id); if (!data || !host) return;
-  host.classList.add('ct');
+  host.classList.add('ct'); host.classList.toggle('pro', !!data.pro);
   host.innerHTML = `<div class="ct-screen"><div class="ct-h"></div><div class="ct-pts"></div><i class="ph-fill ct-ico" aria-hidden="true"></i><div class="ct-n"></div></div>
     <div class="ct-floor"></div><canvas class="ct-chad" width="184" height="168" aria-hidden="true"></canvas>
     <div class="ct-say" aria-live="polite"></div><div class="ct-tap"></div><div class="ct-nav"><button type="button" class="ct-prev">‹ Back</button><button type="button" class="ct-next">Next ›</button></div><div class="ct-bar">${data.slides.map(() => '<i></i>').join('')}</div>`;
@@ -305,13 +306,20 @@ function basicsPlay(host, ref, onDone){
     i = n;
     const s = data.slides[i], w = host.clientWidth || 340;
     if (gate) { gate.stop(); gate = null; }
-    const scr = host.querySelector('.ct-screen'); scr.classList.remove('vid', 'why'); scr.querySelectorAll('.ct-vid, .ct-why').forEach(e => e.remove());
+    const scr = host.querySelector('.ct-screen'); scr.classList.remove('vid', 'why', 'gold', 'fig'); scr.querySelectorAll('.ct-vid, .ct-why, .ct-fig, .ct-gold, .ct-more').forEach(e => e.remove());
     tapEl.textContent = '';
-    if (s.video && s.video.yt) gate = basicsVideoGate(host, s.video, ref);
+    if (s.video && s.video.upload) gate = basicsUploadGate(host, s.video, ref);
+    else if (s.video && s.video.yt) gate = basicsVideoGate(host, s.video, ref);
     else if (s.video && s.video.url) gate = basicsLinkGate(host, s.video, ref);
     else if (s.input === 'why') gate = basicsWhyGate(host);
     host.querySelector('.ct-h').textContent = s.h;
     host.querySelector('.ct-pts').innerHTML = s.pts.map(p => `<div class="ct-pt">${esc(p)}</div>`).join('');
+    // Pro slides: a gold nugget's credit, a drawing beside the points, an optional link
+    if (s.gold) { scr.classList.add('gold'); host.querySelector('.ct-h').insertAdjacentHTML('beforebegin', `<div class="ct-gold">Gold nugget · ${esc(s.gold)}</div>`); }
+    if (s.fig && typeof proFig === 'function') { scr.classList.add('fig'); scr.insertAdjacentHTML('beforeend', proFig(s.fig)); }
+    if (s.more) { const m = document.createElement('div'); m.className = 'ct-more'; m.innerHTML = `<button type="button">▶ ${esc(s.more.label)}</button>`;
+      m.querySelector('button').onclick = (e) => { e.stopPropagation(); haptic('tap'); if (APP && typeof appCall === 'function') appCall('adOpen', { url:s.more.url }).catch(() => {}); else window.open(s.more.url, '_blank'); };
+      host.querySelector('.ct-pts').after(m); }
     const ico = host.querySelector('.ct-ico'); ico.className = 'ph-fill ct-ico ' + s.icon;
     host.querySelector('.ct-n').textContent = `${i + 1} / ${data.slides.length}`;
     host.querySelectorAll('.ct-bar i').forEach((b, k) => b.classList.toggle('on', k <= i));
@@ -364,11 +372,36 @@ if (typeof showQuestion === 'function') {
 // through once (or is reviewing a finished lesson) can skip. If the player page never reports (an older copy of
 // the site), the slide opens after the video's full length instead.
 const basicsWatchedKey = (yt) => 'slab.watched.' + yt + '.' + ((APP && APP.me.id) || '');
+// ---- an uploaded SLAB video (training_videos, e.g. Marshall's): plays in the slide, through to the end ----
+function basicsUploadGate(host, v, ref){
+  let finished = (ref && ref.status === 'done'); try { finished = finished || localStorage.getItem(basicsWatchedKey(v.upload)) === '1'; } catch (e) {}
+  const scr = host.querySelector('.ct-screen'); scr.classList.add('vid');
+  const box = document.createElement('div'); box.className = 'ct-vid';
+  box.innerHTML = '<div class="lv-real-wait">Loading video…</div><div class="ct-vbar"><i></i></div>';
+  box.addEventListener('click', (e) => e.stopPropagation());
+  scr.appendChild(box);
+  const bar = box.querySelector('.ct-vbar i'), tap = host.querySelector('.ct-tap');
+  const label = () => { tap.textContent = finished ? 'TAP ▸' : 'WATCH IT ALL'; };
+  const done = () => { if (finished) return; finished = true; try { localStorage.setItem(basicsWatchedKey(v.upload), '1'); } catch (e) {} bar.style.width = '100%'; label(); haptic('success'); };
+  let max = 0, vid = null;
+  const mount = (url) => {
+    if (!url || !document.contains(box)) { if (document.contains(box)) { box.querySelector('.lv-real-wait').textContent = 'Video could not load.'; done(); } return; }
+    vid = document.createElement('video'); vid.src = url; vid.controls = true; vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.autoplay = true;
+    vid.addEventListener('timeupdate', () => { if (vid.currentTime > max + 2.5) vid.currentTime = max; else max = Math.max(max, vid.currentTime);   // no skipping ahead
+      if (vid.duration > 0) bar.style.width = Math.min(100, max / vid.duration * 100) + '%'; if (vid.duration > 0 && max >= vid.duration - 2) done(); });
+    vid.addEventListener('ended', done);
+    box.querySelector('.lv-real-wait').replaceWith(vid);
+  };
+  if (APP && typeof appCall === 'function') appCall('videoUrl', { id:v.upload }).then(mount).catch(() => mount(null)); else mount(null);
+  label();
+  return { done: () => finished, nudge: () => {}, stop: () => { if (vid) vid.pause(); } };
+}
 function basicsVideoGate(host, v, ref){
   let seen = false, finished = (ref && ref.status === 'done'); try { finished = finished || localStorage.getItem(basicsWatchedKey(v.yt)) === '1'; } catch (e) {}
   const scr = host.querySelector('.ct-screen'); scr.classList.add('vid');
   const box = document.createElement('div'); box.className = 'ct-vid';
-  box.innerHTML = `<iframe src="${YT_PLAYER}?v=${encodeURIComponent(v.yt)}&autoplay=1&lock=1" allow="autoplay; encrypted-media" title="${esc(v.by || 'Video')}"></iframe><div class="ct-vbar"><i></i></div>`;
+  const clip = (v.start ? `&start=${v.start | 0}` : '') + (v.end ? `&end=${v.end | 0}` : '');
+  box.innerHTML = `<iframe src="${YT_PLAYER}?v=${encodeURIComponent(v.yt)}&autoplay=1&lock=1${clip}" allow="autoplay; encrypted-media" title="${esc(v.by || 'Video')}"></iframe><div class="ct-vbar"><i></i></div>`;
   box.addEventListener('click', (e) => e.stopPropagation());
   scr.appendChild(box);
   const bar = box.querySelector('.ct-vbar i'), tap = host.querySelector('.ct-tap');
