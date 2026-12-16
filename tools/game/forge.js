@@ -102,7 +102,7 @@ const FG_PLANTS = {
     const pads = [[9, 11, 4.5, 3.4], [5, 7, 3.6, 2.8], [13, 6, 3.4, 2.8], [8, 3, 3, 2.4]].slice(0, 3 + (r() < 0.6 ? 1 : 0));
     pads.forEach(([px, py, rx, ry]) => { for (let y = Math.floor(py - ry); y <= py + ry; y++) for (let x = Math.floor(px - rx); x <= px + rx; x++) { const d = ((x - px) / rx) ** 2 + ((y - py) / ry) ** 2; if (d > 1) continue;
       put(x, y, d > 0.7 ? '#3a5e2c' : (x - px) < -1 ? '#6e9a4a' : '#558040'); if (d < 0.7 && (x * 3 + y * 5) % 7 === 0) put(x, y, '#c9c08a'); } });
-    pads.forEach(([px, py, rx, ry], i) => { if (i && r() < 0.8) { put(Math.round(px - 1), Math.round(py - ry) - 1, '#b0284e'); put(Math.round(px + 1), Math.round(py - ry), '#8e1f40'); } });   // the tunas, ripe in monsoon
+    pads.forEach(([px, py, rx, ry], i) => { if (i && r() < 0.3) { put(Math.round(px - 1), Math.round(py - ry) - 1, '#b0284e'); put(Math.round(px + 1), Math.round(py - ry), '#8e1f40'); } });   // the tunas, ripe in monsoon
     for (let x = 6; x < 13; x++) put(x, 15, '#3a5e2c'); }],
   aloe:[14, 16, (put, seed) => { const r = fgRand(seed);
     const leaves = [[-6, -3], [-4, -6], [-1, -7], [2, -7], [4, -6], [6, -3], [-3, -4], [3, -4]];
@@ -822,18 +822,28 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
     // the sign's green light on the ground around it
     { const gr = bg.createRadialGradient(signX, signFoot + UP, 0, signX, signFoot + UP, 30); gr.addColorStop(0, 'rgba(90,255,110,.2)'); gr.addColorStop(1, 'rgba(90,255,110,0)'); bg.fillStyle = gr; bg.fillRect(signX - 30, signFoot + UP - 20, 60, 40); }
     // scatter the plants, far ones small, near ones big, none on top of the sign's pole
-    const rnd = fgRand(WW * 7 + maxEdge), plants = [];
-    const count = Math.round(WW * maxEdge / 420);
-    for (let i = 0; i < count * 3 && plants.length < count; i++) {
-      const x = Math.round(rnd() * WW), e = edge[Math.max(0, Math.min(WW - 1, x))]; if (e < 6) continue;
-      const y = Math.round(2 + rnd() * (e - 4)), depth = y / Math.max(30, maxEdge);   // 0 far .. 1 near
+    // (Alston 2026-12-15: packed thick, little ground showing, and every plant kept back off the road: nothing past
+    // BACK street px above the stone wall)
+    const rnd = fgRand(WW * 7 + maxEdge), plants = [], BACK = 6;
+    // a carpet of bushes over the whole band, rows a few px apart, jittered so it doesn't read as a grid
+    for (let y = 3, row = 0; y < maxEdge; y += 4, row++) for (let x = (row % 2) * 5 - 4; x < WW + 6; x += 9) {
+      const px = Math.round(x + (rnd() - 0.5) * 6), py = Math.round(y + (rnd() - 0.5) * 3), e = edge[Math.max(0, Math.min(WW - 1, px))];
+      if (py > e - BACK || py < 2) continue;
+      if (Math.abs(px - signX) < 6 && Math.abs(py - signFoot) < 4) continue;
+      const roll = rnd();
+      plants.push({ x:px, y:py, depth:py / Math.max(30, maxEdge), type:roll < 0.62 ? 'creosote' : roll < 0.78 ? 'prickly' : roll < 0.88 ? 'aloe' : roll < 0.95 ? 'agave' : 'barrel', seed:(rnd() * 1e6) | 0 });
+    }
+    // and standing up out of it: saguaros, palo verdes, ocotillo
+    const count = Math.round(WW * maxEdge / 260);
+    for (let i = 0, left = count; i < count * 3 && left > 0; i++) {
+      const x = Math.round(rnd() * WW), e = edge[Math.max(0, Math.min(WW - 1, x))]; if (e < BACK + 4) continue;
+      const y = Math.round(2 + rnd() * (e - BACK - 2)), depth = y / Math.max(30, maxEdge);   // 0 far .. 1 near
       if (Math.abs(x - signX) < 9 && Math.abs(y - signFoot) < 8) continue;
       const roll = rnd();
-      const type = roll < 0.2 ? 'saguaro' : roll < 0.6 ? 'creosote' : roll < 0.72 ? 'prickly' : roll < 0.84 ? 'paloverde' : roll < 0.86 ? 'ocotillo' : roll < 0.94 ? 'aloe' : 'barrel';
-      plants.push({ x, y, depth, type, seed:(rnd() * 1e6) | 0 });
+      plants.push({ x, y, depth, type:roll < 0.45 ? 'saguaro' : roll < 0.85 ? 'paloverde' : 'ocotillo', seed:(rnd() * 1e6) | 0 }); left--;
     }
     // a few big saguaros near the front, standing tall against the range
-    [0.07, 0.47, 0.86].forEach((f, i) => { const x = Math.round(WW * f), e = edge[Math.min(WW - 1, x)]; if (e > 10) plants.push({ x, y:Math.round(e * (0.6 + (i % 2) * 0.25)), depth:1, type:'saguaro', seed:i * 977 + 13, big:true }); });
+    [0.07, 0.47, 0.86].forEach((f, i) => { const x = Math.round(WW * f), e = edge[Math.min(WW - 1, x)]; if (e > BACK + 10) plants.push({ x, y:Math.min(e - BACK, Math.round(e * (0.6 + (i % 2) * 0.25))), depth:1, type:'saguaro', seed:i * 977 + 13, big:true }); });
     plants.sort((a, b) => a.y - b.y).forEach(p => {
       const ctx = p.y < signFoot ? bg : fg, fy = p.y + UP;
       if (p.type === 'saguaro' || p.type === 'paloverde') {
@@ -853,13 +863,6 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
     drawSign(false);
     sign.setAttribute('role', 'img'); sign.setAttribute('aria-label', 'A neon saguaro sign');
     every(() => { if (reduceMotion) return; st = (st + 1) % 3; drawSign(Math.random() < 0.03); }, 320);
-
-    // the desert's edge along the far side of the road: small saguaros and palo verdes on the shoulder
-    for (let s = E.a + 30, i = 0; s < E.b - 30; s += 52, i++) {
-      const p = roadAt(s, -(RH + PROM / 2), G), q = isoPt(p.u, p.v); if (q.x < 6 || q.x > WW - 6) continue;
-      const c = document.createElement('canvas'); c.className = 'st-tree fg-w'; c.setAttribute('aria-hidden', 'true'); wrap.appendChild(c); c.dataset.small = '1';
-      paintTree(c, i % 2); at(c, q.x - 18, q.y - 62, 36, 64, objZ(p.u, p.v));
-    }
 
     // the court: clear the trees off it, then two players rallying, the ball bouncing in the kitchen
     const cu = courtUV();
