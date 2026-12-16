@@ -87,7 +87,10 @@ export interface GameLesson {
   title: string
   description: string | null
   status: 'done' | 'active' | 'locked'
-  video: { type: 'youtube' | 'upload'; url: string | null; duration: number | null }
+  video: { type: 'youtube' | 'upload' | 'drive'; url: string | null; duration: number | null }
+  /** A "Coming soon" stand-in for a numbered lesson with no video yet (features.plannedLessons), or a numbered
+   *  video whose title ends in "Coming soon": never opens, skipped on the path and left out of progress */
+  soon?: boolean
   quiz?: GameQuizItem[]
   passMark?: number
 }
@@ -179,6 +182,8 @@ export interface GameBoot {
    *  reel-backgrounds bucket): each reel plays a random one, muted, behind the rep's audio.
    *  null keeps the old Reels (features.reelsGameplay is off) */
   reelBackgrounds: string | null
+  /** Filmed clips that play in Reels as they are (Marshall Clip 1-4; slabtech sql/reel-videos-migration.sql) */
+  reelVideos: { id: string; title: string; duration: number | null; thumb: string | null }[]
   /** Which update the phone runs, shown under Sign out */
   build: string
   /** The phone can turn speech into chat text (src/game/voice.ts): the chat shows a mic */
@@ -203,7 +208,7 @@ export interface GameBoot {
 }
 
 /** Lesson id -> where its video lives, kept natively so signed URLs are made on demand */
-export type VideoIndex = Record<string, { type: 'youtube' | 'upload'; youtubeUrl?: string | null; storagePath?: string | null }>
+export type VideoIndex = Record<string, { type: 'youtube' | 'upload' | 'drive'; youtubeUrl?: string | null; storagePath?: string | null }>
 
 /** The coach's sprite sheet as a data URL, or null (no sheet set, or it couldn't load: Marshall stays) */
 async function loadCoachSprite(url: string | null | undefined): Promise<string | null> {
@@ -258,6 +263,14 @@ const PAGE_ROLES: Record<UserProfile['role'], 'rep' | 'manager' | 'owner'> = {
 export const isAceCompany = (company: Company | null) =>
   !!company && (/^ace/i.test(company.slug || '') || /^ace/i.test(company.name || ''))
 
+/** A Google Drive share link (video_type 'drive', kept in youtube_url) as Drive's embeddable player. The file has
+ *  to be shared as "Anyone with the link"; the website's Training > Manage page says so (slabtech src/utils/driveVideo.ts) */
+export function driveEmbedUrl(url: string): string | null {
+  if (!/drive\.google\.com|docs\.google\.com/.test(url)) return null
+  const m = url.match(/\/file\/d\/([\w-]{10,})/) || url.match(/[?&]id=([\w-]{10,})/)
+  return m ? `https://drive.google.com/file/d/${m[1]}/preview` : null
+}
+
 /** Turns any YouTube link into an embeddable player URL */
 export function youtubeEmbedUrl(url: string): string | null {
   const m =
@@ -270,14 +283,40 @@ export function youtubeEmbedUrl(url: string): string | null {
 const LETTER_IDX = ['A', 'B', 'C', 'D']
 
 /** The company's training as units of lessons: playlists in order, then anything not in a playlist */
-async function loadLessons(companyId: string, userId: string): Promise<{ units: GameUnit[]; videos: VideoIndex }> {
+/** The lesson's number from a "Module 8 · …" title */
+const lessonNumber = (title: string) => {
+  const m = String(title || '').match(/\bmodule\s*(\d+)/i)
+  return m ? Number(m[1]) : null
+}
+
+/** Fills the numbers 1..planned that have no video with "Coming soon" stand-ins, each placed right after the lesson
+ *  (or stand-in) numbered just below it, or before the one just above it */
+function addComingSoon(units: GameUnit[], planned: number) {
+  const at = (n: number) => {
+    for (const u of units) { const i = u.subs.findIndex((s) => lessonNumber(s.title) === n); if (i >= 0) return { u, i } }
+    return null
+  }
+  if (!units.some((u) => u.subs.some((s) => lessonNumber(s.title) != null))) return
+  for (let n = 1; n <= planned; n++) {
+    if (at(n)) continue
+    const soon: GameLesson = { id: `soon-${n}`, title: `Module ${n} · Coming soon`, description: null, status: 'locked', soon: true, video: { type: 'drive', url: null, duration: null } }
+    let below: { u: GameUnit; i: number } | null = null
+    for (let k = n - 1; k >= 1 && !below; k--) below = at(k)
+    if (below) { below.u.subs.splice(below.i + 1, 0, soon); continue }
+    let above: { u: GameUnit; i: number } | null = null
+    for (let k = n + 1; k <= planned + 50 && !above; k++) above = at(k)
+    if (above) above.u.subs.splice(above.i, 0, soon)
+  }
+}
+
+async function loadLessons(companyId: string, userId: string, planned?: number): Promise<{ units: GameUnit[]; videos: VideoIndex; extras: GameUnit[] }> {
   const [videosRes, playlistsRes, completionsRes] = await Promise.all([
     supabase.from('training_videos').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
     supabase.from('training_playlists').select('id, name, created_at').eq('company_id', companyId).order('created_at', { ascending: true }),
     supabase.from('video_completions').select('video_id').eq('user_id', userId),
   ])
   const videos = (videosRes.data ?? []) as any[]
-  if (!videos.length) return { units: [], videos: {} }
+  if (!videos.length) return { units: [], videos: {}, extras: [] }
 
   const playlists = (playlistsRes.data ?? []) as any[]
   const done = new Set(((completionsRes.data ?? []) as any[]).map((c) => c.video_id))
@@ -316,9 +355,17 @@ async function loadLessons(companyId: string, userId: string): Promise<{ units: 
       status: done.has(v.id) ? 'done' : 'locked',
       video: {
         type: v.video_type,
-        url: v.video_type === 'youtube' && v.youtube_url ? youtubeEmbedUrl(v.youtube_url) : null,
+        url: !v.youtube_url ? null : v.video_type === 'youtube' ? youtubeEmbedUrl(v.youtube_url) : v.video_type === 'drive' ? driveEmbedUrl(v.youtube_url) : null,
         duration: v.duration ?? null,
       },
+    }
+    // A numbered video titled "… · Coming soon" holds its spot as a stand-in under its real name until it's ready
+    // (Ace's Module 2 had no audio, 2026-12-15): it never opens, like the ones addComingSoon makes
+    if (lessonNumber(v.title) != null && /coming soon\s*$/i.test(v.title)) {
+      lesson.soon = true
+      lesson.status = 'locked'
+      lesson.video = { ...lesson.video, url: null }
+      return lesson
     }
     if (quiz?.length) {
       lesson.quiz = quiz
@@ -327,7 +374,7 @@ async function loadLessons(companyId: string, userId: string): Promise<{ units: 
     return lesson
   }
 
-  const units: GameUnit[] = []
+  let units: GameUnit[] = []
   const placed = new Set<string>()
   for (const p of playlists) {
     const subs = ((linksRes.data ?? []) as any[])
@@ -341,17 +388,30 @@ async function loadLessons(companyId: string, userId: string): Promise<{ units: 
   const loose = videos.filter((v) => !placed.has(v.id)).map(toLesson)
   if (loose.length) units.push({ title: units.length ? 'More lessons' : 'Lessons', meta: '', subs: loose })
 
+  // A numbered course (features.plannedLessons): the Lab is the "Module N" videos, and the company's other videos
+  // (Ace: Marshall's pitch clips) stay in the Vault only, as they were before the course went in
+  let extras: GameUnit[] = []
+  if (planned && planned > 0) {
+    const numbered = (s: GameLesson) => lessonNumber(s.title) != null
+    extras = units.map((u) => ({ ...u, subs: u.subs.filter((s) => !numbered(s)) })).filter((u) => u.subs.length)
+    if (extras.length === 1 && extras[0].title === 'More lessons') extras[0].title = 'Lessons'
+    units = units.map((u) => ({ ...u, subs: u.subs.filter(numbered) })).filter((u) => u.subs.length)
+    addComingSoon(units, Math.min(200, Math.floor(planned)))
+  }
+
   // One path: everything done stays done, the first lesson left is up next, the rest wait their turn
+  // ("Coming soon" stand-ins stay locked and are stepped over)
   let activeSet = false
   for (const u of units) {
-    u.meta = `${u.subs.length} lesson${u.subs.length === 1 ? '' : 's'}`
+    const real = u.subs.filter((s) => !s.soon).length
+    u.meta = `${real} lesson${real === 1 ? '' : 's'}`
     for (const s of u.subs) {
-      if (s.status === 'done') continue
+      if (s.status === 'done' || s.soon) continue
       s.status = activeSet ? 'locked' : 'active'
       activeSet = true
     }
   }
-  return { units, videos: index }
+  return { units, videos: index, extras }
 }
 
 /** Every rep in SLAB, ranked by total XP (slabtech sql/solo-mode-migration.sql) */
@@ -390,6 +450,19 @@ async function loadMarshallVideos(): Promise<{ groups: GameBoot['vaultVideos']; 
     g.videos.push({ id: v.id, title: v.title, duration: v.duration ?? null })
   }
   return { groups, videos }
+}
+
+/** Marshall's videos marked for Reels; empty until reel-videos-migration.sql has run */
+async function loadReelVideos(): Promise<{ list: GameBoot['reelVideos']; videos: VideoIndex }> {
+  const { data, error } = await supabase.rpc('marshall_reel_videos')
+  if (error) return { list: [], videos: {} }
+  const videos: VideoIndex = {}
+  const list: GameBoot['reelVideos'] = []
+  for (const v of (data ?? []) as any[]) {
+    videos[v.id] = { type: v.video_type, youtubeUrl: v.youtube_url, storagePath: v.storage_path }
+    if (v.video_type === 'upload') list.push({ id: v.id, title: v.title, duration: v.duration ?? null, thumb: v.thumbnail_url ?? null })
+  }
+  return { list, videos }
 }
 
 /** Every lesson the rep has been paid XP for; the standard levels are granted under their titles */
@@ -491,9 +564,9 @@ export async function buildGameBoot(args: {
   const meRow: GameLeader = { name, streak: args.streakDays, xp: args.totalXp, you: true }
 
   const guestList = !ace && Array.isArray(theme.vaultGuests) ? theme.vaultGuests.filter((g) => g && typeof g.name === 'string' && typeof g.spriteUrl === 'string') : []
-  const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan] = await Promise.all([
+  const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan, reelVids] = await Promise.all([
     // Ace's training videos are Marshall's: they play from his page in the Vault even while the street runs the standard levels
-    company && (features.companyLessons || ace) ? loadLessons(company.id, userId).catch(() => ({ units: [], videos: {} })) : Promise.resolve({ units: [], videos: {} }),
+    company && (features.companyLessons || ace) ? loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {}, extras: [] as GameUnit[] })) : Promise.resolve({ units: [], videos: {}, extras: [] as GameUnit[] }),
     company
       ? loadLeaders(company.id, { id: userId, name, xp: args.totalXp, streak: args.streakDays }).catch(() => [meRow])
       : Promise.resolve([meRow]),
@@ -510,6 +583,7 @@ export async function buildGameBoot(args: {
     Promise.all(guestList.map((g) => loadCoachSprite(g.spriteUrl).catch(() => null))),
     profile?.role === 'super_admin' ? Promise.resolve(false) : loadMerchManager().catch(() => false),
     loadPlan().catch(() => null),
+    loadReelVideos().catch(() => ({ list: [], videos: {} as VideoIndex })),
   ])
   const vaultGuests = guestList
     .map((g, i) => ({ name: g.name, tag: g.tag ?? null, sprite: guestSprites[i] }))
@@ -521,7 +595,7 @@ export async function buildGameBoot(args: {
   if (meLeader) meLeader.goldenDoors = goldenDoors
 
   return {
-    videos: { ...lessons.videos, ...soloVideos.videos },
+    videos: { ...lessons.videos, ...soloVideos.videos, ...reelVids.videos },
     boot: {
       me: {
         id: userId,
@@ -588,6 +662,7 @@ export async function buildGameBoot(args: {
       media: args.media,
       vault,
       reelBackgrounds: !features.reelsGameplay ? null : supabase.storage.from('reel-backgrounds').getPublicUrl('manifest.json').data.publicUrl,
+      reelVideos: reelVids.list,
       build: args.build,
       voice: voiceAvailable(),
       // The street opens once a company's own lessons are in. Ace's standard levels are filler for now,
@@ -596,7 +671,7 @@ export async function buildGameBoot(args: {
       labOpen: solo || (!!features.companyLessons && lessons.units.length > 0),
       lessons: features.companyLessons ? lessons.units : [],
       vaultVideos: ace
-        ? lessons.units.map((u) => ({ title: u.title, videos: u.subs.map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
+        ? (features.plannedLessons ? lessons.extras : lessons.units).map((u) => ({ title: u.title, videos: u.subs.filter((v) => !v.soon).map((v) => ({ id: v.id, title: v.title, duration: v.video.duration })) }))
         : soloVideos.groups,
       doneLessons: doneLessons.lessons,
       bossWins: doneLessons.bosses,

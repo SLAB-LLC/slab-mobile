@@ -196,6 +196,21 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 
 let chadWas = null;      // the company coach's chat, kept while Chad has the tab
+// Chad only takes the chat. The Vault is Marshall's own recordings, so his card there keeps Marshall's face:
+// it draws from its own frames ('marshallVault'), which Chad never replaces.
+let chadVaultWas = null;
+function chadVaultMarshall(on){
+  if (typeof VX_AVK === 'undefined' || !VX_AVK || !IMG || !IMG.marshallSprite) return;
+  if (on) {
+    if (chadVaultWas !== null) return;
+    chadVaultWas = VX_AVK.m;
+    if (VX_AVK.m !== 'marshall') return;               // a company coach already has its own Vault frames
+    VX_AVK.m = 'marshallVault';
+    const redraw = () => { try { if (typeof vxRenderDays === 'function' && $('vx-days')) vxRenderDays(); } catch (e) {} };
+    if (avatarFrames.marshallVault) redraw();
+    else buildAvatarFrames(IMG.marshallSprite).then(f => { avatarFrames.marshallVault = avatarFrames.marshallVault || f; redraw(); }).catch(() => {});
+  } else if (chadVaultWas !== null) { VX_AVK.m = chadVaultWas; chadVaultWas = null; }
+}
 function chadApply(){
   const r = typeof repsData !== 'undefined' && repsData.marshall;
   if (!r) return;
@@ -208,10 +223,12 @@ function chadApply(){
     r.name = 'Chad';
     r.conversation = [{ who:'bot', text:CHAD_HELLO }];
     try { avatarFrames.marshall = chadFrames(); r.photo = avatarFrames.marshall[0].toDataURL('image/png'); } catch (e) { console.warn('[SLAB] Chad could not be drawn', e); }
+    chadVaultMarshall(true);
   } else {
     Object.assign(r, { chatTitle:chadWas.chatTitle, status:chadWas.status, name:chadWas.name, photo:chadWas.photo, conversation:chadWas.conversation });
     if (chadWas.frames) avatarFrames.marshall = chadWas.frames;
     chadWas = null;
+    chadVaultMarshall(false);
   }
   appCoachHistory.length = 0;      // a new coach starts a new conversation
   document.documentElement.classList.toggle('chad-chat', on);

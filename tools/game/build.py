@@ -476,7 +476,7 @@ def main(src):
     html = rep(html, '<h3>Nice review</h3><p>You got ${lesson.score} of 3.',
                '<h3>Nice review</h3><p>You got ${lesson.score} of ${quizSet().length}.')
     html = rep(html, '<h3>Lesson passed</h3><p>You got ${lesson.score} of 3 right. +15 XP',
-               '<h3>Lesson passed</h3><p>${appLessonWatchable() && !(lesson.ref.quiz || []).length ? \'\' : `You got ${lesson.score} of ${quizSet().length} right. `}+15 XP')
+               '<h3>Lesson passed</h3><p>${appLessonWatchable() && !(lesson.ref.quiz || []).length ? \'\' : `You got ${lesson.score} of ${quizSet().length} right. `}+100 XP')
     html = rep(html, '<h3>Almost there</h3><p>You got ${lesson.score} of 3. You need ${PASS_MARK} to pass',
                '<h3>Almost there</h3><p>You got ${lesson.score} of ${quizSet().length}. You need ${passMark()} to pass')
     html = rep(html, "function closeLesson(){\n  if (!$('phone').classList.contains('lesson-open')) return;\n",
@@ -499,14 +499,14 @@ def main(src):
 
     # ---- Ask Marshall: real coach replies ----
     html = rep(html, "  const reply = rep.replies[Math.floor(Math.random() * rep.replies.length)];\n",
-               "  let reply = rep.replies[Math.floor(Math.random() * rep.replies.length)], replyConnected = false, replyClips = [];\n"
-               "  const replyReady = APP ? appCoachReply(text).then(r => { reply = r.reply; replyConnected = r.connected; replyClips = r.clips; }) : Promise.resolve();\n")
+               "  let reply = rep.replies[Math.floor(Math.random() * rep.replies.length)], replyConnected = false, replyClips = [], replyLessons = [];\n"
+               "  const replyReady = APP ? appCoachReply(text).then(r => { reply = r.reply; replyConnected = r.connected; replyClips = r.clips; replyLessons = r.lessons || []; }) : Promise.resolve();\n")
     html = rep(html, "  setTimeout(() => {\n    if (token !== replyToken) return;\n    avatar.set('talking');",
                "  replyReady.then(() => setTimeout(() => {\n    if (token !== replyToken) return;\n    avatar.set('talking');")
     html = rep(html, "      container.insertAdjacentHTML('beforeend', exampleChipHtml(rep, exampleTrack));\n",
                "      if (!APP) container.insertAdjacentHTML('beforeend', exampleChipHtml(rep, exampleTrack));\n"
-               # The doors the answer drew on, as links to the full pitch in the Vault (bridge.js)
-               "      else if (replyClips.length) container.insertAdjacentHTML('beforeend', appPitchLinks(replyClips));\n")
+               # The Lab lessons, then the doors, the answer drew on: links to the lesson and the full pitch (bridge.js)
+               "      else if (replyClips.length || replyLessons.length) container.insertAdjacentHTML('beforeend', appLessonLinks(replyLessons) + appPitchLinks(replyClips));\n")
     html = rep(html, "    type();\n  }, 1500);\n}", "    type();\n  }, APP ? 300 : 1500));\n}")
     # Real answers come as short lists and run long: keep their line breaks, and type long ones faster
     html = rep(html, "    bubble.className = 'bubble bot';\n    container.appendChild(bubble);\n",
@@ -582,11 +582,11 @@ def main(src):
                "if (ME.look && ME.look.ride === 'scooter' && gearXP() < 1500) { ME.look.ride = gearXP() >= 500 ? 'segway' : 'none'; saveMe(); }")
     html = rep(html, "if (ME.look && ME.look.ride === 'segway' && currentXP < 500) { ME.look.ride = 'none'; saveMe(); }",
                "if (ME.look && ME.look.ride === 'segway' && gearXP() < 500) { ME.look.ride = 'none'; saveMe(); }")
-    # A finished lesson is worth 30 XP (slabtech sql/lesson-xp-30.sql): the lesson screen's badge says so
+    # A finished lesson is worth 100 XP (slabtech sql/lesson-xp-100.sql): the lesson screen's badge says so
     html = rep(html, '<div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>15</div>',
-               '<div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>30</div>')
+               '<div class="lv-reward" id="lv-reward"><i class="ph-fill ph-lightning" aria-hidden="true"></i>100</div>')
     html = rep(html, "xpEvent('lesson_complete', subRef.id || subRef.title, 15, 'lesson complete');",
-               "xpEvent('lesson_complete', subRef.id || subRef.title, 30, 'lesson complete');")
+               "xpEvent('lesson_complete', subRef.id || subRef.title, 100, 'lesson complete');")
     html = rep(html, "<b>Ask Marshall</b><small>Answers from Marshall's real door interactions</small>",
                "<b>Ask ${APP_COACH ? bbEsc(APP_COACH.name) : 'Marshall'}</b><small>${APP_COACH ? 'Answers from top reps’ real door interactions' : 'Answers from Marshall’s real door interactions'}</small>")
 
@@ -655,6 +655,9 @@ def main(src):
                "  let doneLeft = doneLessons;\n  categories.forEach((c, i) => {\n    const done = Math.min(doneLeft, c.subs.length); doneLeft -= done;\n    const seg = bar.children[i];")
     # Companies without their own training: every door stays locked (the Vault and chat stay open)
     html = rep(html, "function normalizePath(){\n", "function normalizePath(){\n  if (APP && !APP.labOpen) return;\n")
+    # "Coming soon" stand-ins (src/game/boot.ts, soon:true) are stepped over: the first real lesson left is up next
+    html = rep(html, "    if (s.status === 'done') return;\n    if (isVet()) { s.status = 'active'; return; }",
+               "    if (s.status === 'done') return;\n    if (s.soon) { s.status = 'locked'; return; } // 'Coming soon' stand-ins are stepped over\n    if (isVet()) { s.status = 'active'; return; }")
     html = rep(html, "  const target = active >= 0 ? active : street.stops.length - 1;",
                "  const target = active >= 0 ? active : APP && !APP.labOpen ? 0 : street.stops.length - 1;")
     html = rep(html, "    showToast(s.kind === 'boss' ? 'Pass off every ' + s.unit + ' lesson first' : 'Pass off the lessons before this one first', 'ph-lock-simple');",
@@ -764,6 +767,7 @@ appSafe('rep', initRep);
     golden = open(os.path.join(HERE, 'golden.js'), encoding='utf-8').read()
     cade = open(os.path.join(HERE, 'cade.js'), encoding='utf-8').read()
     reels_bg = open(os.path.join(HERE, 'reels_bg.js'), encoding='utf-8').read()
+    reelvids = open(os.path.join(HERE, 'reelvids.js'), encoding='utf-8').read()
     militia = open(os.path.join(HERE, 'militia.js'), encoding='utf-8').read()
     slots = open(os.path.join(HERE, 'slots.js'), encoding='utf-8').read()
     rank = open(os.path.join(HERE, 'rank.js'), encoding='utf-8').read()
@@ -789,6 +793,8 @@ appSafe('rep', initRep);
         import json as _json
         chad = chad.replace('/*CHAD_SEG*/null', _json.dumps(chad_seg))
     basics = open(os.path.join(HERE, 'basics.js'), encoding='utf-8').read()
+    # the Pro trainings (data + drawings); after basics, whose player they use, and before solo, which reads PRO_COURSES
+    prohoods = open(os.path.join(HERE, 'prohoods.js'), encoding='utf-8').read()
     intro = open(os.path.join(HERE, 'intro.js'), encoding='utf-8').read()
     # the intro's first-person pictures: tools/game/intro-art/<CODE>.webp (see intro.js)
     import glob, json
@@ -800,9 +806,13 @@ appSafe('rep', initRep);
     solo = open(os.path.join(HERE, 'solo.js'), encoding='utf-8').read()
     # the Solo Library's blitz calendar (opens the Library tab for Solo reps)
     blitz = open(os.path.join(HERE, 'blitz.js'), encoding='utf-8').read()
+    # gear unlock cards: a full-screen reveal with Equip / Claim each time XP opens a piece (every company)
+    unlocks = open(os.path.join(HERE, 'unlocks.js'), encoding='utf-8').read()
+    html = rep(html, "  ALL_GEAR.filter(g => prev < g.xp && currentXP >= g.xp).forEach(g => showToast((g.slot === 'ride' ? 'New ride: ' : 'Unlocked: ') + g.name, 'ph-star'));\n",
+               "  // new gear opens with a full card (tools/game/unlocks.js), not a toast\n")
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + extras + '\n\n// ============ INIT ============')
 
     # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
     visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()

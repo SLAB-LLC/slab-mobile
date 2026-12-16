@@ -65,7 +65,7 @@ function xpEvent(reason, sourceId, amount, label){
     baseAwardXP(g.amount, boosts.length ? label + ' (' + boosts.join(', ') + ')' : label);
     currentXP = g.total; updateXPBadge(); applyLockStates();
     haptic('success');
-    ALL_GEAR.filter(x => prev < x.xp && currentXP >= x.xp).forEach(x => showToast((x.slot === 'ride' ? 'New ride: ' : 'Unlocked: ') + x.name, 'ph-star'));
+    // new gear opens with a full card (tools/game/unlocks.js), not a toast
     if ($('phone').classList.contains('me-open')) renderProfile(true);
   }).catch(() => {});
 }
@@ -86,6 +86,7 @@ function ytPlayer(url, autoplay){
 }
 
 // Real lessons: video from the company's training library, and quiz questions when the lesson has them
+const WATCH_SHARE = 0.75; // share of a video's length a rep must watch before its quiz or next lesson opens
 const appLessonWatchable = () => APP && lesson.ref && lesson.ref.video;
 function appShowWatch(){
   setSteps('watch');
@@ -114,15 +115,38 @@ function appShowWatch(){
   const host = $('lv-real');
   const mount = (url) => {
     if (!host || lesson.ref !== ref) return;
-    if (v.type === 'youtube') {
-      host.innerHTML = `<iframe src="${ytPlayer(url)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-      // YouTube doesn't report the end inside a web view; open the next step after a fair watch
-      clearTimeout(lesson.ytTimer);
-      lesson.ytTimer = setTimeout(unlock, Math.min(90, Math.max(20, (v.duration || 120) * 0.6)) * 1000);
+    if (v.type === 'youtube' || v.type === 'drive' || /drive\.google\.com\/file/.test(url)) {
+      // Google Drive videos play in Drive's own player (a share link, "Anyone with the link")
+      host.innerHTML = `<iframe src="${/drive\.google\.com\/file/.test(url) ? url : ytPlayer(url)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+      // YouTube and Drive don't report progress inside a web view, so the next step opens after time on the
+      // lesson: WATCH_SHARE of the video's length (saved on the video in the training library). Only seconds
+      // with the lesson open and the app in front count, and they're kept per video so leaving doesn't reset them.
+      clearInterval(lesson.ytTimer);
+      if (!lesson.watched) {
+        const need = Math.round((v.duration || 120) * WATCH_SHARE);
+        const key = 'slab-watched-' + ref.id;
+        let seen = +(localStorage.getItem(key) || 0);
+        const left = () => {
+          const s = Math.max(0, need - seen), m = Math.floor(s / 60);
+          return m ? `${m} min ${s % 60 ? (s % 60) + ' s ' : ''}left` : `${s} s left`;
+        };
+        const hint = $('lv-hint');
+        if (hint) hint.textContent = `Watch the video to unlock ${hasQuiz ? 'the quiz' : 'the next lesson'} · ${left()}`;
+        if (seen >= need) unlock();
+        else lesson.ytTimer = setInterval(() => {
+          if (!host.isConnected || lesson.ref !== ref) { clearInterval(lesson.ytTimer); return; }
+          if (document.hidden) return;
+          seen += 1;
+          if (seen % 5 === 0 || seen >= need) localStorage.setItem(key, String(seen));
+          if (seen >= need) { clearInterval(lesson.ytTimer); unlock(); return; }
+          const h = $('lv-hint');
+          if (h) h.textContent = `Watch the video to unlock ${hasQuiz ? 'the quiz' : 'the next lesson'} · ${left()}`;
+        }, 1000);
+      }
     } else {
       host.innerHTML = `<video src="${url}" controls playsinline preload="metadata"></video>`;
       const el = host.querySelector('video');
-      el.addEventListener('timeupdate', () => { if (el.duration && el.currentTime >= el.duration * 0.9) unlock(); });
+      el.addEventListener('timeupdate', () => { if (el.duration && el.currentTime >= el.duration * WATCH_SHARE) unlock(); });
       el.addEventListener('ended', unlock);
     }
   };
@@ -148,8 +172,8 @@ function appCoachReply(text){
   return appCall('coach', { messages: appCoachHistory.slice(-40), ...(who ? { coach:who } : {}) }).then(r => {
     const reply = (r && r.reply) || `${who || coachName()} could not answer right now. Try again in a minute.`;
     appCoachHistory.push({ role:'assistant', content:reply });
-    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
-  }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[] }));
+    return { reply, connected: !!(r && r.connected), clips: (r && r.clips) || [], lessons: (r && r.lessons) || [], limited: !!(r && r.limited), adsLeft: (r && r.adsLeft) || 0 };
+  }).catch(() => ({ reply:`${coachName()} could not answer right now. Try again in a minute.`, connected:false, clips:[], lessons:[] }));
 }
 
 // The doors an answer drew on, each a link that opens the full pitch in the Vault at the moment cited
@@ -166,6 +190,35 @@ function appPitchLinks(clips){
     </button>`;
   }).join('');
 }
+// The Lab lessons an answer drew on (slabtech sql/coach-lessons-migration.sql), each a link that opens the lesson,
+// with where in the video the cited part starts
+const appLessonRefs = [];
+const appStamp = (sec) => { const t = Math.max(0, Math.floor(+sec || 0)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+function appLessonLinks(lessons){
+  return (lessons || []).map(l => {
+    const k = appLessonRefs.push(l) - 1;
+    return `<button class="example-chip lesson-link" type="button" data-lk="${k}">
+      <span class="play-btn" aria-hidden="true"><i class="ph-fill ph-book-open"></i></span>
+      <span><span class="example-label">From the Lab${l.st > 30 ? ' · at ' + appStamp(l.st) : ''}</span><span class="example-title">${esc(l.title)}</span></span>
+    </button>`;
+  }).join('');
+}
+function appOpenLessonLink(l){
+  let ref = null, unit = '';
+  categories.forEach(c => (c.subs || []).forEach(s => { if (!ref && s.id === l.videoId) { ref = s; unit = c.title; } }));
+  if (!ref) { showToast("That lesson isn't in your Lab.", 'ph-warning'); return; }
+  if (ref.status === 'locked' || ref.soon) { haptic('wrong'); showToast('You\u2019ll get there: it unlocks as you go through the Lab.', 'ph-lock-simple'); return; }
+  haptic('tap');
+  tourGo('courses');
+  setTimeout(() => openLesson(ref, unit, null), 250);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.lesson-link');
+  if (b) appSafe('lesson link', () => appOpenLessonLink(appLessonRefs[+b.dataset.lk]));
+});
+document.head.insertAdjacentHTML('beforeend', '<style>.lesson-link{ font:inherit; color:inherit; text-align:left; cursor:pointer; }'
+  + ' .lesson-link .play-btn{ display:grid; place-items:center; border-radius:50%; background:var(--amber); color:#14161b; flex:none; }</style>');
+
 async function appOpenPitch(c){
   if (currentXP < audioUnlockXP) { haptic('wrong'); showToast(`The Vault opens at ${audioUnlockXP} XP.`, 'ph-lock-simple'); return; }
   let r = VX.reps.find(x => x.days[0].doors.some(d => d.prefix === c.prefix && d.orig === c.door));
@@ -233,7 +286,9 @@ function appPlayVideo(id, title){
     if (!box.isConnected) return;
     const holder = box.querySelector('.app-vid-box');
     if (!url) { holder.innerHTML = '<span class="app-vid-wait">This video isn\'t available right now.</span>'; return; }
-    holder.innerHTML = /youtube\.com\/embed|player\.vimeo/.test(url)
+    holder.innerHTML = /drive\.google\.com\/file/.test(url)
+      ? `<iframe src="${url}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`
+      : /youtube\.com\/embed|player\.vimeo/.test(url)
       ? `<iframe src="${/youtube\.com\/embed/.test(url) ? ytPlayer(url, true) : `${url}${url.includes('?') ? '&' : '?'}autoplay=1&playsinline=1`}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`
       : `<video src="${url}" controls autoplay playsinline></video>`;
   }).catch(e => { if (box.isConnected) box.querySelector('.app-vid-box').innerHTML = `<span class="app-vid-wait">${vxEsc((e && e.message) || 'Video could not load')}</span>`; });
