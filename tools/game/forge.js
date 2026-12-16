@@ -1093,7 +1093,23 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
     });
     // the sign: its foot in the desert, standing up in front of the mountains
     let st = 0;
-    const drawSign = (flick) => { paintSign(sign, st, flick); at(sign, signX - SG.W / 2, signFoot - SG.H + 1, SG.W, SG.H, 6); sign.style.imageRendering = 'auto'; };
+    // older iPhone WebKit doesn't know overflow-x:clip, falls back to the street's overflow:hidden and cuts the sign and
+    // the plants off at the street's top edge (Alston 2026-12-16, on his phone). So whatever stands above that edge is
+    // mirrored into a layer of its own, outside the street, over the sky. (Where clip works the two just coincide.)
+    const host = wrap.parentElement; host.querySelectorAll('canvas.fg-over').forEach(e => e.remove());
+    const over = document.createElement('canvas'); over.className = 'fg-over'; over.setAttribute('aria-hidden', 'true'); over.width = WW; over.height = UP;
+    Object.assign(over.style, { position:'absolute', pointerEvents:'none', imageRendering:'pixelated', zIndex:0, width:Math.round(WW * S) + 'px', height:Math.round(UP * S) + 'px' });
+    host.insertBefore(over, wrap);
+    const og = over.getContext('2d');
+    const drawOver = () => {
+      if (!over.isConnected) return;
+      Object.assign(over.style, { left:wrap.offsetLeft + 'px', top:(wrap.offsetTop - Math.round(UP * S)) + 'px' });   // same offset parent as the street
+      og.clearRect(0, 0, WW, UP);
+      og.drawImage(back, 0, 0, WW, UP, 0, 0, WW, UP);
+      og.imageSmoothingEnabled = true; og.drawImage(sign, signX - SG.W / 2, signFoot - SG.H + 1 + UP, SG.W, SG.H); og.imageSmoothingEnabled = false;
+      og.drawImage(front, 0, 0, WW, UP, 0, 0, WW, UP);
+    };
+    const drawSign = (flick) => { paintSign(sign, st, flick); at(sign, signX - SG.W / 2, signFoot - SG.H + 1, SG.W, SG.H, 6); sign.style.imageRendering = 'auto'; drawOver(); };
     drawSign(false);
     sign.setAttribute('role', 'img'); sign.setAttribute('aria-label', 'A neon saguaro sign');
     every(() => { if (reduceMotion) return; st = (st + 1) % 3; drawSign(Math.random() < 0.03); }, 320);
