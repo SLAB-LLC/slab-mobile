@@ -161,7 +161,8 @@ const FG_PLANTS = {
     const rocks = [[6, 8, 5.5, 4.2]]; if (r() < 0.6) rocks.push([11, 8, 2.8, 2.2]);
     rocks.forEach(([cx, fy, rx, ry]) => { const cy = fy - ry; for (let y = Math.floor(cy - ry); y <= fy; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
       const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d > 1) continue; const l = (cx - x) / rx + (cy - y) / ry, n = fgHash(x + seed, y);
-      put(x, y, l > 0.7 ? '#9a8a76' : l > 0 ? '#7c6c5a' : d > 0.75 ? '#4a4036' : '#625446'); if (n < 0.08) put(x, y, '#a89884'); } }); }],
+      const P = seed % 2 ? ['#a87a5e', '#8a5e46', '#583a2c', '#704a38', '#b88c70'] : ['#9a8a76', '#7c6c5a', '#4a4036', '#625446', '#a89884'];
+      put(x, y, l > 0.7 ? P[0] : l > 0 ? P[1] : d > 0.75 ? P[2] : P[3]); if (n < 0.08) put(x, y, P[4]); } }); }],
   // golden barrels, a cluster of three of different sizes, gold spines and a woolly crown
   barrelCluster:[22, 13, (put, seed) => { const r = fgRand(seed);
     const one = (cx, fy, rx, ry) => { const cy = fy - ry; for (let y = Math.floor(cy - ry); y <= fy; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
@@ -243,34 +244,61 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
   const pueblo = (o) => ({ roof:'flat', Hr:0, tex:'stucco', roofTex:'gravel', doorStyle:'panel', big:true, accent:'#4a2f1c', ...o });
   const modern = (o) => ({ roof:'flat', Hr:0, tex:'stucco', roofTex:'gravel', doorStyle:'bar', big:true, ...o });
   const mission = (o) => ({ roof:'hip', tex:'stucco', roofTex:'barrel', doorStyle:'panel', big:true, columns:true, ...o });
-  Object.assign(ISO_STYLES, {
-    fgPueblo:pueblo({ H:60, A:124, D:84, wall:'#c99c72', roofC:'#9c7450', trim:'#b48a62', lip:'#b48a62', door:'#5a3520',
-      front:(n) => [...vigas(n, 53, 4, n - 4), { k:'win', s0:n - 30, s1:n - 10, z0:10, z1:30, cols:2 }, { k:'win', s0:n - 62, s1:n - 42, z0:10, z1:30, cols:2 }, { k:'win', s0:n - 30, s1:n - 14, z0:34, z1:48, cols:2 }, { k:'win', s0:12, s1:28, z0:34, z1:48, cols:2 }],
-      side:(n) => [...vigas(n, 53, 4, n - 4), { k:'win', s0:10, s1:n - 10, z0:12, z1:30, cols:3 }, { k:'win', s0:10, s1:n - 10, z0:34, z1:48, cols:3 }] }),
-    fgAdobe:pueblo({ H:54, A:118, D:80, wall:'#b98462', roofC:'#8a6446', trim:'#a5765a', lip:'#a5765a', door:'#3e2a1c',
-      front:(n) => [...vigas(n, 47, 4, n - 4), { k:'win', s0:n - 34, s1:n - 10, z0:10, z1:28, cols:3 }, { k:'win', s0:38, s1:56, z0:10, z1:28, cols:2 }, { k:'win', s0:n - 34, s1:n - 10, z0:32, z1:44, cols:3 }],
-      side:(n) => [...vigas(n, 47, 4, n - 4), { k:'win', s0:12, s1:n - 12, z0:12, z1:28, cols:3 }] }),
-    fgModern:modern({ H:58, A:132, D:88, wall:'#e6ded0', roofC:'#6f665c', trim:'#2a2622', lip:'#2a2622', door:'#2a1e16', accent:'#8a5a34',
-      front:(n) => [{ k:'win', s0:34, s1:n - 8, z0:4, z1:28, cols:5 }, { k:'slats', s0:34, s1:62, z0:34, z1:52 }, { k:'win', s0:66, s1:n - 8, z0:34, z1:52, cols:4 }],
-      side:(n) => [{ k:'win', s0:8, s1:n - 8, z0:4, z1:28, cols:4 }, { k:'win', s0:8, s1:n - 8, z0:34, z1:52, cols:4 }] }),
-    fgMission:mission({ H:64, Hr:22, A:118, D:80, wall:'#e8d6b8', roofC:'#9c4a2a', trim:'#fff1dc', door:'#3e2a1c', base:'#b89a76',
-      front:(n) => [...arches(n, 8, 28, 38, 26, 16), ...arches(n, 38, 56, 38, 26, 16, true), { k:'win', s0:14, s1:26, z0:40, z1:58, cols:2, arch:true }],
-      side:(n) => [...arches(n, 8, 28, 12, 26, 14), ...arches(n, 38, 56, 12, 26, 14)] }),
-    // the bosses: a hacienda and a glass house
-    fgHacienda:mission({ H:86, Hr:30, A:156, D:106, wall:'#e2c7a2', roofC:'#a3502e', trim:'#fff4e2', door:'#5a3a22', base:'#c09a72',
-      front:(n) => [...arches(n, 8, 34, 42, 24, 14), ...arches(n, 50, 76, 42, 24, 14, true), { k:'win', s0:13, s1:27, z0:50, z1:78, cols:2, arch:true, rail:true }],
-      side:(n) => [...arches(n, 8, 34, 10, 26, 14), ...arches(n, 50, 76, 10, 26, 14, true)] }),
-    fgGlass:modern({ H:84, A:160, D:108, wall:'#d9d0c2', roofC:'#5e564e', trim:'#1e1b18', lip:'#1e1b18', door:'#2a1e16', accent:'#8a5a34',
-      front:(n) => [{ k:'slats', s0:6, s1:32, z0:44, z1:84 }, { k:'win', s0:34, s1:n - 6, z0:4, z1:38, cols:6 }, { k:'win', s0:34, s1:n - 6, z0:46, z1:78, cols:6 }],
-      side:(n) => [{ k:'win', s0:6, s1:n - 6, z0:4, z1:38, cols:5 }, { k:'win', s0:6, s1:n - 6, z0:46, z1:78, cols:5 }] }),
-  });
-  HOUSE_SEQ.splice(0, HOUSE_SEQ.length, 'fgPueblo', 'fgModern', 'fgMission', 'fgAdobe');
-  BOSS_SEQ.splice(0, BOSS_SEQ.length, 'fgHacienda', 'fgGlass');
+  // (Alston 2026-12-16, from his photos) Santa Fe / pueblo revival: soft stucco, parapets that step and round over
+  // the roofline, vigas, canales, dark wood or turquoise window frames, red tile awnings, and on every third house a
+  // portal: a covered porch on wood posts. Four colors in turn: cream, white, salmon, light brown.
+  // a parapet profile: spans [from, to (fractions of the wall), height, corner radius] above the roof's 4px lip
+  const bump = (spans) => (s, n) => { let h = 0; spans.forEach(([a, b, hh, r]) => { const s0 = a * n, s1 = b * n; if (s < s0 || s > s1) return;
+    const d = Math.min(s - s0, s1 - s), rr = Math.min(r, hh), cut = d < rr ? rr - Math.sqrt(rr * rr - (rr - d) ** 2) : 0; h = Math.max(h, hh - cut); }); return h > 0.5 ? 4 + Math.round(h) : 0; };
+  const win = (s0, s1, z0, z1, cols, more) => ({ k:'win', s0:Math.round(s0), s1:Math.round(s1), z0, z1, cols, ...more });
+  const adobe = (o) => ({ roof:'flat', Hr:0, tex:'stucco', roofTex:'gravel', doorStyle:'panel', big:true, accent:'#4a2f1c', ...o });
+  const BASES = [
+    // cream: the two-story revival, curving parapet, red tile over the big arched window
+    adobe({ H:58, A:124, D:84, wall:'#e6d4b2', roofC:'#a89272', trim:'#d2bc98', lip:'#d2bc98', frame:'#3a2a1e', door:'#5a3520', tileC:'#a64a2c',
+      parapet:{ front:bump([[0, 0.42, 12, 5], [0.42, 0.64, 5, 7], [0.78, 1, 7, 5]]), side:bump([[0.68, 1, 7, 5]]) },
+      tiles:(n, side) => side ? [{ s0:8, s1:Math.round(n * 0.5), z:30, out:6 }] : [{ s0:Math.round(n * 0.6), s1:n - 5, z:34, out:7 }],
+      canales:[44, 70],
+      front:(n) => [...vigas(n, 50, 36, Math.round(n * 0.4)), win(n - 42, n - 12, 8, 30, 3, { arch:true }), win(38, 50, 10, 28, 1, { arch:true }), win(12, 30, 38, 50, 2)],
+      side:(n) => [win(12, 28, 10, 26, 2), win(n - 30, n - 12, 10, 26, 2), win(n - 30, n - 14, 36, 48, 2)] }),
+    // white: squared pueblo steps, vigas the whole way, dark wood frames
+    adobe({ H:54, A:118, D:80, wall:'#ece6da', roofC:'#9c9284', trim:'#d8d0c2', lip:'#d8d0c2', frame:'#4a3020', door:'#5a3520',
+      parapet:{ front:bump([[0, 0.3, 9, 2], [0.3, 0.55, 4, 2], [0.74, 1, 9, 2]]), side:bump([[0, 0.38, 4, 2], [0.7, 1, 9, 2]]) },
+      canales:[50, 90],
+      front:(n) => [...vigas(n, 47, 4, n - 4), win(n - 34, n - 10, 10, 28, 3), win(38, 56, 10, 28, 2), win(n - 34, n - 10, 34, 44, 3)],
+      side:(n) => [...vigas(n, 47, 4, n - 4), win(12, n - 12, 12, 28, 3)] }),
+    // salmon: the low adobe with turquoise windows
+    adobe({ H:46, A:126, D:82, wall:'#d69a7c', roofC:'#9a7058', trim:'#c08468', lip:'#c08468', frame:'#2f8f8f', door:'#6a4028',
+      parapet:{ front:bump([[0.04, 0.5, 3, 8], [0.56, 1, 5, 8]]), side:bump([[0.6, 1, 5, 8]]) },
+      canales:[40, 84],
+      front:(n) => [...vigas(n, 39, 4, n - 4), win(38, 58, 10, 30, 2), win(n - 40, n - 12, 10, 30, 3)],
+      side:(n) => [...vigas(n, 39, 4, n - 4), win(14, 32, 10, 30, 2), win(n - 32, n - 14, 10, 30, 2)] }),
+    // light brown: the old pueblo, a tower stepped up in the middle, blue door
+    adobe({ H:60, A:116, D:80, wall:'#bc966e', roofC:'#8e6e50', trim:'#a8825c', lip:'#a8825c', frame:'#3e2a1c', door:'#4a74a6',
+      parapet:{ front:bump([[0.32, 0.74, 14, 3]]), side:bump([[0.22, 0.6, 14, 3]]) },
+      canales:[30, 100],
+      front:(n) => [...vigas(n, 40, 4, n - 4), win(40, 54, 10, 28, 2), win(n - 34, n - 12, 10, 28, 2), win(44, 62, 44, 56, 2)],
+      side:(n) => [...vigas(n, 40, 4, n - 4), win(12, 28, 10, 28, 2), win(n - 28, n - 12, 10, 28, 2)] }),
+  ];
+  const portal = (sp, big) => ({ s0:4, s1:big ? 60 : 46, z:Math.min(big ? 44 : 34, sp.H - 12), out:big ? 13 : 11, mid:big ? [32] : [] });
+  const names = [];
+  for (let i = 0; i < 12; i++) { const b = BASES[i % 4]; ISO_STYLES['fgH' + i] = { ...b, porch:i % 3 === 0 ? portal(b, false) : null }; names.push('fgH' + i); }
+  // the bosses: a big cream hacienda with tile and a portal, and a light-brown great house
+  ISO_STYLES.fgHacienda = { ...BASES[0], H:86, A:156, D:106,
+    front:(n) => [...vigas(n, 78, 40, n - 40), win(n - 50, n - 14, 10, 38, 3, { arch:true }), win(70, 86, 12, 36, 1, { arch:true }), win(14, 34, 56, 74, 2), win(n - 50, n - 14, 54, 72, 3)],
+    side:(n) => [win(12, 34, 12, 36, 2), win(n - 36, n - 12, 12, 36, 2), win(12, 34, 54, 72, 2), win(n - 36, n - 12, 54, 72, 2)],
+    tiles:(n, side) => side ? [{ s0:8, s1:Math.round(n * 0.55), z:46, out:7 }] : [{ s0:Math.round(n * 0.64), s1:n - 5, z:48, out:8 }] };
+  ISO_STYLES.fgHacienda.porch = portal(ISO_STYLES.fgHacienda, true);
+  ISO_STYLES.fgGrand = { ...BASES[3], H:84, A:160, D:108, wall:'#c4a07a', trim:'#ae8a64', lip:'#ae8a64',
+    front:(n) => [...vigas(n, 64, 4, n - 4), win(40, 60, 12, 36, 2), win(n - 40, n - 12, 12, 36, 3), win(40, 60, 48, 66, 2), win(n - 40, n - 12, 48, 66, 3)],
+    side:(n) => [...vigas(n, 64, 4, n - 4), win(12, 34, 12, 36, 2), win(n - 36, n - 12, 12, 36, 2), win(n - 36, n - 12, 48, 66, 2)] };
+  ISO_STYLES.fgGrand.porch = portal(ISO_STYLES.fgGrand, true);
+  HOUSE_SEQ.splice(0, HOUSE_SEQ.length, ...names);
+  BOSS_SEQ.splice(0, BOSS_SEQ.length, 'fgHacienda', 'fgGrand');
   const baseGeom = isoGeom;
   isoGeom = function(style, front, big){
     const sp = ISO_STYLES[style]; if (!sp || !sp.A) return baseGeom.apply(this, arguments);
     const A = sp.A, D = sp.D, U = front === 'L' ? A : D, V = front === 'L' ? D : A;
-    const top = sp.H + (sp.Hr || 0) + 12, pad = 6;
+    const top = sp.H + (sp.Hr || 0) + 30, pad = 16;   // room for parapets above, porches and awnings out front
     const W = U + V + 2 * pad + 1, Hh = Math.ceil((U + V) / 2) + top + 2 * pad, ox = V + pad, oy = top + pad;
     const sm = ISO_DOOR.s0 + ISO_DOOR.w / 2;
     const door = front === 'L' ? { x:sm - V + ox, y:Math.floor((sm + V) / 2) + oy } : { x:U - sm + ox, y:Math.floor((U + sm) / 2) + oy };
@@ -281,7 +309,32 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
   try {
     let src = paintIsoHouse.toString();
     const archFn = 'const archOut = (o, s, z, p) => { if (!o.arch) return false; const r = (o.s1 - o.s0) / 2, cs = (o.s0 + o.s1) / 2, zc = o.z1 - r; return z > zc && (s - cs) * (s - cs) + (z - zc) * (z - zc) > (r + p) * (r + p); };\n';
+    const extras = `
+  // the back parapets, seen from inside, a rim around the whole roof (the same profile as the wall across from each)
+  if (sp.parapet) { const pL = frontF === 'L' ? sp.parapet.front : sp.parapet.side, pR = frontF === 'R' ? sp.parapet.front : sp.parapet.side, inC = shadow(sp.wall, 0.18);
+    for (let u = 0; u <= U; u++) { const b = Math.max(2, pL(u, U)); for (let z = H + 1; z < H + b; z++) put(u + ox, Math.floor(u / 2) - z + oy, tone(z === H + b - 1 ? light(sp.wall, 0.1) : inC)); }
+    for (let v = 0; v <= V; v++) { const b = Math.max(2, pR(v, V)); for (let z = H + 1; z < H + b; z++) put(-v + ox, Math.floor(v / 2) - z + oy, tone(z === H + b - 1 ? light(sp.wall, 0.1) : shadow(inC, 0.1))); } }
+  if (sp.parapet) ['L', 'R'].forEach(f => { const fc = face(f), prof = f === frontF ? sp.parapet.front : sp.parapet.side;
+    for (let s = 0; s <= fc.len; s++) { const b = prof(s, fc.len); for (let z = H; z < H + b; z++) { const [x, y] = fc.map(s, z); put(x, y, tone(shadow(z === H + b - 1 ? light(sp.wall, 0.1) : wallTex(s, z, sp.wall), fc.shade))); } } });
+  if (sp.canales) { const fc = face(frontF); sp.canales.forEach(cs => { if (cs >= fc.len - 2) return; for (let k = 1; k <= 4; k++) { const [x, y] = fc.map(cs, H + 1); put(x + (frontF === 'L' ? -k : k), y + Math.floor(k / 2), tone(k === 4 ? '#3a2418' : '#6a4a30')); } }); }
+  if (sp.tiles) [frontF, sideF].forEach(f => { const fc = face(f), sh = fc.shade, dir = f === 'L' ? -1 : 1;
+    sp.tiles(fc.len, f !== frontF).forEach(t => { const s1 = Math.min(fc.len - 1, t.s1);
+      for (let k = 0; k <= t.out; k++) for (let s = t.s0; s <= s1; s++) { const z = t.z + Math.round((t.out - k) * 0.6), [x, y] = fc.map(s, z), m = Math.floor(s * 1.4) % 3;
+        let c = m === 0 ? shadow(sp.tileC, 0.32) : m === 2 ? light(sp.tileC, 0.16) : sp.tileC; if (k === t.out) c = shadow(sp.tileC, 0.45); else if (k % 3 === 0) c = shadow(c, 0.15);
+        put(x + dir * k, y + Math.floor(k / 2), tone(shadow(c, sh * 0.6))); }
+      for (let s = t.s0 + 2; s < s1; s += 4) { const [x, y] = fc.map(s, t.z - 1); put(x + dir * t.out, y + Math.floor(t.out / 2) + 1, tone('#3a2418')); } }); });
+  if (sp.porch) { const P = sp.porch, fc = face(frontF), sh = fc.shade, dir = frontF === 'L' ? -1 : 1;
+    const at = (s, z, k) => { const [x, y] = fc.map(s, z); return [x + dir * k, y + Math.floor(k / 2)]; };
+    for (let s = P.s0; s <= P.s1; s++) for (let z = 0; z < P.z; z++) { const [x, y] = fc.map(s, z), i = Math.round(y) * W + Math.round(x); if (buf[i]) buf[i] = shadow(buf[i], 0.2); }
+    for (let k = 1; k <= P.out; k++) for (let s = P.s0; s <= P.s1; s++) { const [x, y] = at(s, 0, k); put(x, y + 1, tone(shadow((Math.floor(s / 4) + Math.floor(k / 3)) % 2 ? '#8a5a40' : '#7a4e38', sh * 0.5))); }
+    for (let k = 0; k <= P.out; k++) for (let s = P.s0 - 1; s <= P.s1 + 1; s++) { const [x, y] = at(s, P.z, k); put(x, y, tone(shadow(k === P.out ? '#4a3020' : s % 4 === 0 ? '#6a4a30' : '#9a7656', sh * 0.4))); }
+    for (let s = P.s0 - 1; s <= P.s1 + 1; s++) for (let z = P.z - 3; z < P.z; z++) { const [x, y] = at(s, z, P.out); put(x, y, tone(shadow(z === P.z - 3 ? '#3a2418' : '#5a3a24', sh))); }
+    for (let s = P.s0 + 1; s <= P.s1; s += 5) { const [x, y] = at(s, P.z - 1, P.out + 1); put(x, y, tone('#5a3a24')); const [x2, y2] = at(s, P.z - 1, P.out + 2); put(x2, y2, tone('#7a5638')); }
+    [P.s0, ...P.mid, P.s1 - 1].forEach(ps => { for (let z = 0; z < P.z - 3; z++) for (let w = 0; w < 2; w++) { const [x, y] = at(ps + w, z, P.out - 1); put(x, y, tone(shadow(w ? '#5a3a24' : '#7a5638', sh))); } }); }
+`;
     const reps = [
+      ['  // ---- outline ----', extras + '  // ---- outline ----'],
+      ["const frame = tone(shadow(sp.trim === GOLD ? '#0e0e10' : sp.trim, sh));", "const frame = tone(shadow(sp.frame || (sp.trim === GOLD ? '#0e0e10' : sp.trim), sh));"],
       ['const opening = (f, o) => {', archFn + '  const opening = (f, o) => {'],
       ['fill(fc, o.s0 - 1, o.s1 + 1, o.z0 - 1, o.z1 + 1, () => frame);', 'fill(fc, o.s0 - 1, o.s1 + 1, o.z0 - 1, o.z1 + 1, (s, z) => archOut(o, s, z, 1.2) ? tone(shadow(wallTex(s, z, sp.wall), sh)) : frame);'],
       ['fill(fc, o.s0, o.s1, o.z0, o.z1, (s, z) => {\n', 'fill(fc, o.s0, o.s1, o.z0, o.z1, (s, z) => {\n      if (archOut(o, s, z, 0.2)) return archOut(o, s, z, 1.2) ? tone(shadow(wallTex(s, z, sp.wall), sh)) : frame;\n'],
@@ -306,7 +359,7 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
     baseHouse.call(this, canvas, geo, st ? { ...st, lit:true, dim:ph ? false : st.dim } : st);
     const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data;
     for (let i = 0; i < d.length; i += 4) { if (!d[i + 3] || glowing(d[i], d[i + 1], d[i + 2])) continue;
-      d[i] = d[i] * 0.7 + 4; d[i + 1] = d[i + 1] * 0.64 + 6; d[i + 2] = d[i + 2] * 0.66 + 18; }
+      d[i] = d[i] * 0.8 + 2; d[i + 1] = d[i + 1] * 0.74 + 4; d[i + 2] = d[i + 2] * 0.72 + 12; }   // moonlight, light enough that the four colors still read
     g.putImageData(im, 0, 0);
   };
   // luminarias along every roofline: paper bags glowing from the candle inside
@@ -330,16 +383,28 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
   paintGround = function(){
     baseGround.apply(this, arguments);
     const cv = street.ground, g = cv.getContext('2d'), im = g.getImageData(0, 0, cv.width, cv.height), d = im.data, W = cv.width;
+    const yard = street._fgYard = new Uint8Array(cv.width * cv.height);
+    // flagstone: irregular sandstone slabs (a jittered grid of cells, nearest wins) with gravel in the joints
+    const FLAG = [[138, 114, 86], [124, 102, 78], [150, 124, 94], [112, 92, 70], [132, 100, 80]];
+    const flag = (x, y) => { const a = x - street.X0, b = 2 * (y - street.Y0), u = (b + a) / 2, v = (b - a) / 2, cu = Math.floor(u / 7), cv2 = Math.floor(v / 7);
+      let d1 = 1e9, d2 = 1e9, id = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const gu = cu + i, gv = cv2 + j, pu = (gu + fgHash(gu, gv * 3 + 11)) * 7, pv = (gv + fgHash(gu * 5 + 2, gv)) * 7, dd = (u - pu) ** 2 + (v - pv) ** 2;
+        if (dd < d1) { d2 = d1; d1 = dd; id = gu * 131 + gv; } else if (dd < d2) d2 = dd; }
+      if (Math.sqrt(d2) - Math.sqrt(d1) < 0.9) return [58, 48, 40]; const c = FLAG[(fgHash(id, 7) * FLAG.length) | 0], n = (fgHash(x, y + 3) - 0.5) * 10; return [c[0] + n, c[1] + n, c[2] + n]; };
+    const FLAGGED = new Set([4, 5, 6, 10, 11]);
     for (let i = 0; i < d.length; i += 4) {
       let best = null, bd = 1e9;
       for (const p of PAIRS) { const s = p[0], dd = Math.abs(d[i] - s[0]) + Math.abs(d[i + 1] - s[1]) + Math.abs(d[i + 2] - s[2]); if (dd < bd) { bd = dd; best = p; } }
       if (bd > 70) continue;
       const [s, t] = best; for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, t[k] + (d[i + k] - s[k])));
+      const bi = PAIRS.indexOf(best);
+      if (FLAGGED.has(bi)) { const x = (i / 4) % W, y = (i / 4 / W) | 0, c = flag(x, y); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; continue; }
+      if (bi <= 3) yard[i / 4] = 1;
       // granite and green growth through the yards
       if (best === PAIRS[0] || best === PAIRS[1] || best === PAIRS[3]) { const x = (i / 4) % W, y = (i / 4 / W) | 0, n = fgHash(x, y);
-        if (n < 0.12) { d[i] += 22; d[i + 1] += 18; d[i + 2] += 14; } else if (n > 0.88) { d[i] -= 18; d[i + 1] -= 16; d[i + 2] -= 14; } else if (n > 0.85) { d[i] += 10; d[i + 1] -= 4; d[i + 2] -= 8; } }
+        if (n < 0.1) { d[i] += 22; d[i + 1] += 18; d[i + 2] += 14; } else if (n < 0.19) { d[i] = 112; d[i + 1] = 66; d[i + 2] = 50; } else if (n < 0.23) { d[i] = 132; d[i + 1] = 84; d[i + 2] = 62; } else if (n > 0.88) { d[i] -= 18; d[i + 1] -= 16; d[i + 2] -= 14; } else if (n > 0.85) { d[i] += 10; d[i + 1] -= 4; d[i + 2] -= 8; } }
     }
     g.putImageData(im, 0, 0);
+    street._fgYardPx = new Uint8ClampedArray(d);
   };
   // the ponds hold the night sky, a star or two in them
   const basePond = paintPond;
@@ -381,7 +446,8 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
     wrap.querySelectorAll('canvas.st-tree').forEach(c => { place(c, parseFloat(c.style.left) / S + 14, parseFloat(c.style.top) / S + 44, TREE); paintTree(c, +c.dataset.kind); });
     { const kept = []; wrap.querySelectorAll('canvas.st-tree').forEach(c => { const x = parseFloat(c.style.left) / S + TREE.fx, y = parseFloat(c.style.top) / S + TREE.fy;
       if (kept.some(p => Math.abs(p.x - x) < 30 && Math.abs(p.y - y) < 34)) c.remove(); else kept.push({ x, y }); }); }
-    const busy = [...wrap.querySelectorAll('.st-pond, .st-garden, .st-bench, .st-fisher, .st-frog, canvas.st-tree')].map(e => {
+    wrap.querySelectorAll('.st-garden').forEach(e => e.remove());   // no flower beds in the desert
+    const busy = [...wrap.querySelectorAll('.st-pond, .st-bench, .st-fisher, .st-frog, .st-light, .st-prop, canvas.st-tree')].map(e => {
       const x = parseFloat(e.style.left) / S, y = parseFloat(e.style.top) / S, w = parseFloat(e.style.width) / S, h = parseFloat(e.style.height) / S;
       return e.classList.contains('st-tree') ? { x:x + TREE.fx, y:y + TREE.fy, r:22 } : { x:x + w / 2, y:y + h * 0.75, r:Math.max(w, h) * 0.55 + 8 };
     });
@@ -395,21 +461,26 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
       paintTree(c, k % 3 === 1 ? 2 : k % 2); place(c, s.x, s.y, TREE);   // every third one a tall fan palm c.style.zIndex = objZ(q.u, q.v);
       wrap.appendChild(c); busy.push({ x:s.x, y:s.y, r:22 });
     }
-    // desert landscaping in the yards, a few plants beside each walk
+    // desert landscaping over every yard (Alston 2026-12-16: spread out, up against the houses and out in the middle,
+    // not bunched along the walks): a jittered grid over the gravel, off the walks and out from under the houses
     wrap.querySelectorAll('.fg-yard').forEach(e => e.remove());
-    const TYPES = ['barrelCluster', 'sotol', 'boulder', 'agave', 'organPipe', 'sage', 'prickly', 'boulder', 'ocotilloBig', 'sotol', 'barrel', 'sage', 'aloe', 'boulder', 'pot', 'barrelCluster'];
-    for (let k = -1; k < N - 1; k++) {
-      const p = street.verts[k]; if (!p) continue; const even = (k & 1) === 0;
-      for (let j = 0; j < 9; j++) {
-        const t = 16 + j * 19 + (fgHash(k, j) * 8 | 0), side = (j + k) % 2 ? 1 : -1, o2 = ST_PATH + 8 + fgHash(j, k) * 26;
-        const q = even ? { u:p.u + t, v:p.v + side * o2 } : { u:p.u + side * o2, v:p.v + t };
-        const s = isoPt(q.u, q.v);
-        if (s.x < 4 || s.x > street.WW - 4 || busy.some(o => Math.hypot(o.x - s.x, o.y - s.y) < o.r * 0.7)) continue;
-        const type = TYPES[((k + 1) * 7 + j * 5) % TYPES.length], src = fgPlant(type, (k + 2) * 7 + j), c = document.createElement('canvas');
-        c.className = 'fg-yard'; c.setAttribute('aria-hidden', 'true'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
-        Object.assign(c.style, { position:'absolute', imageRendering:'pixelated', pointerEvents:'none', left:Math.round((s.x - src.width / 2) * S) + 'px', top:Math.round((s.y - src.height + 1) * S) + 'px', width:Math.round(src.width * S) + 'px', height:Math.round(src.height * S) + 'px', zIndex:objZ(q.u, q.v) });
-        wrap.appendChild(c); busy.push({ x:s.x, y:s.y, r:type === 'boulder' ? 7 : 10 });
-      }
+    const mask = street._fgYard, GW = street.ground.width, GH = street.ground.height;
+    const now = street.ground.getContext('2d').getImageData(0, 0, GW, GH).data, was = street._fgYardPx;
+    const isYard = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= GW || y >= GH || !mask || !mask[y * GW + x]) return false;
+      const i = (y * GW + x) * 4; return now[i] === was[i] && now[i + 1] === was[i + 1] && now[i + 2] === was[i + 2]; };
+    const toUV = (x, y) => { const a = x - street.X0, b = 2 * (y - street.Y0); return { u:(b + a) / 2, v:(b - a) / 2 }; };
+    const TYPES = ['barrelCluster', 'sotol', 'boulder', 'agave', 'organPipe', 'sage', 'prickly', 'boulder', 'ocotilloBig', 'sotol', 'barrel', 'sage', 'aloe', 'boulder', 'pot', 'barrelCluster', 'agave', 'sage'];
+    for (let y = 16, row = 0; y < GH - 8; y += 19, row++) for (let x = (row % 2) * 17 + 8; x < street.WW - 6; x += 34) {
+      if (fgHash(x * 3 + 7, y * 5 + 1) < 0.35) continue;
+      const sx = Math.round(x + (fgHash(x, y) - 0.5) * 14), sy = Math.round(y + (fgHash(y, x) - 0.5) * 8);
+      if (![[0, 0], [-7, 0], [7, 0], [0, -4], [0, 4]].every(([a, b]) => isYard(sx + a, sy + b))) continue;
+      const q = toUV(sx, sy);
+      if (street.stops.some(s => q.u > s.ub - 3 && q.u < s.U + 3 && q.v > s.vb - 3 && q.v < s.V + 3)) continue;
+      if (busy.some(o => Math.hypot(o.x - sx, o.y - sy) < o.r)) continue;
+      const type = TYPES[(fgHash(sx, sy * 7) * TYPES.length) | 0], src = fgPlant(type, (sx * 7 + sy) | 0), c = document.createElement('canvas');
+      c.className = 'fg-yard'; c.setAttribute('aria-hidden', 'true'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
+      Object.assign(c.style, { position:'absolute', imageRendering:'pixelated', pointerEvents:'none', left:Math.round((sx - src.width / 2) * S) + 'px', top:Math.round((sy - src.height + 1) * S) + 'px', width:Math.round(src.width * S) + 'px', height:Math.round(src.height * S) + 'px', zIndex:objZ(q.u, q.v) });
+      wrap.appendChild(c); busy.push({ x:sx, y:sy, r:type === 'boulder' ? 8 : 12 });
     }
   };
 });
@@ -893,12 +964,12 @@ if (FORGE && typeof renderStreet === 'function' && typeof roadV === 'function') 
       rect(34, H - 6, 45, H - 4, '#3fa8a8'); rect(36, H - 8, 42, H - 7, '#e8e4da'); rect(37, H - 7, 41, H - 7, '#1e2a38');
       put(45, H - 5, '#fff6c8'); put(34, H - 5, '#ff3a2a'); put(36, H - 3, '#141416'); put(43, H - 3, '#141416');
       // the board on its post
-      rect(7, T - 1, 7, T, '#5d6168'); rect(0, 0, 22, T - 2, '#2a0a0e');
+      rect(W - 12, T - 1, W - 12, T + 6, '#5d6168'); rect(W - 23, 0, W - 1, T - 2, '#2a0a0e');   // the board on the right end (Alston 2026-12-16)
     });
     // MOTEL in red neon on the board
     const F = { M:['10001', '11011', '10101', '10001', '10001'], O:['111', '101', '101', '101', '111'], T:['111', '010', '010', '010', '010'], E:['111', '100', '110', '100', '111'], L:['100', '100', '100', '100', '111'] };
     const tubes = [];
-    let tx = 1; 'MOTEL'.split('').forEach((ch) => { F[ch].forEach((row, y) => row.split('').forEach((v, x) => { if (v === '1') tubes.push([tx + x, 1 + y]); })); tx += F[ch][0].length + 1; });
+    let tx = W - 22; 'MOTEL'.split('').forEach((ch) => { F[ch].forEach((row, y) => row.split('').forEach((v, x) => { if (v === '1') tubes.push([tx + x, 1 + y]); })); tx += F[ch][0].length + 1; });
     g.save(); g.shadowColor = '#ff3050'; g.shadowBlur = 4; g.fillStyle = '#ff5a6a'; tubes.forEach(([x, y]) => g.fillRect(x, y, 1, 1)); g.restore();
     g.fillStyle = '#ffd0d6'; tubes.forEach(([x, y]) => g.fillRect(x, y, 1, 1));
     // the lamps' and windows' light spilling out under the portal and onto the lot
