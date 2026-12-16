@@ -21104,14 +21104,14 @@ if (ACE_SUBURB && typeof renderStreet === 'function' && typeof activeSeasons ===
 // He pulls up, the rep hops out, he drives off, and the rep walks to their door.
 if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'function') appSafe('solo course ride', () => {
   document.head.insertAdjacentHTML('beforeend', `<style>
-    .so-courses{ position:relative; z-index:5; display:flex; justify-content:flex-end; margin:-6px 0 14px; }
+    .so-courses{ position:relative; z-index:5; display:flex; justify-content:center; margin:-6px 0 14px; }
     .so-dd{ position:relative; }
     .so-dd-btn{ display:inline-flex; align-items:center; gap:8px; border:1px solid var(--hairline); background:var(--surface); color:var(--text); font:700 13px/1 'Barlow', sans-serif; padding:0 12px; min-height:36px; border-radius:12px; cursor:pointer; white-space:nowrap; }
     .so-dd-btn .k{ color:var(--text-dim); font-weight:600; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
     .so-dd-btn .cur{ color:var(--amber); }
     .so-dd-btn .car{ transition:transform .18s; font-size:10px; color:var(--text-dim); }
     .so-dd.open .so-dd-btn .car{ transform:rotate(180deg); }
-    .so-seg{ position:absolute; right:0; top:calc(100% + 6px); display:none; flex-direction:column; gap:2px; min-width:220px; max-width:calc(100vw - 28px); padding:5px; background:var(--surface); border:1px solid var(--hairline); border-radius:14px; box-shadow:0 14px 34px rgba(0,0,0,.55); }
+    .so-seg{ position:absolute; left:50%; transform:translateX(-50%); top:calc(100% + 6px); display:none; flex-direction:column; gap:2px; min-width:220px; max-width:calc(100vw - 28px); padding:5px; background:var(--surface); border:1px solid var(--hairline); border-radius:14px; box-shadow:0 14px 34px rgba(0,0,0,.55); }
     .so-dd.open .so-seg{ display:flex; }
     .so-seg button{ display:flex; align-items:center; justify-content:space-between; gap:10px; border:0; background:none; color:var(--text); font:600 14px/1.1 'Barlow', sans-serif; padding:0 12px; min-height:42px; border-radius:10px; cursor:pointer; text-align:left; transition:background .18s, color .18s; }
     .so-seg button .tag{ font:700 9px/1 'Barlow', sans-serif; letter-spacing:.08em; padding:3px 6px; border-radius:6px; background:rgba(255,255,255,.08); color:var(--text-dim); }
