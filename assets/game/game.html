@@ -20022,6 +20022,41 @@ const FG_PLANTS = {
   agave:[18, 11, (put) => {
     const leaves = [[-8, -2], [-6, -6], [-2, -9], [2, -9], [6, -6], [8, -2], [-4, -3], [4, -3]];
     leaves.forEach(([dx, dy]) => { for (let k = 0; k <= 8; k++) { const t = k / 8, x = Math.round(9 + dx * t), y = Math.round(10 + dy * t); put(x, y, t > 0.85 ? '#3a3a32' : dx < 0 ? '#9ab4ae' : '#7a9690'); if (t < 0.6) put(x + (dx < 0 ? 1 : -1), y, '#6a8680'); } }); }],
+  // ---- the yard plants from Alston's photo (2026-12-16) ----
+  // a granite boulder or two, rounded, lit from the upper left
+  boulder:[14, 9, (put, seed) => { const r = fgRand(seed);
+    const rocks = [[6, 8, 5.5, 4.2]]; if (r() < 0.6) rocks.push([11, 8, 2.8, 2.2]);
+    rocks.forEach(([cx, fy, rx, ry]) => { const cy = fy - ry; for (let y = Math.floor(cy - ry); y <= fy; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d > 1) continue; const l = (cx - x) / rx + (cy - y) / ry, n = fgHash(x + seed, y);
+      put(x, y, l > 0.7 ? '#9a8a76' : l > 0 ? '#7c6c5a' : d > 0.75 ? '#4a4036' : '#625446'); if (n < 0.08) put(x, y, '#a89884'); } }); }],
+  // golden barrels, a cluster of three of different sizes, gold spines and a woolly crown
+  barrelCluster:[22, 13, (put, seed) => { const r = fgRand(seed);
+    const one = (cx, fy, rx, ry) => { const cy = fy - ry; for (let y = Math.floor(cy - ry); y <= fy; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d > 1) continue;
+      put(x, y, (x - Math.round(cx)) % 2 ? '#56763a' : x < cx ? '#86a44c' : '#6c8c42'); if ((x - Math.round(cx)) % 2 === 0 && (x * 5 + y * 3) % 3 === 0) put(x, y, '#e8c85a'); }
+      put(Math.round(cx), Math.round(cy - ry), '#ead690'); put(Math.round(cx) - 1, Math.round(cy - ry) + 1, '#e0c870'); };
+    one(7, 12, 5, 4.6); one(15, 12, 4, 3.6 + r()); one(11, 12, 2.6, 2.4); }],
+  // desert spoon / sotol: a dense ball of thin straplike leaves bursting out of the gravel, straw at the tips
+  sotol:[22, 18, (put, seed) => { const r = fgRand(seed);
+    for (let k = 0; k < 30; k++) { const a = -Math.PI * (0.06 + 0.88 * k / 29) + (r() - 0.5) * 0.1, len = 9 + r() * 7 - Math.abs(Math.cos(a)) * 2;
+      for (let s = 1; s <= len; s++) { const t = s / len, x = Math.round(11 + Math.cos(a) * s), y = Math.round(17 + Math.sin(a) * s * 0.95 + t * t * Math.abs(Math.cos(a)) * 3);
+        put(x, y, t > 0.85 ? '#c8c08e' : k % 3 === 0 ? '#9cb07c' : k % 3 === 1 ? '#7e9864' : '#62804e'); } } }],
+  // organ pipe: a clump of tall ribbed columns rising straight out of one base
+  organPipe:[20, 36, (put, seed) => { const r = fgRand(seed);
+    const cols = 5 + (r() * 3 | 0);
+    for (let k = 0; k < cols; k++) { const off = (k - (cols - 1) / 2) * 3, h = 18 + r() * 16 * (1 - Math.abs(off) / 12), w = 3;
+      for (let s = 0; s < h; s++) { const x0 = Math.round(10 + off * Math.min(1, 0.4 + s / 8)), y = 35 - s;
+        for (let x = 0; x < w; x++) if (!(s > h - 2 && x !== 1)) put(x0 + x - 1, y, x === 0 ? '#6e9a54' : x === 1 ? '#52803e' : '#3a6230');
+        if (s % 3 === 1) put(x0, y, '#c8c48a'); } } }],
+  // Texas sage: a dense round shrub, deep green, flowering purple after the rain
+  sage:[20, 14, (put, seed) => {
+    for (let y = 0; y < 14; y++) for (let x = 0; x < 20; x++) { const d = ((x - 10) / 9.5) ** 2 + ((y - 7.5) / 6.5) ** 2; if (d > 1) continue; const n = fgHash(x + seed * 3, y * 7 + seed);
+      if (n < d * 0.25) continue; const i = y < 4 ? 0 : y < 9 ? 1 : 2;
+      put(x, y, n > 0.95 ? '#b48ad0' : n > 0.91 ? '#9a6ab8' : ['#6e9a52', '#527e40', '#3a6030'][i]); } }],
+  // a terracotta pot with an agave in it, like the pair at the gate
+  pot:[14, 17, (put) => {
+    for (let y = 9; y < 17; y++) { const w = y < 10 ? 6 : 5 - Math.max(0, y - 13) * 0.5; for (let x = Math.round(7 - w); x <= Math.round(6 + w); x++) put(x, y, y < 10 ? '#d07a4c' : x < 6 ? '#b8603a' : '#8e4628'); }
+    [[-6, -3], [-4, -7], [-1, -9], [2, -8], [5, -6], [6, -2]].forEach(([dx, dy]) => { for (let k = 0; k <= 7; k++) { const t = k / 7; put(Math.round(7 + dx * t), Math.round(9 + dy * t), t > 0.85 ? '#3a3a32' : dx < 0 ? '#9ab4ae' : '#7a9690'); } }); }],
   // the big ocotillo for the yards: a vase of long whips, leafed out green from foot to tip after the rain
   ocotilloBig:[28, 48, (put, seed) => { const r = fgRand(seed);
     for (let k = 0; k < 11; k++) { const a = -0.62 + k * 0.124 + (r() - 0.5) * 0.08, len = 34 + r() * 12, bow = (r() - 0.5) * 0.6;
@@ -20059,7 +20094,7 @@ if (FORGE) appSafe('forge skin', () => {
     .skin-forge .topbar{ background:linear-gradient(rgba(14,12,18,.94), rgba(14,12,18,.62)); }
     .skin-forge .navbar{ background:rgba(12,10,16,.95); border-top:1px solid #241f2a; }
     .skin-forge .vx-rc, .skin-forge .vx-box{ background:#17141c; }
-    .skin-forge .topbar .brand img[data-img="ace"]{ height:38px; margin:-6px 0 -4px; animation:fgEmber 6s ease-in-out infinite; }
+    .skin-forge .topbar .brand img[data-img="ace"]{ height:24px; margin:0; animation:fgEmber 6s ease-in-out infinite; }
     @keyframes fgEmber{ 0%, 100%{ filter:drop-shadow(0 0 3px ${acc}38); } 50%{ filter:drop-shadow(0 0 8px ${acc}80); } }
     @media (prefers-reduced-motion: reduce){ .skin-forge .topbar .brand img[data-img="ace"]{ animation:none; filter:drop-shadow(0 0 5px ${acc}55); } }
   </style>`);
@@ -20153,8 +20188,9 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
     s.alpha = g.getImageData(0, 0, W, H).data;
   };
 
-  // the yards: desert landscaping, green after the monsoon rains, with granite speckle; walks in flagstone
-  const PAIRS = [['#2a3530', '#21362a'], ['#2f3b35', '#253c2c'], ['#3a4740', '#5a5444'], ['#212a25', '#1a2c22'],
+  // the yards: decomposed granite, the tan crushed rock of every Catalina Foothills yard (Alston 2026-12-16, from his
+  // photo), pebbled light and dark; walks in flagstone
+  const PAIRS = [['#2a3530', '#5e5042'], ['#2f3b35', '#665646'], ['#3a4740', '#5a5444'], ['#212a25', '#54473a'],
     ['#2c2c31', '#6a5d50'], ['#28282d', '#625649'], ['#1d1d21', '#463c34'], ['#b28a45', '#8a7258'], ['#e3bd6e', '#a88c6c'],
     ['#0b0b0d', '#2a2420'], ['#34343a', '#6e6254'], ['#232327', '#4e443a']].map(([s, t]) => [fgHex(s), fgHex(t)]);
   const baseGround = paintGround;
@@ -20168,7 +20204,7 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
       const [s, t] = best; for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, t[k] + (d[i + k] - s[k])));
       // granite and green growth through the yards
       if (best === PAIRS[0] || best === PAIRS[1] || best === PAIRS[3]) { const x = (i / 4) % W, y = (i / 4 / W) | 0, n = fgHash(x, y);
-        if (n < 0.07) { d[i] = 84; d[i + 1] = 76; d[i + 2] = 62; } else if (n > 0.93) { d[i] = 52; d[i + 1] = 82; d[i + 2] = 48; } }
+        if (n < 0.12) { d[i] += 22; d[i + 1] += 18; d[i + 2] += 14; } else if (n > 0.88) { d[i] -= 18; d[i + 1] -= 16; d[i + 2] -= 14; } else if (n > 0.85) { d[i] += 10; d[i + 1] -= 4; d[i + 2] -= 8; } }
     }
     g.putImageData(im, 0, 0);
   };
@@ -20228,18 +20264,18 @@ if (FORGE && typeof renderStreet === 'function') appSafe('tucson street', () => 
     }
     // desert landscaping in the yards, a few plants beside each walk
     wrap.querySelectorAll('.fg-yard').forEach(e => e.remove());
-    const TYPES = ['prickly', 'ocotilloBig', 'aloe', 'barrel', 'creosote', 'prickly', 'ocotilloBig', 'agave'];
+    const TYPES = ['barrelCluster', 'sotol', 'boulder', 'agave', 'organPipe', 'sage', 'prickly', 'boulder', 'ocotilloBig', 'sotol', 'barrel', 'sage', 'aloe', 'boulder', 'pot', 'barrelCluster'];
     for (let k = -1; k < N - 1; k++) {
       const p = street.verts[k]; if (!p) continue; const even = (k & 1) === 0;
-      for (let j = 0; j < 5; j++) {
-        const t = 26 + j * 34 + (fgHash(k, j) * 10 | 0), side = (j + k) % 2 ? 1 : -1, o2 = ST_PATH + 10 + fgHash(j, k) * 18;
+      for (let j = 0; j < 9; j++) {
+        const t = 16 + j * 19 + (fgHash(k, j) * 8 | 0), side = (j + k) % 2 ? 1 : -1, o2 = ST_PATH + 8 + fgHash(j, k) * 26;
         const q = even ? { u:p.u + t, v:p.v + side * o2 } : { u:p.u + side * o2, v:p.v + t };
         const s = isoPt(q.u, q.v);
         if (s.x < 4 || s.x > street.WW - 4 || busy.some(o => Math.hypot(o.x - s.x, o.y - s.y) < o.r * 0.7)) continue;
-        const type = TYPES[(k + 1) * 5 + j * 3 & 7], src = fgPlant(type, (k + 2) * 7 + j), c = document.createElement('canvas');
+        const type = TYPES[((k + 1) * 7 + j * 5) % TYPES.length], src = fgPlant(type, (k + 2) * 7 + j), c = document.createElement('canvas');
         c.className = 'fg-yard'; c.setAttribute('aria-hidden', 'true'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
         Object.assign(c.style, { position:'absolute', imageRendering:'pixelated', pointerEvents:'none', left:Math.round((s.x - src.width / 2) * S) + 'px', top:Math.round((s.y - src.height + 1) * S) + 'px', width:Math.round(src.width * S) + 'px', height:Math.round(src.height * S) + 'px', zIndex:objZ(q.u, q.v) });
-        wrap.appendChild(c); busy.push({ x:s.x, y:s.y, r:10 });
+        wrap.appendChild(c); busy.push({ x:s.x, y:s.y, r:type === 'boulder' ? 7 : 10 });
       }
     }
   };
