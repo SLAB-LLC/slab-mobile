@@ -476,6 +476,17 @@ function decorateStreet(){
   if (main === 'fourth') for (let i = 0; i < H / 260; i++) { const cx = 20 + rnd() * (street.WW - 40), cy = rnd() * H, col = ['#ff4a4a','#ffffff','#5b8cff','#ffd34a'][i % 4];
     for (let a = 0; a < 16; a++) { const ang = a / 16 * Math.PI * 2; for (let r = 4; r < 13; r += 2) sPx(sg, Math.round(cx + Math.cos(ang) * r), Math.round(cy + Math.sin(ang) * r * 0.9), r > 9 ? col + '99' : col); } sPx(sg, cx | 0, cy | 0, '#ffffff'); }
   if (main === 'stpats') for (let i = 0; i < H / 50; i++) sPx(sg, rnd() * street.WW | 0, rnd() * H | 0, '#ffd34a');
+  // the module names stay clear: no snow over a lesson or boss label (Alston, 2026-12-15).
+  // Their pills in street units, as the chimneys measure them (solo.js); a label is lifted by its transform
+  const clearLabels = () => wrap.querySelectorAll('.st-label').forEach(e => {
+    const m = getComputedStyle(e).transform, ty = m && m !== 'none' ? +m.split(',')[5].replace(')', '') || 0 : 0;
+    [...e.children].filter(k => k.offsetWidth).forEach(k => {
+      const l = (e.offsetLeft + k.offsetLeft) / S, t = (e.offsetTop + k.offsetTop + ty) / S;
+      sg.clearRect(Math.floor(l) - 2, Math.floor(t) - 2, Math.ceil(k.offsetWidth / S) + 5, Math.ceil(k.offsetHeight / S) + 5);
+    });
+  });
+  // now, and again once the labels have settled (other dressing may still nudge them, as Ace's chimneys wait for)
+  if (main === 'xmas') { clearLabels(); setTimeout(() => { if (sky.isConnected) clearLabels(); }, 150); }
   wrap.appendChild(sky);
 }
 const basePaintDog = paintDog;

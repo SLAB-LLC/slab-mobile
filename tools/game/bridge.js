@@ -298,6 +298,9 @@ function appPlayVideo(id, title){
 // The demo's roster, teams and announcements are filled from the account's company (company_roster)
 // and every change goes to the server: role, level, team, on/off, teams, invite links, pushes.
 const ownerApp = () => !!(APP && (APP.me.role === 'owner' || APP.me.role === 'manager'));
+// the monthly prize on the leaderboard: companies running one. At Ace only admins (company admins and SLAB admins, the
+// owner view) see it for now; reps and managers don't (Alston, 2026-12-15)
+const prizeShown = () => !!(APP && APP.features.monthlyPrize && (!(APP.brand && APP.brand.isAce) || APP.me.role === 'owner'));
 const owIds = new Map();
 const owDays = (t) => t ? Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 864e5)) : null;
 const owFirst = (n) => String(n || '').split(/[\s@]/)[0];
@@ -790,8 +793,8 @@ if (APP) {
     if (!cv) return;
     dock.classList.remove('swap'); cv.style.animation = 'none'; void cv.offsetWidth; cv.style.animation = '';
   };
-  // Monthly prize only for companies running one
-  if (!APP.features.monthlyPrize) { const pz = document.querySelector('#page-leaderboard .prize'); if (pz) pz.style.display = 'none'; }
+  // Monthly prize only for companies running one, and at Ace only for admins
+  if (!prizeShown()) { const pz = document.querySelector('#page-leaderboard .prize'); if (pz) pz.style.display = 'none'; }
 }
 
 // ============ TYPED BOSS FIGHTS (graded by Claude through the website) ============
@@ -884,7 +887,7 @@ const tourAt = TOUR.findIndex(t => t.sel === '#me-btn');
 TOUR.splice(tourAt < 0 ? TOUR.length : tourAt, 0,
   { sel:'#vx .vx-reps', go: tourVault, get text(){ return 'This is the Vault: full days of the best reps knocking doors. Pick a rep and listen door by door while you drive.' + vaultLockLine(); } },
   { sel:'#vx .vx-seg button[data-v="reels"]', go: tourVault, text:'Reels is a feed of the best moments: closes, objections, switchovers. Tune it to hear exactly what you need to work on.' },
-  { sel:'#prize-stage', go: () => tourGo('leaderboard'), get text(){ return 'The rep with the most XP this month wins the prize. Every lesson, boss and Vault minute counts.'; } },
+  ...(!prizeShown() ? [] : [{ sel:'#prize-stage', go: () => tourGo('leaderboard'), get text(){ return 'The rep with the most XP this month wins the prize. Every lesson, boss and Vault minute counts.'; } }]),
 );
 
 // Steps whose target isn't in the app (the old lesson path) would show as gaps in "3 of 10"
@@ -951,7 +954,7 @@ function lbSetScope(scope){
   leaders.splice(0, leaders.length, ...board);
   if (!leaders.some(l => l.you)) leaders.push(lbFill({ name: APP.me.name, streak: APP.me.streakDays, xp: currentXP, you:true }));
   const pz = document.querySelector('#page-leaderboard .prize');
-  if (pz) pz.style.display = scope === 'global' || !APP.features.monthlyPrize ? 'none' : '';
+  if (pz) pz.style.display = scope === 'global' || !prizeShown() ? 'none' : '';
   const sub = document.querySelector('#page-leaderboard .page-sub');
   if (sub) sub.textContent = scope === 'global' ? 'Every SLAB rep, ranked by total XP' : 'Your company, ranked by total XP';
   document.querySelectorAll('#lb-scope button').forEach(b => {
