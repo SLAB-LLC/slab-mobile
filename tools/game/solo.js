@@ -60,6 +60,10 @@ const SO_THEMES = {
     streets:['Elm St', 'Chestnut Ave', 'Church St', 'Linden Pl', 'Mill St', 'Walnut Ave'] },
   beach:{ houses:['bhA', 'bhD', 'bhE', 'bhB', 'bhF', 'bhG', 'bhC', 'bhH'], bosses:['bhBig', 'bhBigB'], bg:'#e3cf9c',
     streets:['Seagrass Walk', 'Driftwood Ln', 'Sand Dollar Way', 'Pelican Pt', 'Tidepool Ct', 'Conch Shell Rd'] },
+  // Mentality (Alston 2026-12-16): an old western town under the Superstitions. False-front storefronts in weathered
+  // boards, porches and boardwalks, a dirt street, saguaros; cowboys, a sheriff, tumbleweeds, rattlers and armadillos
+  western:{ houses:['wStore', 'wSheriff', 'wBarber', 'wBank', 'wAssay', 'wPhoto'], bosses:['wSaloon', 'wHotel'], bg:'#c9a46e',
+    streets:['Dusty Trail', 'Rattlesnake Rd', 'Gold Rush Ln', 'Tumbleweed Way', 'Coyote Pass', 'Silver Spur St'] },
 };
 let soloCourse = SOLO_COURSES[0], SO_T = SO_THEMES.suburb, SO_TK = 'suburb';
 function soloSetCourse(id){
@@ -130,6 +134,25 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     bhBig:beachHouse({ wall:'#56c2bf', roofC:'#c3cdd1', shutters:'#ffffff', door:'#f4f1ea' }),
     bhBigB:beachHouse({ roof:'hip', Hr:22, wall:'#9fd8c6', roofC:'#d3dadd', shutters:'#ffffff', door:'#3d9fb0' }),
   });
+  // Mentality: false-front storefronts, board-and-batten gone grey and brown in the sun, rusted tin roofs, a porch on posts
+  // over a boardwalk, and the name of the place painted across the top
+  const store = (o) => sub({ H:44, Hr:14, A:84, D:60, tex:'batten', roofTex:'metal', trim:'#5a4330', doorStyle:'panel', west:true, ff:22, awn:true,
+    roofC:'#8a5a3a', base:'#5e4632', sign:'#e9dcc0', ink:'#3a2a1c',
+    front:(n) => [win(32, 44, 10, 28, { rows:2 }), win(n - 24, n - 10, 10, 28, { rows:2 })], side:(n) => [win(14, 24, 12, 28, { rows:1 })], ...o });
+  const saloon = (o) => sub({ H:66, Hr:16, A:112, D:72, tex:'batten', roofTex:'metal', trim:'#4a3626', doorStyle:'panel', west:true, ff:18, awn:true, balcony:true, big:true,
+    roofC:'#7a4e32', base:'#5e4632', sign:'#2a1e16', ink:'#f2d27a',
+    front:(n) => [win(32, 46, 8, 28, { rows:2 }), win(n - 24, n - 8, 8, 28, { rows:2 }), win(14, 26, 40, 58), win(38, 50, 40, 58), win(62, 74, 40, 58), win(n - 22, n - 10, 40, 58)],
+    side:(n) => [win(12, 24, 10, 28), win(12, 24, 40, 58), win(n - 26, n - 14, 40, 58)], ...o });
+  Object.assign(ISO_STYLES, {
+    wStore:store({ wall:'#9a7550', roofC:'#8a5a3a', door:'#5a3a24', sign:'#e9dcc0', ink:'#3a2a1c', text:'STORE' }),
+    wSheriff:store({ wall:'#8f8a80', roofC:'#7a6a5c', door:'#3a2e24', trim:'#4a4038', sign:'#2b2b2b', ink:'#f0d070', text:'SHERIFF' }),
+    wBarber:store({ wall:'#a8b39a', roofC:'#8a5a3a', door:'#6a2a24', trim:'#e9e2cf', sign:'#f2ecdc', ink:'#9a2a24', text:'BARBER', A:76 }),
+    wBank:store({ tex:'brick', wall:'#9c5a42', roofC:'#5e5048', door:'#2e2a24', trim:'#e6dcc4', sign:'#e6dcc4', ink:'#2a2622', text:'BANK', A:80 }),
+    wAssay:store({ wall:'#7a5a3e', roofC:'#9a6a42', door:'#3a2a1c', sign:'#d8c8a0', ink:'#4a2a18', text:'ASSAY', A:88 }),
+    wPhoto:store({ wall:'#6e5642', roofC:'#8a5a3a', door:'#4a3424', sign:'#c9b48a', ink:'#3a2818', text:'PHOTOS', A:92, ff:24 }),
+    wSaloon:saloon({ wall:'#8a6444', roofC:'#7a4e32', door:'#4a2e1c', text:'SALOON' }),
+    wHotel:saloon({ wall:'#a68866', roofC:'#6a5a4e', door:'#3e2c20', sign:'#efe4c8', ink:'#5a2a1e', text:'HOTEL', trim:'#efe4c8' }),
+  });
   Object.assign(ISO_STYLES, {
     subA:sub({ wall:'#cbbfa9', roofC:'#4a4540', shutters:'#2b3440', door:'#8a2d2a', base:'#8d8578', front:front(true), side:side(true) }),
     subB:sub({ roof:'hip', Hr:20, wall:'#d4c5a4', roofC:'#3f4046', shutters:'#3a2a24', door:'#27405c', base:'#8a8274', front:front(true), side:side(false) }),
@@ -176,7 +199,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
   isoGeom = function(style, front, big){
     const sp = ISO_STYLES[style]; if (!sp || !sp.A) return baseGeom.apply(this, arguments);
     const A = sp.A, D = sp.D, U = front === 'L' ? A : D, V = front === 'L' ? D : A;
-    const top = sp.H + (sp.Hr || 0) + 12 + (sp.stilts || 0), pad = sp.stilts ? 26 : 6;
+    const top = sp.H + (sp.Hr || 0) + 12 + (sp.stilts || 0) + (sp.west ? sp.ff : 0), pad = sp.stilts ? 26 : sp.west ? 18 : 6;
     const W = U + V + 2 * pad + 1, Hh = Math.ceil((U + V) / 2) + top + 2 * pad, ox = V + pad, oy = top + pad;
     const sm = ISO_DOOR.s0 + ISO_DOOR.w / 2;
     const door = front === 'L' ? { x:sm - V + ox, y:Math.floor((sm + V) / 2) + oy } : { x:U - sm + ox, y:Math.floor((U + sm) / 2) + oy };
@@ -198,7 +221,50 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     starter:(d, i, l) => { d[i] = Math.min(255, d[i] * 1.03); d[i + 1] = Math.min(255, d[i + 1] * 1.03); d[i + 2] = Math.min(255, d[i + 2] * (1.02 + 0.02 * l)); },
     beach:(d, i) => { d[i] = Math.min(255, d[i] * 1.07 + 6); d[i + 1] = d[i + 1] * 0.93; d[i + 2] = d[i + 2] * 0.84; },     // sunset
     oldtown:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.04 + 0.03 * l)); d[i + 1] = d[i + 1] * (0.99 + 0.01 * l); d[i + 2] = d[i + 2] * (0.9 - 0.04 * l); },
+    western:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.05 + 0.04 * l) + 3); d[i + 1] = Math.min(255, d[i + 1] * (1.0 + 0.02 * l)); d[i + 2] = d[i + 2] * (0.9 - 0.04 * l); },     // high desert sun
   };
+  // a 3x5 pixel font for the signs
+  const GLYPH = { A:'010101111101101', B:'110101110101110', C:'011100100100011', D:'110101101101110', E:'111100110100111', F:'111100110100100',
+    G:'011100101101011', H:'101101111101101', I:'111010010010111', K:'101101110101101', L:'100100100100111', M:'101111111101101', N:'110101101101101',
+    O:'010101101101010', P:'110101110100100', R:'110101110101101', S:'011100010001110', T:'111010010010010', U:'101101101101111', Y:'101101010010010', ' ':'000000000000000' };
+  // the false front, the sign across it, the porch roof on its posts and the boardwalk under it (and a balcony on the big ones)
+  const westFront = (canvas, geo, sp) => {
+    const g = canvas.getContext('2d'), { U, V, ox, oy } = geo, H = sp.H;
+    const P = (u, v, z) => [Math.round(u - v + ox), Math.floor((u + v) / 2) - z + oy];
+    const seen = new Set(), dot = (u, v, z, c) => { const [x, y] = P(u, v, z), k = x + ',' + y; if (seen.has(k)) return; seen.add(k); g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+    const L = geo.front === 'L', len = L ? U : V, fp = (sv, d, z, c) => L ? dot(sv, V + d, z, c) : dot(U + d, len - sv, z, c);
+    const hx = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), sh = (h, k) => 'rgb(' + hx(h).map(v => Math.round(v * k)).join(',') + ')';
+    const top = H + sp.ff, mid = len / 2;
+    // the boardwalk along the front
+    if (sp.awn) { for (let d = 0; d <= 13; d += 0.5) for (let sv = -2; sv <= len + 2; sv += 0.5) fp(sv, d, 0, d > 12.4 ? '#4a3626' : ((sv * 2) | 0) % 8 === 0 ? '#5e4632' : ((sv / 4) | 0) % 2 ? '#9c7a54' : '#8c6c48'); seen.clear(); }
+    // the false front: boards straight up past the roof, a stepped top, a cornice
+    const zTop = (sv) => top + (Math.abs(sv - mid) < len * 0.22 ? 5 : Math.abs(sv - mid) < len * 0.3 ? 2 : 0);
+    for (let sv = 0; sv <= len; sv += 0.5) { const zt = zTop(sv), seam = ((sv * 2) | 0) % 8 === 0;
+      for (let z = H - 1; z <= zt; z++) fp(sv, 0.2, z, z >= zt - 1 ? sp.trim : z >= zt - 3 ? sh(sp.wall, 0.62) : seam ? sh(sp.wall, 0.72) : sp.wall); }
+    for (let sv = 0; sv <= len; sv += 0.5) fp(sv, 0.2, H, sh(sp.wall, 0.55));
+    seen.clear();
+    // the sign
+    const txt = sp.text || '', tw = txt.length * 8 - 2, s0 = Math.round(mid - tw / 2), zt = top - 5, zb = zt - 8;
+    for (let sv = s0 - 3; sv <= s0 + tw + 2; sv += 0.5) for (let z = zb; z <= zt; z++) fp(sv, 0.4, z, z === zb || z === zt || sv < s0 - 2.5 || sv > s0 + tw + 1.5 ? sh(sp.ink, 0.9) : sp.sign);
+    seen.clear();
+    [...txt].forEach((ch, k) => { const gl = GLYPH[ch] || GLYPH[' '];
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (gl[r * 3 + c] === '1') for (let q = 0; q < 2; q += 0.5) fp(s0 + k * 8 + c * 2 + q, 0.6, zt - 2 - r, sp.ink); });
+    seen.clear();
+    // a balcony on the second floor of the big ones
+    if (sp.balcony) { const zb2 = 34;
+      for (let d = 0; d <= 9; d += 0.5) for (let sv = 2; sv <= len - 2; sv += 0.5) fp(sv, d, zb2, d > 8.4 ? '#4a3626' : ((sv / 4) | 0) % 2 ? '#9c7a54' : '#8c6c48');
+      seen.clear();
+      for (let sv = 2; sv <= len - 2; sv += 0.5) { fp(sv, 9, zb2 + 7, sp.trim); if (Math.round(sv * 2) % 6 === 0) for (let z = zb2 + 1; z < zb2 + 7; z++) fp(sv, 9, z, sp.trim); }
+      seen.clear(); }
+    // the porch: posts at the boardwalk's edge, a tin roof sloping out over it
+    if (sp.awn) { const zA = sp.balcony ? 33 : 38;
+      for (let sv = 3; sv <= len - 2; sv += Math.max(16, (len - 6) / Math.round((len - 6) / 20))) for (let z = 0; z < zA - 3; z++) { fp(sv, 12, z, '#6e5238'); fp(sv + 0.5, 12, z, '#4e3a28'); }
+      seen.clear();
+      if (!sp.balcony) for (let d = 0; d <= 13; d += 0.5) for (let sv = 0; sv <= len; sv += 0.5) { const z = Math.round(zA - d * 0.3), rib = ((sv * 2) | 0) % 6 === 0;
+        fp(sv, d, z, d > 12.4 ? '#5a3a24' : rib ? sh(sp.roofC, 0.8) : (((sv * 7 + d * 3) | 0) % 11 === 0 ? '#a0603a' : sp.roofC)); }
+      seen.clear(); }
+  };
+  
   // a house on stilts: painted a floor higher, then its stilts, deck, railing, stairs and surfboards
   const beachDeck = (canvas, geo, sp) => {
     const g = canvas.getContext('2d'), { U, V, ox, oy } = geo, LIFT = sp.stilts, DK = 9, sm = ISO_DOOR.s0 + ISO_DOOR.w / 2;
@@ -240,6 +306,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     const spH = ISO_STYLES[geo.style], lift = (spH && spH.stilts) || 0;
     baseHouse.call(this, canvas, lift ? { ...geo, oy:geo.oy - lift } : geo, locked ? { ...st, dim:false } : st);
     if (lift) beachDeck(canvas, geo, spH);
+    if (spH && spH.west) westFront(canvas, geo, spH);
     const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data, lightFn = LIGHT[SO_TK];
     for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
       if (locked && SO_TK === 'beach') { lightFn(d, i, l); d[i] *= 0.86; d[i + 1] *= 0.84; d[i + 2] *= 0.86; continue; }      // the huts keep their colors, just out of the sun
@@ -256,6 +323,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     starter:['#4b8a3c', '#549541', '#63a24a', '#3e7832', '#c4c1b8', '#bbb8af', '#94918a', '#d8d5cc', '#e9e6dd', '#55534f', '#cbc8bf', '#a09d96'],
     beach:['#ead6a4', '#e8d4a1', '#f3e3b8', '#d9c28c', '#b99a6e', '#ad8f63', '#7a6244', '#8c714f', '#cdb48a', '#5c4a35', '#c0a274', '#7f6648'],
     oldtown:['#4d6b33', '#56763a', '#668444', '#405c2c', '#a8a399', '#9f9a90', '#7a756c', '#c2bcae', '#d6cfbe', '#4a4540', '#b0aa9e', '#8a857a'],
+    western:['#c49a64', '#bd935e', '#cfa872', '#b0865a', '#dcc29a', '#d3b88e', '#a88a62', '#e6d0a8', '#efdcb8', '#7a5e40', '#d8bc90', '#b59a70'],
   };
   const baseGround = paintGround;
   paintGround = function(){
@@ -308,8 +376,34 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     });
     g.fillStyle = 'rgba(90,64,30,0.22)'; g.fillRect(fx - 8 + lean * 3, fy, 18, 1); g.fillRect(fx - 5 + lean * 3, fy + 1, 12, 1);
   };
+  // in the western town every tree is a cactus: a saguaro with its arms up, or a clump of prickly pear
+  const CAC = ['#9cbf6a', '#79a552', '#5a8a42', '#416d34', '#2f5228'];
+  const paintCactus = (canvas, kind) => {
+    const { W, H, fx, fy } = TREE; canvas.dataset.kind = kind ? 1 : 0;
+    const seed = ((canvas.dataset.tint | 0) * 2654435761) >>> 0;
+    const g = pixelCanvas(canvas, W, H, (put) => {
+      const col = (x, y, x0, w) => { const t = (x - x0) / Math.max(1, w - 1); const i = t < 0.2 ? 0 : t < 0.45 ? 1 : t < 0.75 ? 2 : 3; put(x, y, (y + x) % 3 === 0 && i > 0 ? CAC[Math.min(4, i + 1)] : CAC[i]); };
+      if (!kind) {
+        const top = 8 + seed % 8, w = 6, x0 = fx - 3;
+        for (let y = top; y < fy; y++) { const ww = y < top + 2 ? w - 2 : w, xs = x0 + (w - ww) / 2; for (let x = xs; x < xs + ww; x++) col(x, y, xs, ww); }
+        const arm = (side, y0, up) => { const ax = side < 0 ? x0 - 6 : x0 + w + 1;
+          for (let x = Math.min(ax, side < 0 ? x0 : x0 + w); x < Math.max(ax + 5, side < 0 ? x0 : x0 + w); x++) for (let y = y0; y < y0 + 4; y++) col(x, y, ax, 5);
+          for (let y = y0 - up; y < y0 + 2; y++) for (let x = ax; x < ax + 5; x++) col(x, y, ax, 5); };
+        if (seed % 3 !== 0) arm(-1, 34 + seed % 6, 12 + seed % 6);
+        if (seed % 2 === 0) arm(1, 28 + (seed >> 3) % 8, 10 + (seed >> 5) % 7);
+        put(fx - 1, top - 1, '#f2e6a8'); put(fx, top - 1, '#f6d46a');
+      } else {
+        const pads = [[fx, fy - 8, 7, 9], [fx - 7, fy - 12, 6, 8], [fx + 6, fy - 13, 6, 8], [fx - 1, fy - 20, 6, 8], [fx + 3, fy - 26, 5, 6]];
+        pads.forEach(([cx, cy, rx, ry], k) => { for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { const dd = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (dd > 1) continue;
+          const t = (x - cx) / rx * 0.6 + (y - cy) / ry * 0.6; put(x, y, (x * 7 + y * 3) % 13 === 0 ? '#e8e0b0' : CAC[Math.max(0, Math.min(4, Math.round(1.6 + t * 1.6)))]); }
+          if (k > 2) { put(cx, cy - ry - 1, '#e8506a'); put(cx + 1, cy - ry - 1, '#f07a8a'); } });
+      }
+    });
+    g.fillStyle = 'rgba(90,60,30,0.28)'; g.fillRect(fx - 9, fy, 20, 1); g.fillRect(fx - 6, fy + 1, 14, 1);
+  };
   paintTree = function(canvas, kind){
     if (SO_TK === 'beach') { paintPalm(canvas, kind); return; }
+    if (SO_TK === 'western') { paintCactus(canvas, kind); return; }
     const { W, H, fx, fy } = TREE, k = kind ? 1 : 0;
     canvas.dataset.kind = k;
     const pals = LEAVES[SO_TK] || LEAVES.suburb;
@@ -350,13 +444,15 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
   // any that would grow into each other
   const baseRender = renderStreet;
   if (typeof TOPS !== 'undefined') TOPS.aloha = { body:'#2fa39a', sleeve:'short' };
-  const GUY0 = typeof BENCH_GUY !== 'undefined' ? { ...BENCH_GUY } : null, BEACH_GUY = { top:'aloha', pants:'shorts', shoes:'slippers', hat:'bucket' };
+  const GUY0 = typeof BENCH_GUY !== 'undefined' ? { ...BENCH_GUY } : null, BEACH_GUY = { top:'aloha', pants:'shorts', shoes:'slippers', hat:'bucket' },
+    WEST_GUY = { top:'vest', pants:'jeans', shoes:'boots', hat:'cowboy', face:'stubble' };
   renderStreet = function(){
-    if (GUY0) { const lk = { ...GUY0, ...(SO_TK === 'beach' ? BEACH_GUY : {}) };
+    if (GUY0) { const lk = { ...GUY0, ...(SO_TK === 'beach' ? BEACH_GUY : SO_TK === 'western' ? WEST_GUY : {}) };
       Object.assign(BENCH_GUY, lk); if (typeof NPC_BASE !== 'undefined') NPC_BASE.bench = lk; }    // the holidays dress him from NPC_BASE
     baseRender.apply(this, arguments);
     const S = street.S, wrap = $('path-wrap'); if (!wrap) return;
-    if (SO_TK === 'beach') wrap.querySelectorAll('.st-garden, .st-pond, .st-frog, .st-fisher').forEach(e => e.remove());
+    if (SO_TK === 'beach' || SO_TK === 'western') wrap.querySelectorAll('.st-garden, .st-pond, .st-frog, .st-fisher').forEach(e => e.remove());
+    if (SO_TK === 'western') wrap.querySelectorAll('.st-light, .st-glow, .st-prop, .st-dog').forEach(e => e.remove());
     const T = SO_TK === 'beach' ? PALM : TREE;
     const place = (c, fx, fy) => Object.assign(c.style, { left:Math.round((fx - T.fx) * S) + 'px', top:Math.round((fy - T.fy) * S) + 'px', width:Math.round(T.W * S) + 'px', height:Math.round(T.H * S) + 'px' });
     const kept = [];
@@ -392,6 +488,9 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb sky', () => {
     beach:{ bands:[[0, '#2a2350'], [8, '#3b2b62'], [16, '#5a3570'], [24, '#843f74'], [31, '#b24e6c'], [37, '#d9685c'], [42, '#ef8a55'], [46, '#f8aa62']],
       stars:7, clouds:[[.06, 14, 40, '#6a4a7a', '#a5607a', '#e8806a', '#ffb98a'], [.52, 9, 46, '#5e4474', '#975a7a', '#dc7a6c', '#ffb07e'], [.28, 27, 30, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890'], [.78, 31, 26, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890']],
       dusk:0.66, glow:[0.66, 9, 'rgba(255,196,120,.5)', 'rgba(255,160,110,.25)'], sea:true },
+    western:{ bands:[[0, '#1f6fc4'], [9, '#2a7ccc'], [18, '#3a8ad3'], [26, '#4f9ad9'], [33, '#66a9de'], [39, '#80b8e2'], [44, '#9cc6e4'], [48, '#b9d4e2'], [52, '#d4dcd8']],
+      stars:0, clouds:[[.08, 10, 26, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6'], [.72, 7, 32, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6']], sun:[0.9, 8], desert:true,
+      trees:[['#5e5e3c', '#74744a', '#8a8a5a'], ['#4c4c30', '#5e5e3c', '#74744a']] },
   };
   //            x (of the width), width, height, top: 0 flat, 1 stepped, 2 antenna, 3 spire
   const TOWERS = [[.26, 6, 7, 0], [.31, 5, 10, 0], [.355, 6, 13, 1], [.40, 5, 18, 2], [.44, 7, 15, 0], [.485, 5, 23, 1], [.525, 6, 29, 2], [.565, 6, 36, 3],
@@ -429,7 +528,20 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb sky', () => {
         [[-4, 9, -1], [3, 8, 1]].forEach(([dx, ht, sd]) => { for (let i = 0; i < ht; i++) R(ix + dx + sd * Math.floor(i / 4), sy - 3 - i, 1, 1, IP);
           const tx = ix + dx + sd * Math.floor((ht - 1) / 4), ty = sy - 3 - ht; R(tx - 3, ty, 7, 1, IP); R(tx - 4, ty + 1, 2, 1, IP); R(tx + 3, ty + 1, 2, 1, IP); }); }
     }
-    else if (bare) { /* open country: no town on the horizon */ }
+    else if (bare && !P.desert) { /* open country: no town on the horizon */ }
+    else if (P.desert) {
+      // the Superstitions: a long jagged wall of rock, cliffs in vertical ribs, lit from the right, rising out of the desert
+      const rock = (x) => { const c = (x / W - 0.42) / 0.3, body = Math.max(0, 1 - c * c);
+        return Math.round(4 + body * 24 + Math.sin(x / 2.7) * 2.2 * body + Math.sin(x / 5.3 + 1) * 3 * body + (hsh(x >> 1, 9) % 3) * body); };
+      for (let x = 0; x < W; x++) { const h = rock(x), lit = rock(x + 1) <= h; for (let y = base - h; y < base; y++) { const t = (y - (base - h)) / Math.max(1, h), rib = (x + (y >> 2)) % 4 === 0;
+          R(x, y, 1, 1, t < 0.12 ? (lit ? '#c9a8a0' : '#a08088') : rib ? '#7d6670' : lit ? (t < 0.5 ? '#b0908e' : '#9a7c7e') : (t < 0.5 ? '#94767c' : '#836a72')); } }
+      // the near foothills, dusty green-grey, and the desert floor
+      for (let x = 0; x < W; x++) { const h = Math.round(3 + 2 * Math.sin(x / 13) + Math.sin(x / 5 + 2)); R(x, base - h, 1, h, (x >> 1) % 5 ? '#a8a67e' : '#97966e'); }
+      R(0, base, W, SKY_H - base, '#c9a46e'); for (let x = 0; x < W; x += 3) { const h = hsh(x, 13); if (h % 3 === 0) R(x, base + (h >>> 4) % 4, 2, 1, '#8f8a5a'); }
+      // a few far saguaros against the hills
+      [0.12, 0.31, 0.77, 0.9].forEach((fx, i) => { const x = Math.round(W * fx), ht = 7 + i % 3; R(x, base - ht, 1, ht, '#5e7a48'); R(x - 2, base - ht + 3, 2, 1, '#5e7a48'); R(x - 2, base - ht + 1, 1, 2, '#5e7a48'); if (i % 2) { R(x + 1, base - ht + 4, 2, 1, '#5e7a48'); R(x + 2, base - ht + 2, 1, 2, '#5e7a48'); } });
+      return;
+    }
     else if (K === 'suburb') {
       // the far blocks, hazy in the distance, then downtown
       for (let x = Math.round(W * 0.16); x < W * 0.96; x++) { const cell = (x / 5) | 0, h = hsh(cell, 3), c0 = Math.abs(x / W - 0.56);
@@ -700,6 +812,10 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
       under:[C('#3a2e1c'), C('#45351f')], verge:[C('#4d6b33'), C('#56763a')],
       bush:P4(['#a2ad52', '#7b8a3e', '#5b6c30', '#425026']), bloom:P4(['#d94a36', '#f29a38', '#f2c94a', '#b0322a']), bloomEvery:2, leaves:P4(['#e0802e', '#c9472f', '#e8b83a', '#a8501f']) },
   };
+  LAND.western = { woods:[[P4(['#8a8a5a', '#74744a', '#5e5e3c', '#4c4c30']), P4(['#b0ac6e', '#94924e', '#7a783e', '#5e5e30'])]],
+    fir:[P4(['#5e7a48', '#4c6a3a', '#3e5a30', '#324a28']), P4(['#7a9a5a', '#5e8248', '#4c6c3a', '#3c5a30'])],
+    under:[C('#c49a64'), C('#b8905c')], verge:[C('#cfa872'), C('#c49a64')],
+    bush:P4(['#a8a46a', '#8a8650', '#6e6a3e', '#54502e']), bloom:P4(['#e8506a', '#f2c94a', '#f4f1ea', '#e8866a']), bloomEvery:5 };
   // ---- the beach: no road and no woods. Where the road would run is the waterline: open water out to the horizon,
   // surf, wet sand, then dry sand all the way back through the huts. The road's sidewalk is a boardwalk along the
   // shore, the walks are boards, sea oats along them, towels and umbrellas on the sand ----
@@ -750,9 +866,60 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
         const o = (h & 8 ? 1 : -1) * (w + 5), [x, y] = even ? scr(pv.u + t, pv.v + o) : scr(pv.u + o, pv.v + t); tuft(x, y, h >>> 4); } }
     g.putImageData(id, 0, 0);
   };
+  // ---- the western town: a dirt street worn into two wheel ruts, a plank boardwalk on the near side, and across the
+  // street open desert running back to the mountains: rocks, dry grass, creosote and a few young saguaros ----
+  const WEST = { dirt:C('#c49a64'), dirt2:C('#b98f5a'), dirt3:C('#cfa774'), road:C('#d2ae7c'), road2:C('#c8a370'), rut:C('#a88158'), rut2:C('#9a754e'),
+    plank:C('#9c7a54'), plank2:C('#8c6c48'), gap:C('#5e4632'), rail:C('#4a3626'), rock:C('#9a8c7c'), rock2:C('#7a6e62'), rockH:C('#bdb0a0'),
+    grass:C('#b8a35e'), grassD:C('#8f8048'), creo:C('#6e7a44'), creoD:C('#55602f'), cac:C('#5e8a46'), cacD:C('#416d34') };
+  const paintWestern = () => {
+    const cv = street.ground; if (!cv) return;
+    const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
+    const { X0, Y0 } = street, G = geo(), E = ends(G), N = street.stops.length;
+    const set = (x, y, c, a) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= Wc || y >= Hc) return; const i = (y * Wc + x) * 4;
+      if (a == null || a >= 1) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+      else { d[i] = d[i] + (c[0] - d[i]) * a; d[i + 1] = d[i + 1] + (c[1] - d[i + 1]) * a; d[i + 2] = d[i + 2] + (c[2] - d[i + 2]) * a; } };
+    const scr = (u, v) => [Math.round(u - v + X0), Math.floor((u + v) / 2 + Y0)];
+    const top = Math.min(Hc, 360);
+    for (let y = 0; y < top; y++) for (let x = 0; x < Wc; x++) {
+      const a = x - X0, b = 2 * (y - Y0), u = (b + a) / 2, v = (b - a) / 2, { off, s } = toRoad(u, v, G), ao = Math.abs(off), n = hash(x, y);
+      if (off < -RH) { set(x, y, n % 7 === 0 ? WEST.dirt2 : n % 11 === 0 ? WEST.dirt3 : WEST.dirt); if (n % 173 === 0) set(x, y, WEST.rock); continue; }
+      if (ao <= RH) {
+        const r1 = Math.abs(off - RH * 0.42), r2 = Math.abs(off + RH * 0.42);
+        if (r1 < 1.6 || r2 < 1.6) set(x, y, n % 4 === 0 ? WEST.rut2 : WEST.rut);
+        else if (RH - ao < 1.2) set(x, y, WEST.dirt2);
+        else set(x, y, n % 9 === 0 ? WEST.road2 : n % 31 === 0 ? WEST.rut : WEST.road);
+        continue;
+      }
+      if (off > RH && off <= RH + SIDEWALK) {
+        const al = ((s % 2.4) + 2.4) % 2.4, edge = off - RH < 0.8 || RH + SIDEWALK - off < 0.8;
+        set(x, y, edge ? WEST.rail : al < 0.45 ? WEST.gap : (Math.floor(s / 2.4) % 3 === 0 ? WEST.plank2 : WEST.plank)); continue;
+      }
+      if (n % 97 === 0) set(x, y, WEST.dirt2); else if (n % 211 === 0) set(x, y, WEST.rock2);
+    }
+    // the desert across the street: rocks, dry grass, creosote, now and then a young saguaro
+    const rockAt = (x, y, h) => { const r = 1 + h % 3; for (let yy = -r; yy <= 0; yy++) for (let xx = -r - 1; xx <= r + 1; xx++) if (xx * xx * 0.5 + yy * yy * 1.4 <= r * r + 1) set(x + xx, y + yy, yy === -r || xx < -r / 2 ? WEST.rockH : xx > r / 2 ? WEST.rock2 : WEST.rock); };
+    const tuft = (x, y, h) => { const nb = 3 + h % 3; for (let k = 0; k < nb; k++) { const bx = x + k * 2 - nb, ht = 2 + ((h >>> (k * 3)) % 3), lean = k % 2 ? 1 : -1;
+      for (let z = 0; z <= ht; z++) set(bx + (z === ht ? lean : 0), y - z, z > 1 ? WEST.grass : WEST.grassD); } };
+    const creo = (x, y, h) => { const r = 3 + h % 3; for (let yy = -r; yy <= 0; yy++) for (let xx = -r - 2; xx <= r + 2; xx++) { const q = hash(x + xx, y + yy);
+      if ((xx * xx) / ((r + 2) * (r + 2)) + (yy * yy) / (r * r) <= 1 && q % 3) set(x + xx, y + yy, yy < -r / 2 || xx < 0 ? WEST.creo : WEST.creoD); }
+      set(x - 3, y + 1, WEST.dirt2, 0.6); set(x + 3, y + 1, WEST.dirt2, 0.6); };
+    const sag = (x, y, h) => { const ht = 9 + h % 6; for (let z = 0; z < ht; z++) { set(x, y - z, WEST.cac); set(x + 1, y - z, WEST.cacD); }
+      if (h % 2) { for (let k = 0; k < 3; k++) set(x - 1 - k, y - 4, WEST.cac); for (let z = 4; z < 8; z++) set(x - 3, y - z, WEST.cac); }
+      if (h % 3 === 0) { for (let k = 0; k < 2; k++) set(x + 2 + k, y - 6, WEST.cacD); for (let z = 6; z < 9; z++) set(x + 3, y - z, WEST.cacD); } };
+    for (let y = 2; y < top; y += 5) for (let x = (y * 7) % 11; x < Wc; x += 11) { const h = hash(x * 13 + 5, y * 7 + 3), xx = x + h % 7, yy = y + (h >>> 3) % 4;
+      const a = xx - X0, b = 2 * (yy - Y0), off = toRoad((b + a) / 2, (b - a) / 2, G).off; if (off > -(RH + 4)) continue;
+      const k = (h >>> 6) % 23; if (k < 3) creo(xx, yy, h >>> 9); else if (k < 6) tuft(xx, yy, h >>> 9); else if (k === 6) rockAt(xx, yy, h >>> 9); else if (k === 7 && off < -(RH + 20)) sag(xx, yy, h >>> 9); }
+    // dry grass along the walks and the boardwalk's edge, a rock here and there in the yards
+    const w = ST_PATH;
+    for (let k = -1; k < N - 1; k++) { const pv = street.verts[k], even = (k & 1) === 0;
+      for (let t = 18, j = 0; t <= street.L - 18; t += 26, j++) { const h = hash(k * 31 + j, 9); if (h % 3) continue;
+        const o = (h & 8 ? 1 : -1) * (w + 5), [x, y] = even ? scr(pv.u + t, pv.v + o) : scr(pv.u + o, pv.v + t); (h >>> 5) % 4 ? tuft(x, y, h >>> 4) : rockAt(x, y, h >>> 4); } }
+    g.putImageData(id, 0, 0);
+  };
   paintRoad = function(){
     const cv = street.ground; if (!cv) return;
     if (SO_TK === 'beach') { paintBeach(); return; }
+    if (SO_TK === 'western') { paintWestern(); return; }
     const T = LAND[SO_TK] || LAND.suburb;
     const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
     const { X0, Y0, L } = street, G = geo(), N = street.stops.length;
@@ -1058,7 +1225,7 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
     const car = document.createElement('canvas'); car.className = 'so-w so-car'; car.setAttribute('aria-hidden', 'true'); car.style.display = 'none'; wrap.appendChild(car);
     let drive = null, nextAt = performance.now() + 2500;
     every(() => {
-      if (reduceMotion || SO_TK === 'beach') return;
+      if (reduceMotion || SO_TK === 'beach' || SO_TK === 'western') return;
       const now = performance.now();
       if (!drive) {
         if (now < nextAt || (typeof dropoffRunning !== 'undefined' && dropoffRunning)) return;
@@ -3472,6 +3639,149 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
     if (!reduceMotion) timer = setInterval(tick, 50);
   };
   const hexToRgb = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+});
+
+// ============ SOLO: THE WESTERN TOWN'S LIFE (MENTALITY) ============
+// Alston 2026-12-16: cowboys with six-shooters on their hips walking the street, the sheriff (star on his vest) making
+// his rounds, tumbleweeds blowing through, and out in the desert across the street rattlers coiled and buzzing and
+// armadillos nosing along. Any rep's look can wear hat:'cowboy' (a Stetson), gun:true (gun belt) and badge:true.
+if (SOLO_HOOD && typeof renderStreet === 'function' && typeof composeSprite === 'function') appSafe('western life', () => {
+  // the Stetson, the gun belt and the badge, drawn into the sprite's grid
+  const baseCompose = composeSprite;
+  composeSprite = function(look, pose, mood){
+    if (!look || (look.hat !== 'cowboy' && !look.gun && !look.badge)) return baseCompose.apply(this, arguments);
+    const grid = baseCompose.call(this, look.hat === 'cowboy' ? { ...look, hat:'none' } : look, pose, mood);
+    const H = grid.length, W = grid[0].length, put = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) grid[y][x] = c; };
+    const rowX = (y) => { let a = -1, b = -1; for (let x = 0; x < W; x++) if (grid[y] && grid[y][x]) { if (a < 0) a = x; b = x; } return [a, b]; };
+    let top = 0; while (top < H && rowX(top)[0] < 0) top++;
+    const back = /^up/.test(pose || '');
+    if (look.hat === 'cowboy') {
+      const [a, b] = rowX(Math.min(H - 1, top + 4)), cx = (a + b) / 2, hc = look.hatColor || '#6a4a2e', hd = look.hatDark || '#4a321e', band = look.hatBand || '#2a1e16';
+      const y0 = Math.max(0, top - 3);
+      for (let y = y0; y <= y0 + 4; y++) { const hw = y === y0 ? 4 : 6; for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) put(x, y, y === y0 + 3 ? band : x > cx + 2 ? hd : hc); put(Math.round(cx - hw) - 1, y, '#1a1420'); put(Math.round(cx + hw) + 1, y, '#1a1420'); }
+      for (let x = Math.round(cx - 5); x <= Math.round(cx + 5); x++) put(x, y0 - 1, '#1a1420');
+      put(Math.round(cx), y0, hd);     // the crease
+      const by = y0 + 5;
+      for (let x = Math.round(cx - 11); x <= Math.round(cx + 11); x++) { put(x, by, hd); put(x, by + 1, '#1a1420'); }
+      [-1, 1].forEach(sd => { const xe = Math.round(cx + sd * 11); put(xe, by - 1, hd); put(xe + sd, by - 1, '#1a1420'); put(xe + sd, by - 2, '#1a1420'); put(xe, by - 2, '#1a1420'); put(xe + sd, by, '#1a1420'); });
+    }
+    // the belt: the first row of the pants, across
+    let belt = -1; for (let y = Math.floor(H * 0.62); y < Math.floor(H * 0.75); y++) { const [a, b] = rowX(y); if (a >= 0 && b - a < 18) { belt = y; break; } }
+    if (look.gun && belt > 0) { const [a, b] = rowX(belt + 1);
+      for (let x = a + 1; x < b; x++) put(x, belt, x === Math.round((a + b) / 2) ? '#d9c07a' : '#4a321e');
+      const hx = back ? a - 1 : b;      // the holster on the hip
+      for (let y = belt + 1; y <= belt + 5; y++) { put(hx, y, '#3a2616'); put(hx + 1, y, y === belt + 5 ? '#1a1420' : '#5e3e24'); put(hx + 2, y, '#1a1420'); }
+      put(hx, belt - 1, '#8a8a92'); put(hx + 1, belt - 1, '#b8b8c0'); put(hx + 1, belt - 2, '#5a4030'); put(hx, belt - 2, '#1a1420'); put(hx + 2, belt - 1, '#1a1420'); }
+    if (look.badge && !back && belt > 0) { const [a, b] = rowX(belt - 8), bx = Math.round(a + (b - a) * 0.32), by = belt - 9;
+      put(bx, by - 1, '#f6d46a'); put(bx - 1, by, '#f6d46a'); put(bx, by, '#fff2b0'); put(bx + 1, by, '#f6d46a'); put(bx - 1, by + 1, '#d8a83a'); put(bx + 1, by + 1, '#d8a83a'); }
+    return grid;
+  };
+
+  const hsh = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
+  const VESTS = ['#4a3424', '#2a2a2e', '#6a4a30', '#5a2e24', '#3e4a3a'], SHIRTS = ['#e9e2cf', '#c9b48a', '#a85a4a', '#7a8aa0', '#d8c8a8'], HATS = [['#6a4a2e', '#4a321e'], ['#2a2420', '#1a1614'], ['#b8986a', '#8a7048'], ['#7a5a3e', '#5a3e28']];
+  const HAIR = ['short', 'buzz', 'messy', 'waves', 'fade', 'curly'];
+  const cowboy = (i) => { const h = hsh(i * 11 + 5, 77), hc = HATS[(h >>> 4) % HATS.length];
+    return { skin:h % 8, eyes:(h >>> 7) % 2, eyeStyle:'dot', hair:HAIR[(h >>> 3) % HAIR.length], hairColor:(h >>> 9) % 7, face:['stubble', 'goatee', 'none', 'stubble'][(h >>> 11) % 4],
+      top:'vest', vb:VESTS[(h >>> 13) % VESTS.length], vs:SHIRTS[(h >>> 15) % SHIRTS.length], hat:'cowboy', hatColor:hc[0], hatDark:hc[1], pants:(h >>> 17) % 3 ? 'jeans' : 'khaki', shoes:'boots', extra:'none', ride:'none', gun:true }; };
+  const SHERIFF = { skin:2, eyes:0, eyeStyle:'dot', hair:'short', hairColor:5, face:'stubble', top:'vest', vb:'#2a2a2e', vs:'#e9e2cf', hat:'cowboy', hatColor:'#2a2420', hatDark:'#1a1614',
+    pants:'black', shoes:'boots', extra:'none', ride:'none', gun:true, badge:true };
+  const person = (look, pose) => { const kV = TOPS.vest; TOPS.vest = { ...kV, body:look.vb || kV.body, sleeveColor:look.vs || kV.sleeveColor };
+    try { return spriteCanvas(look, pose, 'happy'); } finally { TOPS.vest = kV; } };
+
+  // the critters, in pixels
+  const pix = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); fn((x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); }); return c; };
+  // a rattler coiled, head up on an S of neck, the rattle standing up behind (frame 1 buzzes it and flicks the tongue,
+  // frame 2 sways the head)
+  const SNAKE_ROWS = ['..ooo.............', '.oMMMo............', '.oMeMLo...........', '..ooMLo...........', '....oMLo..........', '....oMLo..........',
+    '...ooMMoooo.......', '.ooLLDLLDLLoo.....', 'oLLDMMMDMMMLLLo...', 'oMDMMMDMMMDMMMo...', '.oMMDMMMDMMMMo....', '..oooooooooooo....'];
+  const SNC = { o:'#3a2a18', L:'#c8a878', M:'#a8865a', D:'#5a4024', e:'#1a1420' };
+  const SNAKE = (fr) => pix(18, 12, (P) => {
+    SNAKE_ROWS.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') return; const hx = fr === 2 && y < 4 ? 1 : 0; P(x + hx, y, SNC[ch]); }));
+    if (fr === 1) { P(0, 3, '#d23a3a'); P(0, 4, '#d23a3a'); }
+    const rx = fr === 1 ? 15 : 14; [[rx, 7, '#7a5a36'], [rx, 6, '#e2d2a2'], [rx, 5, '#c8b888'], [rx, 4, '#e2d2a2'], [rx - 1, 7, '#3a2a18']].forEach(([x, y, c]) => P(x, y, c)); });
+  const DILLO = (fr) => pix(18, 10, (P) => {
+    for (let y = 0; y <= 6; y++) for (let x = 3; x <= 13; x++) { const d = ((x - 8) / 5.5) ** 2 + ((y - 6) / 5.5) ** 2; if (d > 1 || y > 6) continue;
+      P(x, y + 1, d > 0.8 ? '#4a3a2e' : y === 6 ? '#7a6656' : (x % 2 ? '#a89078' : '#8a7462')); }
+    for (let x = 0; x <= 3; x++) P(x, 6 + (x < 2 ? 1 : 0), x < 2 ? '#6a5848' : '#8a7462');           // the tail
+    P(14, 4, '#c9a88a'); P(15, 5, '#c9a88a'); P(16, 5, '#d8b898'); P(14, 5, '#b8987a'); P(15, 6, '#b8987a'); P(17, 6, '#e2c2a2'); P(14, 3, '#b8987a'); P(13, 2, '#b8987a'); P(15, 4, '#1a1420');
+    const a = fr ? 1 : 0; P(5 + a, 8, '#6a5848'); P(5 + a, 9, '#4a3a2e'); P(10 - a, 8, '#6a5848'); P(10 - a, 9, '#4a3a2e'); P(12 + a, 8, '#6a5848'); P(12 + a, 9, '#4a3a2e'); });
+  const WEED = pix(15, 15, (P) => { for (let k = 0; k < 120; k++) { const a = k * 2.399, r = 1.5 + (k * 37 % 50) / 9;
+      const x = Math.round(7 + Math.cos(a) * Math.min(6.5, r)), y = Math.round(7 + Math.sin(a) * Math.min(6.5, r)); P(x, y, ['#a8864e', '#8a6a3a', '#c9a86a', '#6e5430'][k % 4]); } });
+
+  document.head.insertAdjacentHTML('beforeend', '<style>.so-wl{ position:absolute; left:0; top:0; image-rendering:pixelated; pointer-events:none; }</style>');
+  let timer = 0, els = [];
+  const stop = () => { clearInterval(timer); timer = 0; els.forEach(e => e.remove()); els = []; };
+  const baseRender = renderStreet;
+  renderStreet = function(){
+    baseRender.apply(this, arguments);
+    stop();
+    if (SO_TK !== 'western' || !street.ground || !window.SO_ROAD) return;
+    const wrap = $('path-wrap'); if (!wrap) return;
+    const S = street.S, G = SO_ROAD.geo(), E = SO_ROAD.ends(G);
+    const pt = (sv, off) => { const p = SO_ROAD.roadAt(sv, off, G); return { x:p.u - p.v + street.X0, y:(p.u + p.v) / 2 + street.Y0, u:p.u, v:p.v }; };
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'so-wl'; c.setAttribute('aria-hidden', 'true');
+      c.style.width = Math.round(w * S) + 'px'; c.style.height = Math.round(h * S) + 'px'; wrap.appendChild(c); els.push(c); return c; };
+    const at = (el, q, ox, oy, dz) => { el.style.transform = 'translate(' + Math.round((q.x - ox) * S) + 'px, ' + Math.round((q.y - oy) * S) + 'px)'; el.style.zIndex = objZ(q.u, q.v) + (dz || 1); };
+    const blit = (c, src, flip, rot) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); g.save();
+      if (rot != null) { g.translate(c.width / 2, c.height / 2); g.rotate(rot); g.drawImage(src, -src.width / 2, -src.height / 2); }
+      else { if (flip) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(src, 0, 0); }
+      g.restore(); };
+    // only the stretch of street that's on screen
+    const onScreen = (sv) => { const q = pt(sv, 0); return q.x > 10 && q.x < street.WW - 10; };
+    let sa = E.a, sb = E.b; while (sa < sb && !onScreen(sa)) sa += 4; while (sb > sa && !onScreen(sb)) sb -= 4;
+    if (sb - sa < 60) return;
+    const anims = [];
+
+    // the walkers: cowboys up and down the street and the boardwalk, the sheriff slower, each stopping now and then
+    const walkers = [[cowboy(1), -9, 0.9], [cowboy(2), 8, 1.1], [SHERIFF, -4, 0.7], [cowboy(3), 12, 1.0]];
+    walkers.forEach(([look, off, sp], i) => {
+      const c = mk(SPR_W, SPR_H), w = { look, off, sp, sv:sa + (sb - sa) * (0.15 + 0.23 * i), dir:i % 2 ? -1 : 1, rest:0, f:-1, fl:null };
+      anims.push((t, dt) => {
+        if (t < w.rest) { if (w.f !== 9) { w.f = 9; blit(c, person(look, 'down-0'), false); } }
+        else { w.sv += w.dir * w.sp * dt / 60;
+          if (w.sv > sb - 6 || w.sv < sa + 6) { w.dir *= -1; w.sv = Math.max(sa + 6, Math.min(sb - 6, w.sv)); }
+          else if (hsh(i, (t / 1000) | 0) % 997 === 0 && !w.waited) { w.rest = t + 1800 + (i * 400); w.waited = true; }
+          if (((t / 1000) | 0) % 7 === 0) w.waited = false;
+          const fr = ((w.sv / 5) | 0) % 2, fl = w.dir < 0;
+          if (fr !== w.f || fl !== w.fl) { w.f = fr; w.fl = fl; blit(c, person(look, fr ? 'side-1' : 'side-0'), fl); } }
+        at(c, pt(w.sv, w.off), SPR_W / 2, SPR_H - 2, 2);
+      });
+    });
+
+    // tumbleweeds blowing through, left to right, bouncing and spinning
+    [0, 1].forEach(k => {
+      const c = mk(15, 15), wd = { sv:sa - 40 - k * 220, off:-6 - k * 22, sp:1.8 + k * 0.6 };
+      anims.push((t, dt) => {
+        wd.sv += wd.sp * dt / 60; if (wd.sv > sb + 20) { wd.sv = sa - 30 - (hsh(k, t | 0) % 200); wd.off = -RHW - 30 + (hsh(t | 0, k) % 50); }
+        const q = pt(wd.sv, wd.off), hop = Math.abs(Math.sin(wd.sv / 9)) * 6;
+        blit(c, WEED, false, Math.round(wd.sv / 7 / (Math.PI / 2)) * (Math.PI / 2)); at(c, { ...q, y:q.y - hop }, 7.5, 13, 3);
+      });
+    });
+
+    // out in the desert across the street: rattlers coiled, and armadillos nosing along
+    const desert = (k) => sa + (sb - sa) * k;
+    const RHW = 21;
+    [[0.22, -RHW - 26], [0.68, -RHW - 48], [0.9, -RHW - 18]].forEach(([k, off], i) => {
+      const c = mk(18, 12), q = pt(desert(k), off), fr = [SNAKE(0), SNAKE(1), SNAKE(2)], ph = i * 1700; let last = -1;
+      at(c, q, 9, 11, 1);
+      anims.push((t) => { const tt = (t + ph) % 5200, f = tt < 1400 ? (((t / 70) | 0) % 2 ? 1 : 0) : tt < 2200 ? 2 : 0; if (f !== last) { last = f; blit(c, fr[f], i % 2 === 1); } });
+    });
+    [[0.4, -RHW - 34, 1], [0.82, -RHW - 60, -1]].forEach(([k, off, d0], i) => {
+      const c = mk(18, 10), fr = [DILLO(0), DILLO(1)], a = { sv:desert(k), dir:d0, pause:0, f:-1, fl:null };
+      anims.push((t, dt) => {
+        if (t > a.pause) { a.sv += a.dir * 0.35 * dt / 60; if (Math.abs(a.sv - desert(k)) > 40) a.dir *= -1;
+          if (hsh(i + 9, (t / 500) | 0) % 13 === 0) a.pause = t + 900; }
+        const f = t > a.pause ? ((t / 160) | 0) % 2 : 0, fl = a.dir < 0;
+        if (f !== a.f || fl !== a.fl) { a.f = f; a.fl = fl; blit(c, fr[f], fl); }
+        at(c, pt(a.sv, off), 9, 9, 1);
+      });
+    });
+
+    let last = performance.now();
+    const tick = () => { const t = performance.now(), dt = Math.min(200, t - last); last = t; anims.forEach(fn => fn(t, dt)); };
+    tick();
+    if (!reduceMotion) timer = setInterval(tick, 50);
+  };
 });
 
 // ============ COMING SOON LESSONS ============
