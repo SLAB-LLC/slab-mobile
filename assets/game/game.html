@@ -26803,6 +26803,10 @@ function pixVaultAt(total){
 if (!(APP && APP.brand && APP.brand.skin)) appSafe('pixel progress bar', () => {
   document.documentElement.classList.add('pixbar');
   document.head.insertAdjacentHTML('beforeend', `<style>
+  .pixbar .stat-progress .stat-label{ font:400 9px/1.4 'Press Start 2P', ui-monospace, monospace; letter-spacing:0; text-transform:uppercase; color:var(--text-dim); }
+  .pixbar .stat-progress .vet-chip{ font:400 7px/1 'Press Start 2P', ui-monospace, monospace; border-radius:0; padding:4px 5px; box-shadow:inset -2px -2px 0 rgba(0,0,0,.3); }
+  .pixbar .stat-progress .stat-big{ font:400 24px/1 'Press Start 2P', ui-monospace, monospace; margin:10px 0 14px; gap:8px; color:var(--amber); text-shadow:3px 3px 0 #000, 0 0 10px color-mix(in srgb, var(--amber) 50%, transparent); }
+  .pixbar .stat-progress .stat-big small{ font:400 8px/1.3 'Press Start 2P', ui-monospace, monospace; color:var(--text-dim); text-shadow:none; text-transform:uppercase; }
   .pixbar .stat-progress .pb-wrap{ position:relative; margin:8px 5px 2px; }
   .pixbar .stat-progress .unit-bar{ height:16px; gap:0; background:#141418; box-shadow:0 0 0 3px #000, 0 0 0 5px var(--amber); }
   .pixbar .stat-progress .unit-seg{ border-radius:0; background:transparent; overflow:hidden; }
