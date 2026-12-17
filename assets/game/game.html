@@ -21616,29 +21616,6 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
       for (let sv = sm - 4; sv <= sm + 4; sv += 0.5) { for (let d = DK + 2 * k; d <= DK + 2 * k + 2; d += 0.5) fp(sv, d, Math.max(0, zt), Math.abs(sv - sm) > 3.6 ? '#7d6648' : '#b49a74');
         for (let z = Math.max(0, zt) - 2; z < Math.max(0, zt); z++) if (z >= 0) fp(sv, DK + 2 * k + 2, z, '#8c7454'); } }
   };
-  const swampWater = (canvas, geo, sp) => {
-    const g = canvas.getContext('2d'), { U, V, ox, oy } = geo, sm = ISO_DOOR.s0 + ISO_DOOR.w / 2, L = geo.front === 'L';
-    const h = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
-    g.globalCompositeOperation = 'destination-over';
-    const done = new Set();
-    const CW = canvas.width, CH = canvas.height;
-    for (let u = -14; u <= U + 22; u += 0.5) for (let v = -14; v <= V + 22; v += 0.5) {
-      const x = Math.round(u - v + ox), y = Math.floor((u + v) / 2) + oy, k = x + ',' + y; if (done.has(k)) continue;
-      const fu = L ? u : v, fv = L ? v : u, FU = L ? U : V, FV = L ? V : U;
-      if (fv > FV && Math.abs(fu - sm) < 6) continue;                                   // the dock under the stairs
-      const edge = Math.min(u + 14, U + 22 - u, v + 14, V + 22 - v, x - 1, CW - 2 - x, (CH - 2 - y) * 2); if (edge < 0) continue;
-      const n = h(x, y), wob = (n % 5) * 0.5; if (edge < 2 + wob) { done.add(k); g.fillStyle = edge < 1 ? '#3e3424' : '#5a4a32'; g.fillRect(x, y, 1, 1); continue; }
-      const weed = Math.sin(x / 6 + y / 9) + Math.sin(x / 11 - y / 4) > 0.9 || edge < 4 + wob;
-      done.add(k); g.fillStyle = weed ? (n % 6 === 0 ? '#8ab444' : n % 4 === 0 ? '#5a8a2a' : '#6c9a32') : ((y + (x >> 2)) % 5 === 0 && n % 3 === 0 ? '#86aaa2' : n % 7 === 0 ? '#2c4440' : '#34524c'); g.fillRect(x, y, 1, 1);
-    }
-    g.globalCompositeOperation = 'source-over';
-    // cypress knees and lily pads around the shack
-    for (let k = 0; k < 9; k++) { const a = h(k, U + V * 3), u = -8 + a % (U + 20), v = (a >>> 8) % 2 ? V + 4 + (a >>> 12) % 9 : -8 + (a >>> 12) % (V + 20);
-      if ((L ? (v > V && Math.abs(u - sm) < 9) : (u > U && Math.abs(v - sm) < 9)) || (u > 0 && u < U && v > 0 && v < V + 10)) continue;
-      const x = Math.round(u - v + ox), y = Math.floor((u + v) / 2) + oy;
-      if (k % 3) { const ht = 2 + a % 3; for (let z = 0; z < ht; z++) { g.fillStyle = z === ht - 1 ? '#9a8a6a' : '#6a5a40'; g.fillRect(x, y - z, z < ht - 1 ? 2 : 1, 1); } }
-      else { g.fillStyle = '#4a7a2a'; g.fillRect(x - 2, y, 5, 1); g.fillRect(x - 1, y - 1, 3, 1); g.fillRect(x - 1, y + 1, 3, 1); g.fillStyle = '#6aa040'; g.fillRect(x - 1, y, 2, 1); if (k % 2) { g.fillStyle = '#f4f1ea'; g.fillRect(x + 1, y - 1, 1, 1); } } }
-  };
   const baseHouse = paintIsoHouse;
   paintIsoHouse = function(canvas, geo, st){
     const locked = !!(st && st.dim);
@@ -21646,7 +21623,6 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     baseHouse.call(this, canvas, lift ? { ...geo, oy:geo.oy - lift } : geo, locked ? { ...st, dim:false } : st);
     if (lift) beachDeck(canvas, geo, spH);
     if (spH && spH.west) westFront(canvas, geo, spH);
-    if (spH && spH.swamp) swampWater(canvas, geo, spH);
     const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data, lightFn = LIGHT[SO_TK];
     for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
       if (locked && SO_TK === 'beach') { lightFn(d, i, l); d[i] *= 0.86; d[i + 1] *= 0.84; d[i + 2] *= 0.86; continue; }      // the huts keep their colors, just out of the sun
@@ -21664,7 +21640,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     beach:['#ead6a4', '#e8d4a1', '#f3e3b8', '#d9c28c', '#b99a6e', '#ad8f63', '#7a6244', '#8c714f', '#cdb48a', '#5c4a35', '#c0a274', '#7f6648'],
     oldtown:['#4d6b33', '#56763a', '#668444', '#405c2c', '#a8a399', '#9f9a90', '#7a756c', '#c2bcae', '#d6cfbe', '#4a4540', '#b0aa9e', '#8a857a'],
     western:['#c49a64', '#bd935e', '#cfa872', '#b0865a', '#dcc29a', '#d3b88e', '#a88a62', '#e6d0a8', '#efdcb8', '#7a5e40', '#d8bc90', '#b59a70'],
-    bayou:['#56643a', '#5e6c40', '#6a7848', '#4c5a32', '#8a8270', '#827a68', '#6a6252', '#a89c80', '#bcb094', '#2e2a22', '#948a74', '#766c5a'],
+    bayou:['#4e7a2c', '#568234', '#62903c', '#467026', '#8a8270', '#827a68', '#6a6252', '#a89c80', '#bcb094', '#2e2a22', '#948a74', '#766c5a'],
   };
   const baseGround = paintGround;
   paintGround = function(){
@@ -21821,7 +21797,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     baseRender.apply(this, arguments);
     const S = street.S, wrap = $('path-wrap'); if (!wrap) return;
     if (SO_TK === 'beach' || SO_TK === 'western') wrap.querySelectorAll('.st-garden, .st-pond, .st-frog, .st-fisher').forEach(e => e.remove());
-    if (SO_TK === 'bayou') wrap.querySelectorAll('.st-garden, .st-light, .st-glow').forEach(e => e.remove());
+    if (SO_TK === 'bayou') wrap.querySelectorAll('.st-garden, .st-light, .st-glow, .st-pond, .st-frog, .st-fisher, .st-prop, .st-dog').forEach(e => e.remove());
     if (SO_TK === 'western') wrap.querySelectorAll('.st-light, .st-glow, .st-prop, .st-dog').forEach(e => e.remove());
     const T = SO_TK === 'beach' ? PALM : TREE;
     const place = (c, fx, fy) => Object.assign(c.style, { left:Math.round((fx - T.fx) * S) + 'px', top:Math.round((fy - T.fy) * S) + 'px', width:Math.round(T.W * S) + 'px', height:Math.round(T.H * S) + 'px' });
@@ -22311,6 +22287,7 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
     const { X0, Y0 } = street, G = geo();
     const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= Wc || y >= Hc) return; const i = (y * Wc + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
     const top = Math.min(Hc, 360);
+    const offAt = (x, y) => { const a = x - X0, b = 2 * (y - Y0); return toRoad((b + a) / 2, (b - a) / 2, G).off; };
     for (let y = 0; y < top; y++) for (let x = 0; x < Wc; x++) {
       const a = x - X0, b = 2 * (y - Y0), u = (b + a) / 2, v = (b - a) / 2, { off, s } = toRoad(u, v, G), ao = Math.abs(off), n = hash(x, y);
       if (off < -RH - 5) { const weed = Math.sin(x / 9 + y / 14) + Math.sin(x / 17 - y / 6) + Math.sin((x + y) / 23) > 1.1 || off > -RH - 9 - (n % 3);
@@ -22321,7 +22298,6 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
       if (off > RH && off <= RH + SIDEWALK) { const al = ((s % 2.4) + 2.4) % 2.4, edge = off - RH < 0.8 || RH + SIDEWALK - off < 0.8;
         set(x, y, edge ? BAY.rail : al < 0.45 ? BAY.gap : (Math.floor(s / 2.4) % 3 === 0 ? BAY.plank2 : BAY.plank)); continue; }
     }
-    const offAt = (x, y) => { const a = x - X0, b = 2 * (y - Y0); return toRoad((b + a) / 2, (b - a) / 2, G).off; };
     // reeds along the bank
     for (let x = 0; x < Wc; x += 2) for (let y = 0; y < top; y += 1) { const o = offAt(x, y); if (o > -RH - 4 || o < -RH - 7) continue; const h = hash(x * 3, y * 5); if (h % 3) continue;
       const ht = 3 + h % 5; for (let z = 0; z < ht; z++) set(x + (z > ht - 2 ? (h & 1 ? 1 : -1) : 0), y - z, z > ht - 3 ? BAY.reed2 : BAY.reed); if (h % 11 === 0) { set(x, y - ht, C('#5a3a24')); set(x, y - ht - 1, C('#5a3a24')); } }
@@ -22334,6 +22310,44 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
         const cy = yy - ht, rw = 6 + h % 4;
         for (let q = -rw; q <= rw; q++) for (let r = -3; r <= 2; r++) { if ((q / rw) ** 2 + (r / 3) ** 2 > 1) continue; set(xx + q, cy + r, r < -1 || q < -rw / 2 ? BAY.cyp2 : BAY.cyp); }
         for (let q = -rw + 1; q < rw; q++) if ((h >>> ((q + 16) & 15)) & 1) { const ln = 2 + ((h >>> ((q + 3) & 15)) & 3); for (let r = 0; r < ln; r++) set(xx + q, cy + 3 + r, BAY.moss); } } }
+    // ---- the neighborhood itself: every yard is swamp, every walk a plank boardwalk up on posts ----
+    // walk = the walks and the near boardwalk; road = the shell road; yard = the lawn the base street painted
+    const N = Wc * Hc, cls = new Uint8Array(N);       // 0 keep, 1 yard -> water, 2 walk, 3 road
+    for (let y = 0; y < Hc; y++) for (let x = 0; x < Wc; x++) { const j = y * Wc + x, i = j * 4;
+      if (y < top) { const o = offAt(x, y); if (o < -RH) continue; if (o <= RH) { cls[j] = 3; continue; } if (o <= RH + SIDEWALK) { cls[j] = 2; continue; } }
+      if (!d[i + 3]) continue;
+      cls[j] = d[i + 1] > d[i] + 6 && d[i + 1] > d[i + 2] + 14 ? 1 : 2; }
+    const solid = (x, y) => x >= 0 && y >= 0 && x < Wc && y < Hc && cls[y * Wc + x] >= 2;
+    const water = (x, y, n) => { const weed = Math.sin(x / 9 + y / 14) + Math.sin(x / 17 - y / 6) + Math.sin((x + y) / 23) > 1.1;
+      return weed ? (n % 7 === 0 ? BAY.weed3 : n % 4 === 0 ? BAY.weed2 : BAY.weed) : ((y + (x >> 3)) % 6 === 0 && n % 3 === 0 ? BAY.glint : n % 5 === 0 ? BAY.deep2 : BAY.deep); };
+    const PL = C('#9a8c72'), PL2 = C('#8a7c64'), PL3 = C('#a89a80'), SEAM = C('#5a4e3c'), FACE = C('#5e5040'), FACE2 = C('#463c30'), POST = C('#4a3e30'), POSTL = C('#6a5a46'), SHAD = C('#24383a');
+    const runLen = (x, y, dx, dy) => { let k = 1; while (k < 12 && solid(x + dx * k, y + dy * k)) k++; let m = 1; while (m < 12 && solid(x - dx * m, y - dy * m)) m++; return k + m; };
+    for (let y = 0; y < Hc; y++) for (let x = 0; x < Wc; x++) { const j = y * Wc + x, c = cls[j], n = hash(x, y);
+      if (c === 1) { set(x, y, water(x, y, n)); continue; }
+      if (c !== 2 || (y < top && offAt(x, y) <= RH + SIDEWALK)) continue;
+      // planks across the walk: find which way it runs here, stripe along that
+      const alongU = runLen(x, y, 2, 1) >= runLen(x, y, -2, 1), a = x - X0, b = 2 * (y - Y0), q = alongU ? (b + a) / 2 : (b - a) / 2, al = ((q % 2.6) + 2.6) % 2.6;
+      const edge = !solid(x, y - 1) || !solid(x, y + 1) || !solid(x - 1, y) || !solid(x + 1, y);
+      set(x, y, edge ? SEAM : al < 0.5 ? SEAM : (Math.floor(q / 2.6) % 3 === 0 ? PL2 : Math.floor(q / 2.6) % 5 === 0 ? PL3 : PL)); }
+    // the boardwalk's side, posts down into the water, and its shadow on the water, under every edge that faces us
+    const LIFT = 7;
+    for (let y = 1; y < Hc; y++) for (let x = 0; x < Wc; x++) { if (cls[y * Wc + x] !== 1 && !(y < top && offAt(x, y) < -RH - 5)) continue;
+      let k = 1; while (k <= LIFT + 4 && !solid(x, y - k)) k++;
+      if (k > LIFT + 4) continue;
+      const post = ((x + 1000) % 9) < 2;
+      if (k <= 3) set(x, y, k === 1 ? C('#7a6a54') : k === 2 ? FACE : FACE2);
+      else if (post && k <= LIFT + 1) set(x, y, (x % 9) === 0 ? POSTL : POST);
+      else if (k <= LIFT + 4) { const f = k <= LIFT ? 0.5 : 0.3, i = (y * Wc + x) * 4; d[i] = d[i] * (1 - f) + SHAD[0] * f; d[i + 1] = d[i + 1] * (1 - f) + SHAD[1] * f; d[i + 2] = d[i + 2] * (1 - f) + SHAD[2] * f; }
+      if (post && k === LIFT + 2) set(x, y, C('#a8c8bc')); }
+    // posts sticking up at the front edges, rail height
+    for (let y = 3; y < Hc; y++) for (let x = 0; x < Wc; x++) { if (!solid(x, y - 1) || solid(x, y) || ((x + 1000) % 9) !== 0) continue; if (cls[(y - 1) * Wc + x] !== 2 || (y < top && offAt(x, y - 1) <= RH)) continue;
+      set(x, y - 1, POSTL); set(x, y - 2, POSTL); set(x + 1, y - 1, POST); set(x + 1, y - 2, POST); set(x, y - 3, C('#7a6a52')); }
+    // knees and lily pads out in the yards
+    for (let y = 2; y < Hc; y += 5) for (let x = (y * 5) % 9; x < Wc; x += 10) { const h = hash(x * 11 + 3, y * 13 + 1), xx = x + h % 6, yy = y + (h >>> 3) % 4;
+      if (xx < 2 || yy < 2 || xx >= Wc - 2 || yy >= Hc - 2 || cls[yy * Wc + xx] !== 1 || solid(xx, yy - 6) || solid(xx - 3, yy) || solid(xx + 3, yy) || solid(xx, yy + 2)) continue;
+      const k = (h >>> 6) % 23;
+      if (k < 3) { set(xx - 2, yy, BAY.pad); set(xx - 1, yy, BAY.pad2); set(xx, yy, BAY.pad2); set(xx + 1, yy, BAY.pad); set(xx - 1, yy - 1, BAY.pad); set(xx, yy - 1, BAY.pad); set(xx - 1, yy + 1, BAY.pad); set(xx, yy + 1, BAY.pad); if (k === 0) set(xx, yy - 1, BAY.lily); }
+      else if (k < 5) { const ht = 2 + h % 3; for (let z = 0; z < ht; z++) { set(xx, yy - z, z === ht - 1 ? BAY.kneeH : BAY.knee); if (z < ht - 1) set(xx + 1, yy - z, BAY.knee); } } }
     g.putImageData(id, 0, 0);
   };
   paintRoad = function(){
@@ -25217,7 +25231,7 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
   const GATOR = [0, 1].map(f => pix(48, 13, (P) => {
     const wl = 8, prof = (x) => x < 3 ? 1.2 : x < 11 ? 1.6 + (x - 3) * 0.12 : x < 17 ? 3 : x < 19 ? 2.6 : x < 33 ? 3.8 : Math.max(0.6, 3.4 - (x - 33) * 0.22);
     for (let x = 0; x < 46; x++) { const sway = x > 32 ? Math.round(Math.sin((x - 32) / 5 + f * Math.PI) * (x - 32) / 9) : 0, h = prof(x), top = Math.round(wl - h) + sway;
-      for (let y = top; y <= wl + sway; y++) P(x, y, y === top ? '#1e2614' : y === top + 1 ? '#6a764a' : y > wl + sway - 1 ? '#2a3418' : (x + y) % 4 === 0 ? '#3a4626' : '#4e5a32');
+      for (let y = top; y <= wl + sway; y++) P(x, y, y === top ? '#1e2614' : y === top + 1 ? '#8e9e60' : y > wl + sway - 1 ? '#2a3418' : (x + y) % 4 === 0 ? '#4a582e' : '#62703c');
       if (x > 18 && x < 44 && x % 3 === 0) { P(x, top - 1, '#2a3418'); if (x < 32) P(x, top - 2, '#1e2614'); } }
     [[12, '#d8c040'], [15, '#d8c040']].forEach(([x, c]) => { P(x, wl - 4, '#2a3418'); P(x, wl - 5, '#1e2614'); P(x - 1, wl - 4, '#2a3418'); P(x, wl - 4, c); P(x + 1, wl - 4, '#101010'); });
     P(1, wl - 2, '#1e2614'); P(2, wl - 2, '#1e2614');                       // nostrils
@@ -25225,8 +25239,8 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
     for (let x = 0; x < 48; x++) { if ((x + f) % 3) P(x, wl + 1, x < 6 ? '#d8ece4' : '#a8c8bc'); const sp = Math.floor((x - 2) / 7); if (x > 4 && (x + f) % 4 < 2) { P(x, wl + 2 + Math.min(2, sp), '#86aaa2'); } } }));
   // a gator lying low: two eyes and the nostrils, a ring spreading round them now and then
   const LURK = [0, 1, 2].map(f => pix(16, 7, (P) => {
-    [[3, 2], [4, 2], [7, 2], [8, 2]].forEach(([x, y]) => P(x, y, '#3a4626')); P(3, 3, '#4e5a32'); P(8, 3, '#4e5a32'); P(4, 2, '#d8c040'); P(8, 2, '#d8c040');
-    P(13, 3, '#3a4626'); P(14, 3, '#3a4626'); for (let x = 2; x <= 14; x++) P(x, 4, '#4e5a32');
+    [[3, 2], [4, 2], [7, 2], [8, 2]].forEach(([x, y]) => P(x, y, '#4a582e')); P(3, 3, '#62703c'); P(8, 3, '#62703c'); P(4, 2, '#d8c040'); P(8, 2, '#d8c040');
+    P(13, 3, '#4a582e'); P(14, 3, '#4a582e'); for (let x = 2; x <= 14; x++) P(x, 4, '#62703c');
     if (f) { const r = f * 2 + 3; for (let a = 0; a < 40; a++) { const an = a / 40 * Math.PI * 2, x = Math.round(8 + Math.cos(an) * r * 1.4), y = Math.round(4 + Math.sin(an) * r * 0.45); if (x >= 0 && x < 16 && y >= 0 && y < 7) P(x, y, f === 1 ? '#a8c8bc' : '#7e9a90'); } } }));
   // a frog on a lily pad: sitting, throat puffed, mid-hop
   const FROG = [0, 1, 2].map(f => pix(12, 12, (P) => {
@@ -25287,6 +25301,29 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
       const c = mk(12, 12); at(c, pt(A(k), off), 6, 10, 1); let last = -1;
       anims.push((t) => { const tt = (t + i * 1900) % 4200, f = tt < 1200 ? (((tt / 300) | 0) % 2) : tt > 3600 && tt < 3900 ? 2 : 0; if (f !== last) { last = f; blit(c, FROG[f], i % 2 === 1); } });
     });
+    // gators among the shacks too: only where the yard is open water (dark, not duckweed or boardwalk), clear of the
+    // trees; some lying low, some swimming short laps
+    { const gd = street.ground.getContext('2d').getImageData(0, 0, street.ground.width, street.ground.height), GW = street.ground.width, GH = street.ground.height;
+      const wet = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= GW || y >= GH) return false; const i = (y * GW + x) * 4; return gd.data[i + 1] > gd.data[i] + 5; };
+      const clear = (x, y, hw) => { for (let dx = -hw; dx <= hw; dx += 2) for (let dy = -4; dy <= 4; dy += 2) if (!wet(x + dx, y + dy)) return false; return true; };
+      const trees = [...wrap.querySelectorAll('canvas.st-tree')].map(t => ({ x:parseFloat(t.style.left) / S + 22, y:parseFloat(t.style.top) / S + 67 }));
+      const free = (x, y) => trees.every(o => Math.hypot(o.x - x, (o.y - y) * 2) > 26);
+      const toUV0 = (px, py) => { const a = px - street.X0, b = 2 * (py - street.Y0); return { u:(b + a) / 2, v:(b - a) / 2 }; };
+      const pastRoad = (x, y) => { const q = toUV0(x, y); return SO_ROAD.toRoad(q.u, q.v, G).off > RHW + 24; };
+      let placed = 0;
+      street.stops.forEach((st, k) => {
+        const base = isoPt(st.U + 40, st.V - 20);
+        for (let tr = 0; tr < 80; tr++) { const h = hsh(k * 97 + tr, 5), x = base.x + (h % 200) - 100, y = base.y + ((h >>> 8) % 140) - 70;
+          if (!pastRoad(x, y) || !clear(x, y, 24) || !free(x, y)) continue;
+          const nth = placed++, swim = nth % 3 !== 2, lap = clear(x + 16, y + 8, 24) && clear(x - 16, y - 8, 24) ? 16 : 0;
+          const toUV = (px, py) => { const a = px - street.X0, b = 2 * (py - street.Y0); return { u:(b + a) / 2, v:(b - a) / 2 }; };
+          if (swim) { const c = mk(48, 13), g2 = { t:0, dir:k % 4 ? 1 : -1, f:-1, fl:null };
+            anims.push((t, dt) => { g2.t += g2.dir * dt / 6000; if (g2.t > 1 || g2.t < -1) { g2.dir *= -1; g2.t = Math.max(-1, Math.min(1, g2.t)); }
+              const f = ((t / 420) | 0) % 2, fl = g2.dir > 0; if (f !== g2.f || fl !== g2.fl) { g2.f = f; g2.fl = fl; blit(c, GATOR[f], fl); }
+              const px = x + g2.t * lap, py = y + g2.t * lap / 2, uv = toUV(px, py); at(c, { x:px, y:py, ...uv }, 24, 9, 1); }); }
+          else { const c = mk(16, 7), uv = toUV(x, y); at(c, { x, y, ...uv }, 8, 4, 1); let last = -1;
+            anims.push((t) => { const tt = (t + k * 1300) % 6400, f = tt < 500 ? 1 : tt < 1000 ? 2 : 0; if (f !== last) { last = f; blit(c, LURK[f], k % 4 === 0); } }); }
+          break; } }); }
     // the egret wading, spearing a fish every so often
     { const c = mk(14, 24); at(c, pt(A(0.62), -RHW - 24), 7, 23, 1); let last = -1;
       anims.push((t) => { const tt = t % 5200, f = tt > 4300 && tt < 4900 ? 1 : 0; if (f !== last) { last = f; blit(c, EGRET[f], false); } }); }
