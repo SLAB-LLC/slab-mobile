@@ -17885,7 +17885,7 @@ const PRO_COURSES = [
     proUnit('Objection: Contract', PRO_CONTRACT, PRO_CONTRACT_BOSS),
   ] },
   { id:'switch', title:'Switchovers', theme:'oldtown', paid:true, soon:true, units:[] },
-  { id:'area', title:'Working your area', theme:'suburb', paid:true, units:[ proUnit('Working your area', PRO_AREA, PRO_AREA_BOSS) ] },
+  { id:'area', title:'Working your area', theme:'bayou', paid:true, units:[ proUnit('Working your area', PRO_AREA, PRO_AREA_BOSS) ] },
   { id:'beach', title:'Body language', theme:'beach', paid:true, units:[ proUnit('Body language', PRO_BODY, PRO_BODY_BOSS) ] },
   { id:'closing', title:'Closing', theme:'suburb', paid:true, units:[ proUnit('Closing techniques', PRO_CLOSE, PRO_CLOSE_BOSS) ] },
   { id:'mind', title:'Mentality', theme:'western', paid:true, units:[ proUnit('Mentality', PRO_MIND, PRO_MIND_BOSS) ] },
@@ -21359,6 +21359,10 @@ const SO_THEMES = {
   // boards, porches and boardwalks, a dirt street, saguaros; cowboys, a sheriff, tumbleweeds, rattlers and armadillos
   western:{ houses:['wStore', 'wSheriff', 'wBarber', 'wBank', 'wAssay', 'wPhoto'], bosses:['wSaloon', 'wHotel'], bg:'#c9a46e',
     streets:['Dusty Trail', 'Rattlesnake Rd', 'Gold Rush Ln', 'Tumbleweed Way', 'Coyote Pass', 'Silver Spur St'] },
+  // Working your area (Alston 2026-12-16): a bayou. Weathered shacks up on stilts in duckweed water, a crushed-shell road
+  // and a plank boardwalk, the swamp across the road with cypress and Spanish moss; gators, frogs, an egret, a pirogue
+  bayou:{ houses:['byA', 'byB', 'byC', 'byD', 'byE', 'byF'], bosses:['byBig', 'byBigB'], bg:'#4e6a2c',
+    streets:['Cypress Bend', 'Gator Gulch Rd', 'Bayou Ln', 'Spanish Moss Way', 'Crawfish Ct', 'Heron Pt'] },
 };
 let soloCourse = SOLO_COURSES[0], SO_T = SO_THEMES.suburb, SO_TK = 'suburb';
 function soloSetCourse(id){
@@ -21438,6 +21442,22 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     roofC:'#7a4e32', base:'#5e4632', sign:'#2a1e16', ink:'#f2d27a',
     front:(n) => [win(32, 46, 8, 28, { rows:2 }), win(n - 24, n - 8, 8, 28, { rows:2 }), win(14, 26, 40, 58), win(38, 50, 40, 58), win(62, 74, 40, 58), win(n - 22, n - 10, 40, 58)],
     side:(n) => [win(12, 24, 10, 28), win(12, 24, 40, 58), win(n - 26, n - 14, 40, 58)], ...o });
+  // the bayou: plain board shacks gone grey, rusted or galvanized tin, up on tall stilts over the water
+  const shack = (o) => sub({ H:34, Hr:18, A:76, D:56, tex:'batten', roofTex:'metal', trim:'#c9c2b0', doorStyle:'panel', stilts:14, swamp:true,
+    front:(n) => [win(32, 44, 10, 26, { sh:!!o.shutters }), win(n - 22, n - 10, 10, 26, { sh:!!o.shutters })], side:(n) => [win(14, 26, 10, 26)], ...o });
+  const bigShack = (o) => sub({ H:58, Hr:22, A:104, D:70, tex:'batten', roofTex:'metal', trim:'#c9c2b0', doorStyle:'panel', stilts:14, swamp:true, big:true,
+    front:(n) => [win(34, 48, 10, 30), win(n - 24, n - 10, 10, 30), win(14, 28, 38, 52), win(38, 52, 38, 52), win(n - 24, n - 10, 38, 52)],
+    side:(n) => [win(12, 26, 10, 30), win(12, 26, 38, 52), win(n - 26, n - 12, 38, 52)], ...o });
+  Object.assign(ISO_STYLES, {
+    byA:shack({ wall:'#8a8274', roofC:'#8a5a3a', door:'#4a3e30' }),                                          // grey boards, rusted roof
+    byB:shack({ ridge:'perp', wall:'#6e5a44', roofC:'#8a8c8a', door:'#3a2e22', trim:'#a89c84' }),             // brown, galvanized
+    byC:shack({ wall:'#6f8a82', roofC:'#9a6238', door:'#c9c2b0', shutters:'#c9c2b0' }),                      // faded teal
+    byD:shack({ roof:'hip', Hr:14, wall:'#9a6a52', roofC:'#7d7f80', door:'#3e3a34', shutters:'#e0d6c0' }),     // faded red
+    byE:shack({ wall:'#a39a86', roofC:'#7a4e32', door:'#5a6a4a' }),                                          // bleached
+    byF:shack({ ridge:'perp', wall:'#7a7a5e', roofC:'#8a8c8a', door:'#4a3a2a', trim:'#b8b09a' }),             // moss green-grey
+    byBig:bigShack({ wall:'#857c6c', roofC:'#8a5a3a', door:'#3e3226' }),
+    byBigB:bigShack({ roof:'hip', Hr:18, wall:'#6a7a70', roofC:'#7d7f80', door:'#c9c2b0' }),
+  });
   Object.assign(ISO_STYLES, {
     wStore:store({ wall:'#9a7550', roofC:'#8a5a3a', door:'#5a3a24', sign:'#e9dcc0', ink:'#3a2a1c', text:'STORE' }),
     wSheriff:store({ wall:'#8f8a80', roofC:'#7a6a5c', door:'#3a2e24', trim:'#4a4038', sign:'#2b2b2b', ink:'#f0d070', text:'SHERIFF' }),
@@ -21517,6 +21537,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     beach:(d, i) => { d[i] = Math.min(255, d[i] * 1.07 + 6); d[i + 1] = d[i + 1] * 0.93; d[i + 2] = d[i + 2] * 0.84; },     // sunset
     oldtown:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.04 + 0.03 * l)); d[i + 1] = d[i + 1] * (0.99 + 0.01 * l); d[i + 2] = d[i + 2] * (0.9 - 0.04 * l); },
     western:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.05 + 0.04 * l) + 3); d[i + 1] = Math.min(255, d[i + 1] * (1.0 + 0.02 * l)); d[i + 2] = d[i + 2] * (0.9 - 0.04 * l); },     // high desert sun
+    bayou:(d, i, l) => { d[i] = d[i] * (0.96 + 0.03 * l) + 2; d[i + 1] = Math.min(255, d[i + 1] * (1.0 + 0.02 * l) + 5); d[i + 2] = d[i + 2] * (0.9 - 0.02 * l); },             // humid, a little green
   };
   // a 3x5 pixel font for the signs
   const GLYPH = { A:'010101111101101', B:'110101110101110', C:'011100100100011', D:'110101101101110', E:'111100110100111', F:'111100110100100',
@@ -21595,6 +21616,29 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
       for (let sv = sm - 4; sv <= sm + 4; sv += 0.5) { for (let d = DK + 2 * k; d <= DK + 2 * k + 2; d += 0.5) fp(sv, d, Math.max(0, zt), Math.abs(sv - sm) > 3.6 ? '#7d6648' : '#b49a74');
         for (let z = Math.max(0, zt) - 2; z < Math.max(0, zt); z++) if (z >= 0) fp(sv, DK + 2 * k + 2, z, '#8c7454'); } }
   };
+  const swampWater = (canvas, geo, sp) => {
+    const g = canvas.getContext('2d'), { U, V, ox, oy } = geo, sm = ISO_DOOR.s0 + ISO_DOOR.w / 2, L = geo.front === 'L';
+    const h = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
+    g.globalCompositeOperation = 'destination-over';
+    const done = new Set();
+    const CW = canvas.width, CH = canvas.height;
+    for (let u = -14; u <= U + 22; u += 0.5) for (let v = -14; v <= V + 22; v += 0.5) {
+      const x = Math.round(u - v + ox), y = Math.floor((u + v) / 2) + oy, k = x + ',' + y; if (done.has(k)) continue;
+      const fu = L ? u : v, fv = L ? v : u, FU = L ? U : V, FV = L ? V : U;
+      if (fv > FV && Math.abs(fu - sm) < 6) continue;                                   // the dock under the stairs
+      const edge = Math.min(u + 14, U + 22 - u, v + 14, V + 22 - v, x - 1, CW - 2 - x, (CH - 2 - y) * 2); if (edge < 0) continue;
+      const n = h(x, y), wob = (n % 5) * 0.5; if (edge < 2 + wob) { done.add(k); g.fillStyle = edge < 1 ? '#3e3424' : '#5a4a32'; g.fillRect(x, y, 1, 1); continue; }
+      const weed = Math.sin(x / 6 + y / 9) + Math.sin(x / 11 - y / 4) > 0.9 || edge < 4 + wob;
+      done.add(k); g.fillStyle = weed ? (n % 6 === 0 ? '#8ab444' : n % 4 === 0 ? '#5a8a2a' : '#6c9a32') : ((y + (x >> 2)) % 5 === 0 && n % 3 === 0 ? '#86aaa2' : n % 7 === 0 ? '#2c4440' : '#34524c'); g.fillRect(x, y, 1, 1);
+    }
+    g.globalCompositeOperation = 'source-over';
+    // cypress knees and lily pads around the shack
+    for (let k = 0; k < 9; k++) { const a = h(k, U + V * 3), u = -8 + a % (U + 20), v = (a >>> 8) % 2 ? V + 4 + (a >>> 12) % 9 : -8 + (a >>> 12) % (V + 20);
+      if ((L ? (v > V && Math.abs(u - sm) < 9) : (u > U && Math.abs(v - sm) < 9)) || (u > 0 && u < U && v > 0 && v < V + 10)) continue;
+      const x = Math.round(u - v + ox), y = Math.floor((u + v) / 2) + oy;
+      if (k % 3) { const ht = 2 + a % 3; for (let z = 0; z < ht; z++) { g.fillStyle = z === ht - 1 ? '#9a8a6a' : '#6a5a40'; g.fillRect(x, y - z, z < ht - 1 ? 2 : 1, 1); } }
+      else { g.fillStyle = '#4a7a2a'; g.fillRect(x - 2, y, 5, 1); g.fillRect(x - 1, y - 1, 3, 1); g.fillRect(x - 1, y + 1, 3, 1); g.fillStyle = '#6aa040'; g.fillRect(x - 1, y, 2, 1); if (k % 2) { g.fillStyle = '#f4f1ea'; g.fillRect(x + 1, y - 1, 1, 1); } } }
+  };
   const baseHouse = paintIsoHouse;
   paintIsoHouse = function(canvas, geo, st){
     const locked = !!(st && st.dim);
@@ -21602,6 +21646,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     baseHouse.call(this, canvas, lift ? { ...geo, oy:geo.oy - lift } : geo, locked ? { ...st, dim:false } : st);
     if (lift) beachDeck(canvas, geo, spH);
     if (spH && spH.west) westFront(canvas, geo, spH);
+    if (spH && spH.swamp) swampWater(canvas, geo, spH);
     const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data, lightFn = LIGHT[SO_TK];
     for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
       if (locked && SO_TK === 'beach') { lightFn(d, i, l); d[i] *= 0.86; d[i + 1] *= 0.84; d[i + 2] *= 0.86; continue; }      // the huts keep their colors, just out of the sun
@@ -21619,6 +21664,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     beach:['#ead6a4', '#e8d4a1', '#f3e3b8', '#d9c28c', '#b99a6e', '#ad8f63', '#7a6244', '#8c714f', '#cdb48a', '#5c4a35', '#c0a274', '#7f6648'],
     oldtown:['#4d6b33', '#56763a', '#668444', '#405c2c', '#a8a399', '#9f9a90', '#7a756c', '#c2bcae', '#d6cfbe', '#4a4540', '#b0aa9e', '#8a857a'],
     western:['#c49a64', '#bd935e', '#cfa872', '#b0865a', '#dcc29a', '#d3b88e', '#a88a62', '#e6d0a8', '#efdcb8', '#7a5e40', '#d8bc90', '#b59a70'],
+    bayou:['#56643a', '#5e6c40', '#6a7848', '#4c5a32', '#8a8270', '#827a68', '#6a6252', '#a89c80', '#bcb094', '#2e2a22', '#948a74', '#766c5a'],
   };
   const baseGround = paintGround;
   paintGround = function(){
@@ -21673,6 +21719,33 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
   };
   // in the western town every tree is a cactus: a saguaro with its arms up, or a clump of prickly pear
   const CAC = ['#9cbf6a', '#79a552', '#5a8a42', '#416d34', '#2f5228'];
+  // the bayou's trees: bald cypress, flared at the foot, flat tiers of feathery green, Spanish moss hanging off every tier
+  const CYP = ['#86a65a', '#6a8c44', '#557636', '#42602c', '#304a22'], MOSS = ['#9aa48c', '#86907a', '#6e7a66'];
+  const paintCypress = (canvas, kind) => {
+    const { W, H, fx, fy } = TREE; canvas.dataset.kind = kind ? 1 : 0;
+    const seed = ((canvas.dataset.tint | 0) * 2654435761 + (kind ? 99 : 0)) >>> 0, hh = (a) => ((seed ^ (a * 2246822519)) >>> 0) % 1000 / 1000;
+    const g = pixelCanvas(canvas, W, H, (put) => {
+      const top = kind ? 16 : 6 + (seed % 5), crownB = top + (kind ? 22 : 28);
+      // the trunk, flared into buttresses at the waterline
+      for (let y = top + 8; y < fy; y++) { const t = (fy - y), w = t < 9 ? 2 + (9 - t) * 0.55 : 1.6;
+        for (let x = -Math.round(w); x <= Math.round(w); x++) put(fx + x, y, x < -w / 3 ? '#8a7a64' : x > w / 3 ? '#4a3e30' : '#6a5a46'); }
+      // a few limbs out to the clumps
+      const blobs = []; const nb = kind ? 5 : 7;
+      for (let k = 0; k < nb; k++) { const t = k / (nb - 1), r = 5 + hh(k) * 3.5, bx = fx + (hh(k + 11) - 0.5) * (kind ? 22 : 26) * (0.5 + t * 0.6), by = top + 4 + t * (crownB - top - 8) + (hh(k + 21) - 0.5) * 4;
+        blobs.push([bx, by, r]); }
+      blobs.forEach(([bx, by]) => { const n = Math.max(1, Math.abs(bx - fx)); for (let q = 0; q <= n; q++) put(Math.round(fx + (bx - fx) * q / n), Math.round(by + 3 + (q / n) * 2), '#4a3e30'); });
+      blobs.forEach(([bx, by, r], k) => { const ry = r * 0.62;
+        for (let y = -ry; y <= ry; y++) for (let x = -r; x <= r; x++) { const d = (x / r) ** 2 + (y / ry) ** 2, n = hh(Math.round(bx + x) * 31 + Math.round(by + y) * 7); if (d > 1 || (d > 0.65 && n < 0.45)) continue;
+          put(Math.round(bx + x), Math.round(by + y), CYP[Math.max(0, Math.min(4, Math.round(1.4 + (y / ry) * 1.2 + (x / r) * 0.5 + (n - 0.5) * 1.4)))]); } });
+      // Spanish moss: grey-green curtains off the undersides, longer on the outer clumps
+      blobs.forEach(([bx, by, r], k) => { for (let x = -r + 1; x < r; x += 2) { const q = hh(k * 41 + Math.round(x) + 300); if (q < 0.55) continue;
+        const len = 2 + Math.round((q - 0.4) * (kind ? 12 : 9) * (0.5 + Math.abs(bx - fx) / 18)), x0 = Math.round(bx + x), y0 = Math.round(by + r * 0.62 * Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) - 1);
+        for (let y = 0; y < len; y++) put(x0 + (y > 3 && (y + k) % 5 === 0 ? (x & 1 ? 1 : -1) : 0), y0 + y, MOSS[Math.min(2, (y / len * 3) | 0)]); } });
+      // knees around the foot
+      [[-9, 2], [8, 3], [-5, 1], [12, 2]].forEach(([dx, ht], i) => { if (hh(i + 40) < 0.4) return; for (let z = 0; z <= ht; z++) put(fx + dx, fy - z, z === ht ? '#9a8a6a' : '#6a5a40'); put(fx + dx + 1, fy, '#4a3e30'); });
+    });
+    g.fillStyle = 'rgba(30,40,20,0.3)'; g.fillRect(fx - 11, fy, 24, 1); g.fillRect(fx - 7, fy + 1, 16, 1);
+  };
   const paintCactus = (canvas, kind) => {
     const { W, H, fx, fy } = TREE; canvas.dataset.kind = kind ? 1 : 0;
     const seed = ((canvas.dataset.tint | 0) * 2654435761) >>> 0;
@@ -21699,6 +21772,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
   paintTree = function(canvas, kind){
     if (SO_TK === 'beach') { paintPalm(canvas, kind); return; }
     if (SO_TK === 'western') { paintCactus(canvas, kind); return; }
+    if (SO_TK === 'bayou') { paintCypress(canvas, kind); return; }
     const { W, H, fx, fy } = TREE, k = kind ? 1 : 0;
     canvas.dataset.kind = k;
     const pals = LEAVES[SO_TK] || LEAVES.suburb;
@@ -21747,6 +21821,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     baseRender.apply(this, arguments);
     const S = street.S, wrap = $('path-wrap'); if (!wrap) return;
     if (SO_TK === 'beach' || SO_TK === 'western') wrap.querySelectorAll('.st-garden, .st-pond, .st-frog, .st-fisher').forEach(e => e.remove());
+    if (SO_TK === 'bayou') wrap.querySelectorAll('.st-garden, .st-light, .st-glow').forEach(e => e.remove());
     if (SO_TK === 'western') wrap.querySelectorAll('.st-light, .st-glow, .st-prop, .st-dog').forEach(e => e.remove());
     const T = SO_TK === 'beach' ? PALM : TREE;
     const place = (c, fx, fy) => Object.assign(c.style, { left:Math.round((fx - T.fx) * S) + 'px', top:Math.round((fy - T.fy) * S) + 'px', width:Math.round(T.W * S) + 'px', height:Math.round(T.H * S) + 'px' });
@@ -21783,6 +21858,9 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb sky', () => {
     beach:{ bands:[[0, '#2a2350'], [8, '#3b2b62'], [16, '#5a3570'], [24, '#843f74'], [31, '#b24e6c'], [37, '#d9685c'], [42, '#ef8a55'], [46, '#f8aa62']],
       stars:7, clouds:[[.06, 14, 40, '#6a4a7a', '#a5607a', '#e8806a', '#ffb98a'], [.52, 9, 46, '#5e4474', '#975a7a', '#dc7a6c', '#ffb07e'], [.28, 27, 30, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890'], [.78, 31, 26, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890']],
       dusk:0.66, glow:[0.66, 9, 'rgba(255,196,120,.5)', 'rgba(255,160,110,.25)'], sea:true },
+    bayou:{ bands:[[0, '#6f97ad'], [9, '#7fa3b6'], [18, '#91afbd'], [26, '#a5bcc0'], [33, '#b9c7c0'], [39, '#cbcfbd'], [44, '#d9d5b9'], [48, '#e3d9b2'], [52, '#e8dcae']],
+      stars:0, clouds:[[.12, 9, 40, '#eef0ea', '#dfe3da', '#c9d0c6', '#b6beb4'], [.6, 13, 48, '#eef0ea', '#dfe3da', '#c9d0c6', '#b6beb4'], [.86, 6, 26, '#eef0ea', '#dfe3da', '#c9d0c6', '#b6beb4']],
+      sun:[0.72, 12], swamp:true, trees:[['#2c3e24', '#3a5030', '#4c6438'], ['#26361f', '#334a2b', '#44583a'], ['#3a4436', '#56604c', '#78806a']] },
     western:{ bands:[[0, '#1f6fc4'], [9, '#2a7ccc'], [18, '#3a8ad3'], [26, '#4f9ad9'], [33, '#66a9de'], [39, '#80b8e2'], [44, '#9cc6e4'], [48, '#b9d4e2'], [52, '#d4dcd8']],
       stars:0, clouds:[[.08, 10, 26, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6'], [.72, 7, 32, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6']], sun:[0.9, 8], desert:true,
       trees:[['#5e5e3c', '#74744a', '#8a8a5a'], ['#4c4c30', '#5e5e3c', '#74744a']] },
@@ -21822,6 +21900,13 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb sky', () => {
         for (let x = -16; x <= 16; x++) { const h = Math.round(4 * Math.sqrt(Math.max(0, 1 - (x / 16) * (x / 16)))); R(ix + x, sy - h, 1, h, IS); }
         [[-4, 9, -1], [3, 8, 1]].forEach(([dx, ht, sd]) => { for (let i = 0; i < ht; i++) R(ix + dx + sd * Math.floor(i / 4), sy - 3 - i, 1, 1, IP);
           const tx = ix + dx + sd * Math.floor((ht - 1) / 4), ty = sy - 3 - ht; R(tx - 3, ty, 7, 1, IP); R(tx - 4, ty + 1, 2, 1, IP); R(tx + 3, ty + 1, 2, 1, IP); }); }
+    }
+    else if (P.swamp) {
+      // far off through the haze: flat-topped cypress, moss hanging, pale with distance
+      for (let x = -4; x < W + 4; x += 7) { const h = hsh(x, 31), ht = 10 + h % 9, cx = x + (h >>> 4) % 4, base2 = SKY_H - 3;
+        R(cx, base2 - ht, 1, ht, '#8fa29a');
+        for (let k = 0; k < 2; k++) { const ty = base2 - ht + k * 4, rw = 4 + k * 2 + (h >>> (6 + k)) % 2; R(cx - rw, ty, rw * 2 + 1, 2, '#93a69c'); R(cx - rw + 1, ty - 1, rw * 2 - 1, 1, '#a2b2a8');
+          for (let m = -rw + 1; m < rw; m += 2) if ((h >>> (m + 9 & 15)) & 1) R(cx + m, ty + 2, 1, 2 + (m & 1), '#b0bcb2'); } }
     }
     else if (bare && !P.desert) { /* open country: no town on the horizon */ }
     else if (P.desert) {
@@ -22107,6 +22192,10 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
       under:[C('#3a2e1c'), C('#45351f')], verge:[C('#4d6b33'), C('#56763a')],
       bush:P4(['#a2ad52', '#7b8a3e', '#5b6c30', '#425026']), bloom:P4(['#d94a36', '#f29a38', '#f2c94a', '#b0322a']), bloomEvery:2, leaves:P4(['#e0802e', '#c9472f', '#e8b83a', '#a8501f']) },
   };
+  LAND.bayou = { woods:[[P4(['#3a5030', '#2c4024', '#22341c', '#1a2a16']), P4(['#6a8c44', '#557636', '#42602c', '#304a22'])]],
+    fir:[P4(['#55703a', '#42602c', '#344e24', '#28401c']), P4(['#9aa494', '#7e8a7a', '#5e6a5a', '#4a5446'])],
+    under:[C('#2e3e22'), C('#36482a')], verge:[C('#4e6a2c'), C('#567434')],
+    bush:P4(['#7a9a48', '#5e8038', '#48662c', '#344e22']), bloom:P4(['#e8e070', '#c9a0e0', '#f4f1ea', '#e8866a']), bloomEvery:6 };
   LAND.western = { woods:[[P4(['#8a8a5a', '#74744a', '#5e5e3c', '#4c4c30']), P4(['#b0ac6e', '#94924e', '#7a783e', '#5e5e30'])]],
     fir:[P4(['#5e7a48', '#4c6a3a', '#3e5a30', '#324a28']), P4(['#7a9a5a', '#5e8248', '#4c6c3a', '#3c5a30'])],
     under:[C('#c49a64'), C('#b8905c')], verge:[C('#cfa872'), C('#c49a64')],
@@ -22211,10 +22300,47 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
         const o = (h & 8 ? 1 : -1) * (w + 5), [x, y] = even ? scr(pv.u + t, pv.v + o) : scr(pv.u + o, pv.v + t); (h >>> 5) % 4 ? tuft(x, y, h >>> 4) : rockAt(x, y, h >>> 4); } }
     g.putImageData(id, 0, 0);
   };
+  // ---- the bayou: a crushed-shell road, a grey plank boardwalk on the near side, and across the road the swamp itself:
+  // duckweed over black water, a muddy bank with reeds, lily pads, cypress knees, and far cypress hung with moss ----
+  const BAY = { shell:C('#cfc8b4'), shell2:C('#bdb6a2'), shell3:C('#ddd6c2'), rut:C('#a8a08a'), bank:C('#4a3e2a'), bank2:C('#5a4a32'), reed:C('#7a8a40'), reed2:C('#a0a050'),
+    plank:C('#8a8070'), plank2:C('#7a7060'), gap:C('#4a4438'), rail:C('#3e382e'), weed:C('#6c9a32'), weed2:C('#5a8a2a'), weed3:C('#8ab444'), deep:C('#34524c'), deep2:C('#2c4440'),
+    glint:C('#86aaa2'), pad:C('#4a7a2a'), pad2:C('#6aa040'), knee:C('#6a5a40'), kneeH:C('#9a8a6a'), lily:C('#f4f1ea'), cyp:C('#42602c'), cyp2:C('#557636'), moss:C('#9aa494'), trunk:C('#5a4a38') };
+  const paintBayou = () => {
+    const cv = street.ground; if (!cv) return;
+    const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
+    const { X0, Y0 } = street, G = geo();
+    const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= Wc || y >= Hc) return; const i = (y * Wc + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+    const top = Math.min(Hc, 360);
+    for (let y = 0; y < top; y++) for (let x = 0; x < Wc; x++) {
+      const a = x - X0, b = 2 * (y - Y0), u = (b + a) / 2, v = (b - a) / 2, { off, s } = toRoad(u, v, G), ao = Math.abs(off), n = hash(x, y);
+      if (off < -RH - 5) { const weed = Math.sin(x / 9 + y / 14) + Math.sin(x / 17 - y / 6) + Math.sin((x + y) / 23) > 1.1 || off > -RH - 9 - (n % 3);
+        set(x, y, weed ? (n % 7 === 0 ? BAY.weed3 : n % 4 === 0 ? BAY.weed2 : BAY.weed) : ((y + (x >> 3)) % 6 === 0 && n % 3 === 0 ? BAY.glint : n % 5 === 0 ? BAY.deep2 : BAY.deep)); continue; }
+      if (off < -RH) { set(x, y, n % 3 ? BAY.bank : BAY.bank2); continue; }
+      if (ao <= RH) { const r1 = Math.abs(off - RH * 0.42), r2 = Math.abs(off + RH * 0.42);
+        set(x, y, r1 < 1.6 || r2 < 1.6 ? BAY.rut : RH - ao < 1.2 ? BAY.shell2 : n % 5 === 0 ? BAY.shell2 : n % 9 === 0 ? BAY.shell3 : BAY.shell); continue; }
+      if (off > RH && off <= RH + SIDEWALK) { const al = ((s % 2.4) + 2.4) % 2.4, edge = off - RH < 0.8 || RH + SIDEWALK - off < 0.8;
+        set(x, y, edge ? BAY.rail : al < 0.45 ? BAY.gap : (Math.floor(s / 2.4) % 3 === 0 ? BAY.plank2 : BAY.plank)); continue; }
+    }
+    const offAt = (x, y) => { const a = x - X0, b = 2 * (y - Y0); return toRoad((b + a) / 2, (b - a) / 2, G).off; };
+    // reeds along the bank
+    for (let x = 0; x < Wc; x += 2) for (let y = 0; y < top; y += 1) { const o = offAt(x, y); if (o > -RH - 4 || o < -RH - 7) continue; const h = hash(x * 3, y * 5); if (h % 3) continue;
+      const ht = 3 + h % 5; for (let z = 0; z < ht; z++) set(x + (z > ht - 2 ? (h & 1 ? 1 : -1) : 0), y - z, z > ht - 3 ? BAY.reed2 : BAY.reed); if (h % 11 === 0) { set(x, y - ht, C('#5a3a24')); set(x, y - ht - 1, C('#5a3a24')); } }
+    // lily pads and knees out on the water, and far cypress with their moss
+    for (let y = 2; y < top; y += 4) for (let x = (y * 5) % 9; x < Wc; x += 9) { const h = hash(x * 13 + 5, y * 7 + 3), xx = x + h % 6, yy = y + (h >>> 3) % 3, o = offAt(xx, yy); if (o > -RH - 9) continue;
+      const k = (h >>> 6) % 19;
+      if (k < 3) { set(xx - 2, yy, BAY.pad); set(xx - 1, yy, BAY.pad2); set(xx, yy, BAY.pad2); set(xx + 1, yy, BAY.pad); set(xx - 1, yy - 1, BAY.pad); set(xx, yy - 1, BAY.pad); set(xx - 1, yy + 1, BAY.pad); set(xx, yy + 1, BAY.pad); if (k === 0) set(xx, yy - 1, BAY.lily); }
+      else if (k < 5) { const ht = 2 + h % 3; for (let z = 0; z < ht; z++) { set(xx, yy - z, z === ht - 1 ? BAY.kneeH : BAY.knee); if (z < ht - 1) set(xx + 1, yy - z, BAY.knee); } }
+      else if (k === 5 && o < -RH - 30) { const ht = 16 + h % 8; for (let z = 0; z < ht; z++) { set(xx, yy - z, BAY.trunk); set(xx + 1, yy - z, C('#3e3228')); } set(xx - 1, yy, BAY.trunk); set(xx + 2, yy, BAY.trunk); set(xx - 2, yy, BAY.trunk);
+        const cy = yy - ht, rw = 6 + h % 4;
+        for (let q = -rw; q <= rw; q++) for (let r = -3; r <= 2; r++) { if ((q / rw) ** 2 + (r / 3) ** 2 > 1) continue; set(xx + q, cy + r, r < -1 || q < -rw / 2 ? BAY.cyp2 : BAY.cyp); }
+        for (let q = -rw + 1; q < rw; q++) if ((h >>> ((q + 16) & 15)) & 1) { const ln = 2 + ((h >>> ((q + 3) & 15)) & 3); for (let r = 0; r < ln; r++) set(xx + q, cy + 3 + r, BAY.moss); } } }
+    g.putImageData(id, 0, 0);
+  };
   paintRoad = function(){
     const cv = street.ground; if (!cv) return;
     if (SO_TK === 'beach') { paintBeach(); return; }
     if (SO_TK === 'western') { paintWestern(); return; }
+    if (SO_TK === 'bayou') { paintBayou(); return; }
     const T = LAND[SO_TK] || LAND.suburb;
     const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
     const { X0, Y0, L } = street, G = geo(), N = street.stops.length;
@@ -22520,7 +22646,7 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
     const car = document.createElement('canvas'); car.className = 'so-w so-car'; car.setAttribute('aria-hidden', 'true'); car.style.display = 'none'; wrap.appendChild(car);
     let drive = null, nextAt = performance.now() + 2500;
     every(() => {
-      if (reduceMotion || SO_TK === 'beach' || SO_TK === 'western') return;
+      if (reduceMotion || SO_TK === 'beach' || SO_TK === 'western' || SO_TK === 'bayou') return;
       const now = performance.now();
       if (!drive) {
         if (now < nextAt || (typeof dropoffRunning !== 'undefined' && dropoffRunning)) return;
@@ -25071,6 +25197,116 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof composeSprite === 
         at(c, pt(a.sv, off), 9, 9, 1);
       });
     });
+
+    let last = performance.now();
+    const tick = () => { const t = performance.now(), dt = Math.min(200, t - last); last = t; anims.forEach(fn => fn(t, dt)); };
+    tick();
+    if (!reduceMotion) timer = setInterval(tick, 50);
+  };
+});
+
+// ============ SOLO: THE BAYOU'S LIFE (WORKING YOUR AREA) ============
+// Alston 2026-12-16: out on the swamp across the road, gators cruising with their wakes and others lying low with just
+// their eyes up, frogs on lily pads puffing and hopping, a white egret wading and spearing for fish, a fisherman
+// poling his pirogue along, and dragonflies darting over the water.
+if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === 'function') appSafe('bayou life', () => {
+  const hsh = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
+  const pix = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); fn((x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); }); return c; };
+  const fromRows = (rows, pal, fn) => pix(rows[0].length, rows.length, (P) => { rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) P(x, y, pal[ch]); })); if (fn) fn(P); });
+  // a gator swimming: low in the water, snout, eye bumps, the ridged back and tail, a V of wake behind
+  const GATOR = [0, 1].map(f => pix(48, 13, (P) => {
+    const wl = 8, prof = (x) => x < 3 ? 1.2 : x < 11 ? 1.6 + (x - 3) * 0.12 : x < 17 ? 3 : x < 19 ? 2.6 : x < 33 ? 3.8 : Math.max(0.6, 3.4 - (x - 33) * 0.22);
+    for (let x = 0; x < 46; x++) { const sway = x > 32 ? Math.round(Math.sin((x - 32) / 5 + f * Math.PI) * (x - 32) / 9) : 0, h = prof(x), top = Math.round(wl - h) + sway;
+      for (let y = top; y <= wl + sway; y++) P(x, y, y === top ? '#1e2614' : y === top + 1 ? '#6a764a' : y > wl + sway - 1 ? '#2a3418' : (x + y) % 4 === 0 ? '#3a4626' : '#4e5a32');
+      if (x > 18 && x < 44 && x % 3 === 0) { P(x, top - 1, '#2a3418'); if (x < 32) P(x, top - 2, '#1e2614'); } }
+    [[12, '#d8c040'], [15, '#d8c040']].forEach(([x, c]) => { P(x, wl - 4, '#2a3418'); P(x, wl - 5, '#1e2614'); P(x - 1, wl - 4, '#2a3418'); P(x, wl - 4, c); P(x + 1, wl - 4, '#101010'); });
+    P(1, wl - 2, '#1e2614'); P(2, wl - 2, '#1e2614');                       // nostrils
+    for (let x = 3; x < 10; x += 2) P(x, wl, '#f0ead8');                       // teeth along the jaw
+    for (let x = 0; x < 48; x++) { if ((x + f) % 3) P(x, wl + 1, x < 6 ? '#d8ece4' : '#a8c8bc'); const sp = Math.floor((x - 2) / 7); if (x > 4 && (x + f) % 4 < 2) { P(x, wl + 2 + Math.min(2, sp), '#86aaa2'); } } }));
+  // a gator lying low: two eyes and the nostrils, a ring spreading round them now and then
+  const LURK = [0, 1, 2].map(f => pix(16, 7, (P) => {
+    [[3, 2], [4, 2], [7, 2], [8, 2]].forEach(([x, y]) => P(x, y, '#3a4626')); P(3, 3, '#4e5a32'); P(8, 3, '#4e5a32'); P(4, 2, '#d8c040'); P(8, 2, '#d8c040');
+    P(13, 3, '#3a4626'); P(14, 3, '#3a4626'); for (let x = 2; x <= 14; x++) P(x, 4, '#4e5a32');
+    if (f) { const r = f * 2 + 3; for (let a = 0; a < 40; a++) { const an = a / 40 * Math.PI * 2, x = Math.round(8 + Math.cos(an) * r * 1.4), y = Math.round(4 + Math.sin(an) * r * 0.45); if (x >= 0 && x < 16 && y >= 0 && y < 7) P(x, y, f === 1 ? '#a8c8bc' : '#7e9a90'); } } }));
+  // a frog on a lily pad: sitting, throat puffed, mid-hop
+  const FROG = [0, 1, 2].map(f => pix(12, 12, (P) => {
+    for (let y = -2; y <= 2; y++) for (let x = -5; x <= 5; x++) if ((x / 5.5) ** 2 + (y / 2.4) ** 2 <= 1 && !(x > 0 && Math.abs(y) < 0.6)) P(6 + x, 9 + y, x + y < -3 ? '#6aa040' : '#4a7a2a');
+    const up = f === 2 ? 5 : 0, by = 7 - up;
+    [[4, by], [5, by], [6, by], [7, by], [3, by + 1], [4, by + 1], [5, by + 1], [6, by + 1], [7, by + 1], [8, by + 1], [4, by - 1], [7, by - 1]].forEach(([x, y]) => P(x, y, '#5e9a34'));
+    P(4, by - 1, '#2a2a20'); P(7, by - 1, '#2a2a20'); P(4, by - 2, '#8ac050'); P(7, by - 2, '#8ac050');
+    if (f === 1) { P(5, by + 1, '#e8e0a0'); P(6, by + 1, '#e8e0a0'); P(5, by + 2, '#d8d090'); P(6, by + 2, '#d8d090'); }
+    if (f === 2) { P(2, by + 2, '#5e9a34'); P(9, by + 2, '#5e9a34'); P(1, by + 3, '#5e9a34'); P(10, by + 3, '#5e9a34'); } else { P(3, by + 2, '#4a8028'); P(8, by + 2, '#4a8028'); } }));
+  // the egret: white, an S neck, yellow bill, black legs in the water; frame 1 spears down
+  const EGRET = [0, 1].map(f => pix(14, 24, (P) => {
+    const W = '#f6f4ee', S2 = '#d8d6d0', B = '#e8b830', K = '#1a1a1a';
+    for (let y = 12; y <= 17; y++) for (let x = 4; x <= 10; x++) if (((x - 7) / 3.6) ** 2 + ((y - 14.5) / 3) ** 2 <= 1) P(x, y, y > 15 || x > 9 ? S2 : W);
+    P(10, 13, W); P(11, 14, W); P(12, 15, S2);         // the tail
+    for (let y = 18; y <= 23; y++) { P(6, y, K); P(8, y, K); }
+    for (let x = 3; x <= 11; x++) P(x, 23, '#86aaa2');
+    if (!f) { [[4, 11], [4, 10], [3, 9], [3, 8], [4, 7], [5, 6], [5, 5], [4, 4]].forEach(([x, y]) => P(x, y, W)); P(3, 3, W); P(4, 3, W); P(5, 3, W); P(4, 2, W); P(3, 3, K); [[2, 3], [1, 3], [0, 4]].forEach(([x, y]) => P(x, y, B)); }
+    else { [[4, 12], [3, 13], [2, 14], [2, 15], [1, 16], [1, 17]].forEach(([x, y]) => P(x, y, W)); P(0, 18, W); P(1, 18, K); P(0, 19, B); P(0, 20, B); P(0, 21, '#a8c8bc'); P(1, 21, '#a8c8bc'); } }));
+  // the pirogue: a long flat boat, low at both ends
+  const BOAT = pix(52, 7, (P) => { for (let x = 0; x < 52; x++) { const end = Math.min(x, 51 - x), lift = end < 4 ? Math.ceil((4 - end) * 0.8) : 0;
+      for (let y = lift; y <= 4; y++) P(x, y, y === lift ? '#8a6a44' : y === 4 ? '#3e2c1c' : '#6a4a2e'); }
+    for (let x = 5; x < 47; x++) P(x, 1, '#4a3420'); for (let x = 0; x < 52; x++) { P(x, 5, '#a8c8bc'); if (x % 3) P(x, 6, '#7e9a90'); } });
+
+  document.head.insertAdjacentHTML('beforeend', '<style>.so-bay{ position:absolute; left:0; top:0; image-rendering:pixelated; pointer-events:none; }</style>');
+  let timer = 0, els = [];
+  const stop = () => { clearInterval(timer); timer = 0; els.forEach(e => e.remove()); els = []; };
+  const baseRender = renderStreet;
+  renderStreet = function(){
+    baseRender.apply(this, arguments);
+    stop();
+    if (SO_TK !== 'bayou' || !street.ground || !window.SO_ROAD) return;
+    const wrap = $('path-wrap'); if (!wrap) return;
+    const S = street.S, G = SO_ROAD.geo(), E = SO_ROAD.ends(G), RHW = 21;
+    const pt = (sv, off) => { const p = SO_ROAD.roadAt(sv, off, G); return { x:p.u - p.v + street.X0, y:(p.u + p.v) / 2 + street.Y0, u:p.u, v:p.v }; };
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'so-bay'; c.setAttribute('aria-hidden', 'true');
+      c.style.width = Math.round(w * S) + 'px'; c.style.height = Math.round(h * S) + 'px'; wrap.appendChild(c); els.push(c); return c; };
+    const at = (el, q, ox, oy, dz) => { el.style.transform = 'translate(' + Math.round((q.x - ox) * S) + 'px, ' + Math.round((q.y - oy) * S) + 'px)'; el.style.zIndex = objZ(q.u, q.v) + (dz || 1); };
+    const blit = (c, src, flip) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); g.save(); if (flip) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(src, 0, 0); g.restore(); };
+    const onScreen = (sv) => { const q = pt(sv, 0); return q.x > 10 && q.x < street.WW - 10; };
+    let sa = E.a, sb = E.b; while (sa < sb && !onScreen(sa)) sa += 4; while (sb > sa && !onScreen(sb)) sb -= 4;
+    if (sb - sa < 60) return;
+    const A = (k) => sa + (sb - sa) * k, anims = [];
+
+    // gators cruising up and down the swamp
+    [[0.2, -RHW - 30, 0.32, 1], [0.75, -RHW - 62, 0.24, -1]].forEach(([k, off, sp, d0], i) => {
+      const c = mk(48, 13), g = { sv:A(k), dir:d0, f:-1, fl:null };
+      anims.push((t, dt) => { g.sv += g.dir * sp * dt / 60; if (g.sv > sb - 20 || g.sv < sa + 20) g.dir *= -1;
+        const f = ((t / 420) | 0) % 2, fl = g.dir > 0; if (f !== g.f || fl !== g.fl) { g.f = f; g.fl = fl; blit(c, GATOR[f], fl); }
+        at(c, pt(g.sv, off), 24, 9, 1); });
+    });
+    // and gators lying low, just eyes and nostrils, a ring now and then
+    [[0.45, -RHW - 18], [0.92, -RHW - 40], [0.08, -RHW - 50]].forEach(([k, off], i) => {
+      const c = mk(16, 7), q = pt(A(k), off); let last = -1; at(c, q, 8, 4, 1);
+      anims.push((t) => { const tt = (t + i * 2300) % 6000, f = tt < 500 ? 1 : tt < 1000 ? 2 : 0; if (f !== last) { last = f; blit(c, LURK[f], i % 2 === 1); } });
+    });
+    // frogs on lily pads near the bank, puffing their throats and hopping in place
+    [[0.3, -RHW - 10], [0.58, -RHW - 12], [0.84, -RHW - 9], [0.14, -RHW - 14]].forEach(([k, off], i) => {
+      const c = mk(12, 12); at(c, pt(A(k), off), 6, 10, 1); let last = -1;
+      anims.push((t) => { const tt = (t + i * 1900) % 4200, f = tt < 1200 ? (((tt / 300) | 0) % 2) : tt > 3600 && tt < 3900 ? 2 : 0; if (f !== last) { last = f; blit(c, FROG[f], i % 2 === 1); } });
+    });
+    // the egret wading, spearing a fish every so often
+    { const c = mk(14, 24); at(c, pt(A(0.62), -RHW - 24), 7, 23, 1); let last = -1;
+      anims.push((t) => { const tt = t % 5200, f = tt > 4300 && tt < 4900 ? 1 : 0; if (f !== last) { last = f; blit(c, EGRET[f], false); } }); }
+    // a fisherman poling his pirogue along
+    { const look = { skin:3, eyes:0, eyeStyle:'dot', hair:'short', hairColor:2, face:'stubble', top:'crew', hat:'bucket', pants:'khaki', shoes:'boots', extra:'none', ride:'none' };
+      const boat = mk(52, 7), man = mk(SPR_W, 40), pole = mk(20, 40), b = { sv:A(0.35), dir:1, fl:null };
+      const pg = pole.getContext('2d');
+      anims.push((t, dt) => { b.sv += b.dir * 0.22 * dt / 60; if (b.sv > A(0.8) || b.sv < A(0.15)) b.dir *= -1;
+        const off = -RHW - 46, q = pt(b.sv, off), fl = b.dir < 0;
+        if (fl !== b.fl) { b.fl = fl; blit(boat, BOAT, fl); const sp = spriteCanvas(look, 'side-0', 'happy'), mg = man.getContext('2d'); mg.clearRect(0, 0, SPR_W, 40);
+          mg.save(); if (fl) { mg.translate(SPR_W, 0); mg.scale(-1, 1); } mg.drawImage(sp, 0, 0, SPR_W, 40, 0, 0, SPR_W, 40); mg.restore(); }
+        const sw = Math.sin(t / 700) * 4; pg.clearRect(0, 0, 20, 40);
+        for (let y = 0; y < 40; y++) { const x = Math.round(10 + (fl ? -1 : 1) * (sw * (1 - y / 40) + (y - 20) * 0.18)); pg.fillStyle = y > 34 ? '#5a4a38' : '#9a7a52'; pg.fillRect(x, y, 1, 1); }
+        at(boat, q, 26, 4, 1); at(man, q, SPR_W / 2 + (fl ? -6 : 6), 37, 2); at(pole, q, 10 + (fl ? 10 : -10), 34, 3); });
+    }
+    // dragonflies darting over the water
+    const fly = pix(5, 3, (P) => { P(2, 1, '#2a6ab0'); P(1, 1, '#3a8ad0'); P(3, 1, '#2a6ab0'); P(4, 1, '#1a4a80'); P(1, 0, '#cfe4f0'); P(3, 0, '#cfe4f0'); P(1, 2, '#cfe4f0'); P(3, 2, '#cfe4f0'); });
+    [0, 1, 2].forEach(i => { const c = mk(5, 3); blit(c, fly, false); const k0 = 0.2 + i * 0.28, off0 = -RHW - 14 - i * 9;
+      anims.push((t) => { const ph = t / 1000 + i * 2.1, jump = Math.floor(ph / 1.3), j = hsh(jump, i), dx = ((j % 100) / 100 - 0.5) * 50, dy = (((j >>> 8) % 100) / 100 - 0.5) * 18;
+        const q = pt(A(k0) + dx + Math.sin(ph * 9) * 1.5, off0 + dy); at(c, { ...q, y:q.y - 10 - Math.sin(ph * 6) * 2 }, 2, 1, 4); }); });
 
     let last = performance.now();
     const tick = () => { const t = performance.now(), dt = Math.min(200, t - last); last = t; anims.forEach(fn => fn(t, dt)); };

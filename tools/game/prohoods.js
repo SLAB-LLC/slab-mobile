@@ -627,7 +627,7 @@ const PRO_COURSES = [
     proUnit('Objection: Contract', PRO_CONTRACT, PRO_CONTRACT_BOSS),
   ] },
   { id:'switch', title:'Switchovers', theme:'oldtown', paid:true, soon:true, units:[] },
-  { id:'area', title:'Working your area', theme:'suburb', paid:true, units:[ proUnit('Working your area', PRO_AREA, PRO_AREA_BOSS) ] },
+  { id:'area', title:'Working your area', theme:'bayou', paid:true, units:[ proUnit('Working your area', PRO_AREA, PRO_AREA_BOSS) ] },
   { id:'beach', title:'Body language', theme:'beach', paid:true, units:[ proUnit('Body language', PRO_BODY, PRO_BODY_BOSS) ] },
   { id:'closing', title:'Closing', theme:'suburb', paid:true, units:[ proUnit('Closing techniques', PRO_CLOSE, PRO_CLOSE_BOSS) ] },
   { id:'mind', title:'Mentality', theme:'western', paid:true, units:[ proUnit('Mentality', PRO_MIND, PRO_MIND_BOSS) ] },
