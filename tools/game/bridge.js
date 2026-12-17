@@ -249,6 +249,8 @@ let appSaveTimer = 0;
 function appSaveMe(){
   if (!APP) return;
   clearTimeout(appSaveTimer);
+  // kept for a reload in this session (tools/game/visit.js, "the look since sign-in")
+  try { if (APP.me && APP.me.id) sessionStorage.setItem('slab.look.' + APP.me.id, JSON.stringify({ ...ME.look, shout: ME.shout || '' })); } catch (e) {}
   appSaveTimer = setTimeout(() => appSend('saveLook', { look: { ...ME.look, shout: ME.shout || '' } }), 700);
 }
 // The podium message rides along in the saved look, so it shows on every phone. A message set on this
@@ -298,6 +300,9 @@ function appPlayVideo(id, title){
 // The demo's roster, teams and announcements are filled from the account's company (company_roster)
 // and every change goes to the server: role, level, team, on/off, teams, invite links, pushes.
 const ownerApp = () => !!(APP && (APP.me.role === 'owner' || APP.me.role === 'manager'));
+// the monthly prize on the leaderboard: companies running one. At Ace only admins (company admins and SLAB admins, the
+// owner view) see it for now; reps and managers don't (Alston, 2026-12-15)
+const prizeShown = () => !!(APP && APP.features.monthlyPrize && (!(APP.brand && APP.brand.isAce) || APP.me.role === 'owner'));
 const owIds = new Map();
 const owDays = (t) => t ? Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 864e5)) : null;
 const owFirst = (n) => String(n || '').split(/[\s@]/)[0];
@@ -446,11 +451,11 @@ function owBindReal(el){
     const roleRow = $('inv-role') && $('inv-role').closest('.two');
     if (roleRow && !$('inv-level')) {
       roleRow.insertAdjacentHTML('afterend', `<div><span class="ow-lab">Level</span><div class="ow-seg" id="inv-level"><button class="on" data-lv="rookie" type="button">Rookie</button><button data-lv="vet" type="button">Vet</button></div>
-        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">Lessons unlock in order. The Vault opens at 500 XP.</p></div>`);
+        <p class="ow-note" id="inv-lvnote" style="margin-top:6px">${vaultRookieNote()}</p></div>`);
       $('inv-level').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
         invLevel = b.dataset.lv;
         $('inv-level').querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b));
-        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : 'Lessons unlock in order. The Vault opens at 500 XP.';
+        $('inv-lvnote').textContent = invLevel === 'vet' ? 'Every lesson, boss and the Vault are open from day one.' : vaultRookieNote();
         haptic('tap');
       });
     }
@@ -790,8 +795,8 @@ if (APP) {
     if (!cv) return;
     dock.classList.remove('swap'); cv.style.animation = 'none'; void cv.offsetWidth; cv.style.animation = '';
   };
-  // Monthly prize only for companies running one
-  if (!APP.features.monthlyPrize) { const pz = document.querySelector('#page-leaderboard .prize'); if (pz) pz.style.display = 'none'; }
+  // Monthly prize only for companies running one, and at Ace only for admins
+  if (!prizeShown()) { const pz = document.querySelector('#page-leaderboard .prize'); if (pz) pz.style.display = 'none'; }
 }
 
 // ============ TYPED BOSS FIGHTS (graded by Claude through the website) ============
@@ -884,7 +889,7 @@ const tourAt = TOUR.findIndex(t => t.sel === '#me-btn');
 TOUR.splice(tourAt < 0 ? TOUR.length : tourAt, 0,
   { sel:'#vx .vx-reps', go: tourVault, get text(){ return 'This is the Vault: full days of the best reps knocking doors. Pick a rep and listen door by door while you drive.' + vaultLockLine(); } },
   { sel:'#vx .vx-seg button[data-v="reels"]', go: tourVault, text:'Reels is a feed of the best moments: closes, objections, switchovers. Tune it to hear exactly what you need to work on.' },
-  { sel:'#prize-stage', go: () => tourGo('leaderboard'), get text(){ return 'The rep with the most XP this month wins the prize. Every lesson, boss and Vault minute counts.'; } },
+  ...(!prizeShown() ? [] : [{ sel:'#prize-stage', go: () => tourGo('leaderboard'), get text(){ return 'The rep with the most XP this month wins the prize. Every lesson, boss and Vault minute counts.'; } }]),
 );
 
 // Steps whose target isn't in the app (the old lesson path) would show as gaps in "3 of 10"
@@ -951,7 +956,7 @@ function lbSetScope(scope){
   leaders.splice(0, leaders.length, ...board);
   if (!leaders.some(l => l.you)) leaders.push(lbFill({ name: APP.me.name, streak: APP.me.streakDays, xp: currentXP, you:true }));
   const pz = document.querySelector('#page-leaderboard .prize');
-  if (pz) pz.style.display = scope === 'global' || !APP.features.monthlyPrize ? 'none' : '';
+  if (pz) pz.style.display = scope === 'global' || !prizeShown() ? 'none' : '';
   const sub = document.querySelector('#page-leaderboard .page-sub');
   if (sub) sub.textContent = scope === 'global' ? 'Every SLAB rep, ranked by total XP' : 'Your company, ranked by total XP';
   document.querySelectorAll('#lb-scope button').forEach(b => {
@@ -1786,3 +1791,16 @@ if (typeof RIDES !== 'undefined' && RIDES.skateboard) appSafe('podium tricks', (
   document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive:false });
   document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive:false });
 })();
+
+// ---- the street keeps the Lab's width ----
+// renderStreet sizes the street to #path-wrap. Drawn while the Lab is covered or hidden (the plane scene when a visit to
+// Zak's app loads, the Vault during the tour) the wrap has no width and the street falls back to 360px, which left a
+// black strip down the right of a wider phone (Alston, 2026-12-16). Redraw once the Lab's width isn't the one drawn.
+if (window.ResizeObserver && document.getElementById('path-wrap')) {
+  let streetFitT = 0;
+  new ResizeObserver(() => {
+    const w = document.getElementById('path-wrap').clientWidth;
+    if (!w || !street.S || !street.WW || Math.abs(w - street.WW * street.S) <= street.S + 1) return;
+    clearTimeout(streetFitT); streetFitT = setTimeout(() => { try { renderCourse(); } catch (e) {} }, 60);
+  }).observe(document.getElementById('path-wrap'));
+}
