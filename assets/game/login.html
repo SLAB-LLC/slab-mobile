@@ -245,14 +245,15 @@ function joinSetup() {
     .bt-jn .bt-go[disabled]{ opacity:0.55; }
     .bt-jn .bt-again{ margin-top:14px; align-self:center; background:none; border:0; color:inherit; font:inherit; font-size:12px; text-decoration:underline; text-underline-offset:3px; text-shadow:inherit; cursor:pointer; }
     .bt-jn .bt-again[disabled]{ opacity:0.5; text-decoration:none; }
-    .bt-idc{ position:relative; margin:2px 0 6px; border:2px solid #ff8a2a; padding:10px; box-shadow:0 0 14px rgba(244,113,30,0.5), inset 0 0 12px rgba(244,113,30,0.18); background:rgba(244,113,30,0.05); }
+    .bt-idc{ position:relative; z-index:0; width:80%; margin:4px auto -22px; transform:rotate(-4deg); transform-origin:50% 100%; border:2px solid #ff8a2a; padding:9px; box-shadow:0 0 14px rgba(244,113,30,0.5), inset 0 0 12px rgba(244,113,30,0.18); background:rgba(244,113,30,0.05); }
     .bt-idc h4{ margin:0 0 8px; display:flex; justify-content:space-between; font:700 11px/1 'Courier Prime', ui-monospace, monospace; letter-spacing:0.22em; color:#ffd0a8; }
     .bt-idc .row{ display:flex; gap:10px; }
-    .bt-idc .av{ flex:none; width:64px; height:80px; border:2px dashed #ff8a2a; display:grid; place-items:center; font-size:8px; letter-spacing:0.14em; text-align:center; opacity:0.8; }
+    .bt-idc .av{ flex:none; width:52px; height:64px; border:2px solid #ff8a2a; background:rgba(244,113,30,0.12); overflow:hidden; }
+    #bt-jn-acct{ position:relative; z-index:1; border:2px solid #ff8a2a; padding:2px 12px 14px; background:#140600; box-shadow:0 0 10px rgba(244,113,30,0.4), inset 0 0 10px rgba(244,113,30,0.15); }
     .bt-idc .f{ flex:1; min-width:0; }
     .bt-idc .f span{ display:block; font-size:8px; letter-spacing:0.22em; opacity:0.8; }
-    .bt-idc .v{ font-weight:700; font-size:14px; color:#ffd0a8; border-bottom:1px solid rgba(255,138,42,0.6); padding:1px 0 3px; margin-bottom:5px; min-height:21px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .bt-idc .v.sm{ font-size:12px; }
+    .bt-idc .v{ font-weight:700; font-size:12px; color:#ffd0a8; border-bottom:1px solid rgba(255,138,42,0.6); padding:1px 0 3px; margin-bottom:5px; min-height:21px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bt-idc .v.sm{ font-size:10.5px; }
     .bt-idc .stamp{ position:absolute; right:10px; bottom:8px; transform:rotate(-12deg); border:2px solid #ffb070; padding:5px 6px 4px; font:700 10px/1 'Courier Prime', ui-monospace, monospace; letter-spacing:0.12em; }
     .bt-idc .bc{ height:18px; margin-top:6px; width:58%; opacity:0.75; background:repeating-linear-gradient(90deg, #ff8a2a 0 2px, transparent 2px 4px, #ff8a2a 4px 5px, transparent 5px 8px); }
     .bt-ind{ display:grid; gap:10px; }
@@ -282,7 +283,7 @@ function joinSetup() {
       <div class="bt-note" id="bt-jn-note" aria-live="polite"></div></section>
     <section data-step="account" hidden><h2>STEP 2 · PRINTING YOUR ROOKIE ID...</h2>
       <div class="bt-idc" aria-hidden="true"><h4><span>SLAB LAB</span><span>ROOKIE ID</span></h4>
-        <div class="row"><div class="av">YOUR<br>AVATAR<br>IS<br>NEXT</div>
+        <div class="row"><div class="av"><svg viewBox="0 0 32 40" style="display:block;width:100%;height:100%"><circle cx="16" cy="15" r="7" fill="#0a0300" stroke="#ff8a2a" stroke-width="1"/><path d="M3 40 C3 29 9 25 16 25 C23 25 29 29 29 40 Z" fill="#0a0300" stroke="#ff8a2a" stroke-width="1"/></svg></div>
         <div class="f"><span>NAME</span><div class="v" id="bt-idc-name">_</div><span>EMAIL</span><div class="v sm" id="bt-idc-email">_</div><span>RANK</span><div class="v" id="bt-idc-rank">ROOKIE · 0 XP</div></div></div>
         <div class="bc"></div><div class="stamp">FREE</div></div>
       <form id="bt-jn-acct" novalidate>

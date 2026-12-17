@@ -15357,7 +15357,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes gp-tw{ 0%,100%{ opacity:0; transform:scale(.6); } 40%,60%{ opacity:1; transform:scale(1); } }
   .gp-coin{ position:absolute; top:0; width:9px; height:9px; background:#ffcf4a; box-shadow:inset -2px -2px #c98a00, 0 0 6px #ffcf4a; opacity:.9; animation:gp-fall 3.2s linear infinite; }
   @keyframes gp-fall{ 0%{ transform:translateY(-20px) rotateY(0); } 100%{ transform:translateY(300px) rotateY(720deg); } }
-  .gp-tb{ width:100%; margin-top:14px; border-collapse:collapse; font-size:11px; letter-spacing:.02em; }
+  .gp-tb{ width:100%; margin-top:0; border-collapse:collapse; font-size:11px; letter-spacing:.02em; }
   .gp-tb th{ padding:7px 3px; text-align:left; border-bottom:2px solid #ff8a2a; color:#ffb070; font:400 8.5px/1.3 'Press Start 2P', monospace; white-space:nowrap; }
   .gp-tb th img{ width:24px; height:24px; vertical-align:middle; margin-right:3px; }
   .gp-tb td{ padding:7px 3px; border-bottom:1px solid rgba(255,138,42,.28); vertical-align:top; color:#ffb070; }
@@ -15367,6 +15367,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gp-tb td.pro b{ color:#ffe0c0; text-shadow:0 0 8px #F4711E; }
   .gp-tb .x{ color:#ff5a3a; font-weight:700; font-size:19px; text-shadow:0 0 8px #ff3a1a; }
   .gp-tb .ok{ color:#7dff8a; font-weight:700; font-size:21px; text-shadow:0 0 10px #3aff5a; }
+  .gp-who{ margin-top:8px; }
+  .gp-who summary{ list-style:none; display:inline-block; cursor:pointer; font-size:12px; color:#ffd0a8; text-decoration:underline; text-underline-offset:3px; padding:4px 0; }
+  .gp-who summary::-webkit-details-marker{ display:none; }
+  .gp-wbox{ margin-top:6px; border:2px solid #ff8a2a; padding:10px 12px; background:rgba(20,6,0,.92); font-size:11.5px; line-height:1.5; color:#ffd0a8; }
+  .gp-wt{ margin:2px 0 6px; font:400 8.5px/1.4 'Press Start 2P', monospace; color:#ffb070; }
+  .gp-wbox ul{ list-style:none; margin:0 0 10px; padding:0; } .gp-wbox li::before{ content:"★ "; color:#F4711E; } .gp-wbox p{ margin:0; }
   .gp .pl-err{ color:#ffd0a8; }
   .gp .pl-fine{ color:#ff8a2a; opacity:.8; }
   @media (prefers-reduced-motion: reduce){ .gp-card, .gp-bub span, .gp-go::after, .gp-sp, .gp-coin, .gp-tb .pro{ animation:none; } .gp-bub span{ width:auto; } }
@@ -15450,20 +15456,21 @@ function openGoPro(reason){
     <div class="gp">
       <div class="gp-h" role="heading" aria-level="2">CHOOSE YOUR LOADOUT</div>
       ${reason ? `<p class="gp-why">&gt; ${esc(reason)}</p>` : ''}
-      <div class="gp-card"><div class="gp-in">
-        <i class="gp-sp" style="left:150px;top:46px"></i><i class="gp-sp" style="left:140px;top:14px;animation-delay:.6s"></i><i class="gp-sp" style="left:104px;top:20px;animation-delay:1.1s"></i><i class="gp-sp" style="right:60px;top:10px;animation-delay:.3s"></i>
+      <table class="gp-tb"><thead><tr><th></th><th><img id="gp-chad" src="${PLAN_ART.c0}" alt="">FREE</th><th class="pro"><img src="${PLAN_ART.m0}" alt="">PRO</th></tr></thead><tbody>${
+        PLAN_ROWS.map(([k, f, p, b]) => `<tr><td>${k}</td><td${f === '✗' ? ' class="x" aria-label="No"' : ''}>${f}</td><td class="pro${p === '✓' ? ' ok' : ''}"${p === '✓' ? ' aria-label="Yes"' : ''}>${b ? '<b>' + p + '</b>' : p}</td></tr>`).join('')}</tbody></table>
+      <div class="gp-card" style="margin-top:18px"><div class="gp-in">
+        <i class="gp-sp" style="right:138px;top:96px"></i><i class="gp-sp" style="left:140px;top:14px;animation-delay:.6s"></i><i class="gp-sp" style="left:104px;top:20px;animation-delay:1.1s"></i><i class="gp-sp" style="right:60px;top:10px;animation-delay:.3s"></i>
         <i class="gp-coin" style="right:110px"></i><i class="gp-coin" style="right:66px;animation-delay:1.3s"></i><i class="gp-coin" style="right:24px;animation-delay:2.2s"></i>
         <img class="gp-mars" id="gp-mars" src="${PLAN_ART.m4}" alt="Marshall Hawkes, the Pro AI coach">
         <div class="gp-t">SLAB<br>PRO</div>
         <div class="gp-p">$20/MO${trial ? ' · 7 DAYS FREE' : ''}</div>
         <div class="gp-bub"><span>Ask me anything. Unlimited.</span></div>
         <ul class="gp-perks"><li>ALL Training Modules</li><li>Marshall AI, unlimited</li><li>The Vault: EVERYTHING</li><li>Listen with the app closed</li></ul>
+        <details class="gp-who"><summary>&gt; Who's Marshall Hawkes?</summary><div class="gp-wbox"><div class="gp-wt">PEST INDUSTRY RECORD HOLDER</div><ul>${['Most personal commission earnings in a single season', 'Most retained commissionable revenue in a single season', 'Highest retention on $1.5M+ in serviced revenue', '2,100+ serviced subscriptions across 1,730 households'].map(r => `<li>${r}</li>`).join('')}</ul><div class="gp-wt">WHY HIS AI HITS DIFFERENT</div><p>Marshall AI is trained on hundreds of hours of Marshall himself: his real doors, his coaching, and how he handles every objection. It's not a generic chatbot or some random Joe's advice. Ask it anything and you get Marshall's answer.</p></div></details>
         <button class="gp-go" id="pl-start" type="button">${label}</button>
       </div></div>
       <p class="pl-err" id="pl-err" role="alert"></p>
       <p class="pl-fine">Opens slabtraining.com to pay. ${trial ? 'Cancel before day 7 and pay nothing. ' : ''}Cancel any time from your profile.</p>
-      <table class="gp-tb"><thead><tr><th></th><th><img id="gp-chad" src="${PLAN_ART.c0}" alt="">FREE</th><th class="pro"><img src="${PLAN_ART.m0}" alt="">PRO</th></tr></thead><tbody>${
-        PLAN_ROWS.map(([k, f, p, b]) => `<tr><td>${k}</td><td${f === '✗' ? ' class="x" aria-label="No"' : ''}>${f}</td><td class="pro${p === '✓' ? ' ok' : ''}"${p === '✓' ? ' aria-label="Yes"' : ''}>${b ? '<b>' + p + '</b>' : p}</td></tr>`).join('')}</tbody></table>
     </div>`, 'pl-wrap');
   // Marshall talks and blinks, Chad sips his can (frame swaps; stop once the sheet is gone)
   const still = typeof reduceMotion !== 'undefined' && reduceMotion;
