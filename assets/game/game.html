@@ -17887,7 +17887,7 @@ const PRO_COURSES = [
   { id:'switch', title:'Switchovers', theme:'oldtown', paid:true, soon:true, units:[] },
   { id:'area', title:'Working your area', theme:'bayou', paid:true, units:[ proUnit('Working your area', PRO_AREA, PRO_AREA_BOSS) ] },
   { id:'beach', title:'Body language', theme:'beach', paid:true, units:[ proUnit('Body language', PRO_BODY, PRO_BODY_BOSS) ] },
-  { id:'closing', title:'Closing', theme:'suburb', paid:true, units:[ proUnit('Closing techniques', PRO_CLOSE, PRO_CLOSE_BOSS) ] },
+  { id:'closing', title:'Closing', theme:'lake', paid:true, units:[ proUnit('Closing techniques', PRO_CLOSE, PRO_CLOSE_BOSS) ] },
   { id:'mind', title:'Mentality', theme:'western', paid:true, units:[ proUnit('Mentality', PRO_MIND, PRO_MIND_BOSS) ] },
 ];
 window.PRO_LESSON_BY_ID = (id) => PRO_LESSONS.find(l => l.id === id) || null;
@@ -21363,6 +21363,10 @@ const SO_THEMES = {
   // and a plank boardwalk, the swamp across the road with cypress and Spanish moss; gators, frogs, an egret, a pirogue
   bayou:{ houses:['byA', 'byB', 'byC', 'byD', 'byE', 'byF'], bosses:['byBig', 'byBigB'], bg:'#4e6a2c',
     streets:['Cypress Bend', 'Gator Gulch Rd', 'Bayou Ln', 'Spanish Moss Way', 'Crawfish Ct', 'Heron Pt'] },
+  // Closing (Alston 2026-12-16): lake houses. Log A-frames and cabins with metal roofs on decks, a pine forest, a
+  // gravel road along a lake with its pines reflected, boulders, a dock; canoes, ducks, a loon, jumping fish, deer
+  lake:{ houses:['lkA', 'lkB', 'lkC', 'lkD', 'lkE', 'lkF'], bosses:['lkLodge', 'lkBigA'], bg:'#3e5e34',
+    streets:['Pine Hollow', 'Lakeshore Dr', 'Timber Ln', 'Loon Call Rd', 'Cedar Point', 'Driftwood Trl'] },
 };
 let soloCourse = SOLO_COURSES[0], SO_T = SO_THEMES.suburb, SO_TK = 'suburb';
 function soloSetCourse(id){
@@ -21442,6 +21446,34 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     roofC:'#7a4e32', base:'#5e4632', sign:'#2a1e16', ink:'#f2d27a',
     front:(n) => [win(32, 46, 8, 28, { rows:2 }), win(n - 24, n - 8, 8, 28, { rows:2 }), win(14, 26, 40, 58), win(38, 50, 40, 58), win(62, 74, 40, 58), win(n - 22, n - 10, 40, 58)],
     side:(n) => [win(12, 24, 10, 28), win(12, 24, 40, 58), win(n - 26, n - 14, 40, 58)], ...o });
+  // the lake: log cabins and A-frames under metal roofs, each up on a low deck with a wood railing
+  const aFrame = (o) => sub({ H:22, Hr:48, A:70, D:66, roof:'gable', ridge:'perp', tex:'siding', roofTex:'metal', trim:'#5a3e26', doorStyle:'panel', stilts:5, logs:true,
+    front:(n) => [win(30, n - 8, 4, 18, { cols:3, rows:1 }), win(Math.round(n / 2) - 11, Math.round(n / 2) + 11, 26, 48, { cols:3, rows:2, gable:true })],
+    side:(n) => [win(16, 28, 6, 18, { rows:1 }), win(n - 28, n - 16, 6, 18, { rows:1 })], ...o });
+  const cabin = (o) => sub({ H:34, Hr:22, A:88, D:60, roof:'gable', ridge:'par', tex:'siding', roofTex:'metal', trim:'#5a3e26', doorStyle:'panel', stilts:5, logs:true,
+    front:(n) => [win(32, 46, 8, 26), win(n - 24, n - 10, 8, 26)],
+    side:(n) => [win(14, 26, 8, 26), win(Math.round(n / 2) - 5, Math.round(n / 2) + 5, 40, 50, { rows:1, gable:true })], ...o });
+  Object.assign(ISO_STYLES, {
+    lkA:aFrame({ wall:'#b07a44', roofC:'#3e5a44', door:'#5a3a22' }),                                        // honey logs, green tin
+    lkB:cabin({ wall:'#8a5a34', roofC:'#8a3a2e', door:'#3e2a1a' }),                                          // dark logs, red tin
+    lkC:aFrame({ wall:'#9a7a5a', roofC:'#3a3e44', door:'#8a3a2e', trim:'#3e2a1a' }),                          // grey-brown, charcoal
+    lkD:cabin({ ridge:'perp', Hr:26, wall:'#c08a52', roofC:'#3e5a44', door:'#3e5a44' }),                      // golden, green
+    lkE:aFrame({ wall:'#7a5232', roofC:'#9a5a32', door:'#2e2a24' }),                                         // walnut, copper
+    lkF:cabin({ wall:'#a8865e', roofC:'#3a3e44', door:'#8a3a2e', trim:'#3e2a1a' }),                           // weathered, charcoal
+    lkLodge:sub({ H:56, Hr:28, A:112, D:74, roof:'gable', ridge:'par', tex:'siding', roofTex:'metal', trim:'#4a321e', doorStyle:'panel', stilts:5, logs:true, big:true,
+      wall:'#9a6a3e', roofC:'#3e5a44', door:'#3e2a1a',
+      front:(n) => [win(34, 50, 8, 28), win(58, 74, 8, 28), win(n - 24, n - 8, 8, 28), win(14, 28, 36, 50), win(38, 52, 36, 50), win(62, 76, 36, 50), win(n - 24, n - 10, 36, 50)],
+      side:(n) => [win(12, 26, 8, 28), win(n - 26, n - 12, 8, 28), win(12, 26, 36, 50), win(n - 26, n - 12, 36, 50), win(Math.round(n / 2) - 6, Math.round(n / 2) + 6, 62, 74, { rows:1, gable:true })] }),
+    lkBigA:aFrame({ H:28, Hr:66, A:92, D:86, big:true, wall:'#b07a44', roofC:'#8a3a2e', door:'#3e2a1a',
+      front:(n) => [win(30, n - 8, 4, 24, { cols:4, rows:1 }), win(Math.round(n / 2) - 15, Math.round(n / 2) + 15, 32, 64, { cols:4, rows:3, gable:true })] }),
+  });
+  // log ends crossing out past every corner we can see, a round end each log
+  const logEnds = (canvas, geo, sp) => {
+    const g = canvas.getContext('2d'), { U, V, ox, oy } = geo, LIFT = sp.stilts || 0;
+    const P = (u, v, z) => [Math.round(u - v + ox), Math.floor((u + v) / 2) - z - LIFT + oy];
+    const end = (u, v, z) => { const [x, y] = P(u, v, z); g.fillStyle = '#5a3a20'; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = '#d4a46a'; g.fillRect(x, y - 1, 1, 2); g.fillRect(x - 1, y, 2, 1); g.fillStyle = '#e8c48a'; g.fillRect(x, y, 1, 1); };
+    for (let z = 2; z <= sp.H - 1; z += 4) { end(U + 2, V + 2, z); end(-1, V + 2, z); end(U + 2, -1, z); }
+  };
   // the bayou: plain board shacks gone grey, rusted or galvanized tin, up on tall stilts over the water
   const shack = (o) => sub({ H:34, Hr:18, A:76, D:56, tex:'batten', roofTex:'metal', trim:'#c9c2b0', doorStyle:'panel', stilts:14, swamp:true,
     front:(n) => [win(32, 44, 10, 26, { sh:!!o.shutters }), win(n - 22, n - 10, 10, 26, { sh:!!o.shutters })], side:(n) => [win(14, 26, 10, 26)], ...o });
@@ -21537,6 +21569,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     beach:(d, i) => { d[i] = Math.min(255, d[i] * 1.07 + 6); d[i + 1] = d[i + 1] * 0.93; d[i + 2] = d[i + 2] * 0.84; },     // sunset
     oldtown:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.04 + 0.03 * l)); d[i + 1] = d[i + 1] * (0.99 + 0.01 * l); d[i + 2] = d[i + 2] * (0.9 - 0.04 * l); },
     western:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.05 + 0.04 * l) + 3); d[i + 1] = Math.min(255, d[i + 1] * (1.0 + 0.02 * l)); d[i + 2] = d[i + 2] * (0.9 - 0.04 * l); },     // high desert sun
+    lake:(d, i, l) => { d[i] = Math.min(255, d[i] * (1.03 + 0.03 * l)); d[i + 1] = d[i + 1] * (1.0 + 0.01 * l); d[i + 2] = d[i + 2] * (0.95 - 0.03 * l); },      // a clear afternoon
     bayou:(d, i, l) => { d[i] = d[i] * (0.96 + 0.03 * l) + 2; d[i + 1] = Math.min(255, d[i + 1] * (1.0 + 0.02 * l) + 5); d[i + 2] = d[i + 2] * (0.9 - 0.02 * l); },             // humid, a little green
   };
   // a 3x5 pixel font for the signs
@@ -21623,6 +21656,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     baseHouse.call(this, canvas, lift ? { ...geo, oy:geo.oy - lift } : geo, locked ? { ...st, dim:false } : st);
     if (lift) beachDeck(canvas, geo, spH);
     if (spH && spH.west) westFront(canvas, geo, spH);
+    if (spH && spH.logs) logEnds(canvas, geo, spH);
     const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data, lightFn = LIGHT[SO_TK];
     for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
       if (locked && SO_TK === 'beach') { lightFn(d, i, l); d[i] *= 0.86; d[i + 1] *= 0.84; d[i + 2] *= 0.86; continue; }      // the huts keep their colors, just out of the sun
@@ -21641,6 +21675,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     oldtown:['#4d6b33', '#56763a', '#668444', '#405c2c', '#a8a399', '#9f9a90', '#7a756c', '#c2bcae', '#d6cfbe', '#4a4540', '#b0aa9e', '#8a857a'],
     western:['#c49a64', '#bd935e', '#cfa872', '#b0865a', '#dcc29a', '#d3b88e', '#a88a62', '#e6d0a8', '#efdcb8', '#7a5e40', '#d8bc90', '#b59a70'],
     bayou:['#4e7a2c', '#568234', '#62903c', '#467026', '#8a8270', '#827a68', '#6a6252', '#a89c80', '#bcb094', '#2e2a22', '#948a74', '#766c5a'],
+    lake:['#3e5e34', '#46683a', '#527442', '#36522e', '#8e8676', '#867e6e', '#6e665a', '#aaa190', '#bcb4a2', '#2a2622', '#9a9282', '#7a7266'],
   };
   const baseGround = paintGround;
   paintGround = function(){
@@ -21722,6 +21757,21 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     });
     g.fillStyle = 'rgba(30,40,20,0.3)'; g.fillRect(fx - 11, fy, 24, 1); g.fillRect(fx - 7, fy + 1, 16, 1);
   };
+  // the lake's trees: tall ponderosa-ish pines in ragged tiers (kind 0) and fuller blue-green spruce (kind 1)
+  const PINE = [['#5e8a5a', '#3e6a44', '#2e5236', '#22402a', '#18301e'], ['#6a8c78', '#4a7060', '#365a4a', '#28463a', '#1c342a']];
+  const paintPine = (canvas, kind) => {
+    const { W, H, fx, fy } = TREE; canvas.dataset.kind = kind ? 1 : 0;
+    const seed = ((canvas.dataset.tint | 0) * 2654435761 + (kind ? 77 : 0)) >>> 0, hh = (a) => ((seed ^ (a * 2246822519)) >>> 0) % 1000 / 1000, PC = PINE[kind ? 1 : 0];
+    const g = pixelCanvas(canvas, W, H, (put) => {
+      const top = kind ? 12 + (seed % 6) : 2 + (seed % 5), bot = fy - (kind ? 5 : 9), maxW = kind ? 15 : 13, step = kind ? 6 : 7;
+      for (let y = fy; y > top + 6; y--) { const w = y > fy - 3 ? 2 : 1; for (let x = -w; x <= w; x++) put(fx + x, y, x < 0 ? '#8a5a3a' : x > 0 ? '#4a2e1e' : '#6a4228'); }
+      for (let y = top; y <= bot; y++) { const t = (y - top) / (bot - top), tier = ((y - top) % step) / step, hw = Math.max(0.5, maxW * t * (0.5 + 0.55 * tier));
+        for (let x = -Math.ceil(hw); x <= Math.ceil(hw); x++) { const n = hh(y * 61 + x * 7), e = Math.abs(x) / hw; if (e > 1 || (e > 0.75 && n < 0.45)) continue;
+          put(fx + x, y, PC[Math.max(0, Math.min(4, Math.round(1.2 + x / hw * 1.4 + (tier < 0.3 ? 0.9 : 0) + (n - 0.5))))]); } }
+      put(fx, top - 1, PC[1]); put(fx, top - 2, PC[2]);
+    });
+    g.fillStyle = 'rgba(20,30,15,0.3)'; g.fillRect(fx - 10, fy, 22, 1); g.fillRect(fx - 6, fy + 1, 14, 1);
+  };
   const paintCactus = (canvas, kind) => {
     const { W, H, fx, fy } = TREE; canvas.dataset.kind = kind ? 1 : 0;
     const seed = ((canvas.dataset.tint | 0) * 2654435761) >>> 0;
@@ -21749,6 +21799,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     if (SO_TK === 'beach') { paintPalm(canvas, kind); return; }
     if (SO_TK === 'western') { paintCactus(canvas, kind); return; }
     if (SO_TK === 'bayou') { paintCypress(canvas, kind); return; }
+    if (SO_TK === 'lake') { paintPine(canvas, kind); return; }
     const { W, H, fx, fy } = TREE, k = kind ? 1 : 0;
     canvas.dataset.kind = k;
     const pals = LEAVES[SO_TK] || LEAVES.suburb;
@@ -21797,6 +21848,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     baseRender.apply(this, arguments);
     const S = street.S, wrap = $('path-wrap'); if (!wrap) return;
     if (SO_TK === 'beach' || SO_TK === 'western') wrap.querySelectorAll('.st-garden, .st-pond, .st-frog, .st-fisher').forEach(e => e.remove());
+    if (SO_TK === 'lake') wrap.querySelectorAll('.st-garden, .st-light, .st-glow').forEach(e => e.remove());
     if (SO_TK === 'bayou') wrap.querySelectorAll('.st-garden, .st-light, .st-glow, .st-pond, .st-frog, .st-fisher, .st-prop, .st-dog').forEach(e => e.remove());
     if (SO_TK === 'bayou' && street.yellers) { street.yellers.forEach(y => { y.el && y.el.remove(); y.bub && y.bub.remove(); }); street.yellers.length = 0; }     // no bench heckler on the bayou
     if (SO_TK === 'western') wrap.querySelectorAll('.st-light, .st-glow, .st-prop, .st-dog').forEach(e => e.remove());
@@ -21835,6 +21887,9 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb sky', () => {
     beach:{ bands:[[0, '#2a2350'], [8, '#3b2b62'], [16, '#5a3570'], [24, '#843f74'], [31, '#b24e6c'], [37, '#d9685c'], [42, '#ef8a55'], [46, '#f8aa62']],
       stars:7, clouds:[[.06, 14, 40, '#6a4a7a', '#a5607a', '#e8806a', '#ffb98a'], [.52, 9, 46, '#5e4474', '#975a7a', '#dc7a6c', '#ffb07e'], [.28, 27, 30, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890'], [.78, 31, 26, '#8a5274', '#c46a6e', '#f49a6c', '#ffc890']],
       dusk:0.66, glow:[0.66, 9, 'rgba(255,196,120,.5)', 'rgba(255,160,110,.25)'], sea:true },
+    lake:{ bands:[[0, '#2f74bf'], [10, '#3d80c6'], [20, '#5191cd'], [28, '#68a2d4'], [35, '#82b2da'], [41, '#9cc2de'], [46, '#b4d0e2'], [50, '#c8dce4']],
+      stars:0, clouds:[[.1, 8, 36, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6'], [.55, 14, 44, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6'], [.84, 5, 28, '#ffffff', '#f4f7fb', '#dbe5f0', '#c6d5e6']],
+      sun:[0.22, 9], pines:true, trees:[['#1c3424', '#264430', '#33553c'], ['#18301f', '#22402b', '#2e5036']] },
     bayou:{ bands:[[0, '#6f97ad'], [9, '#7fa3b6'], [18, '#91afbd'], [26, '#a5bcc0'], [33, '#b9c7c0'], [39, '#cbcfbd'], [44, '#d9d5b9'], [48, '#e3d9b2'], [52, '#e8dcae']],
       stars:0, clouds:[[.12, 9, 40, '#eef0ea', '#dfe3da', '#c9d0c6', '#b6beb4'], [.6, 13, 48, '#eef0ea', '#dfe3da', '#c9d0c6', '#b6beb4'], [.86, 6, 26, '#eef0ea', '#dfe3da', '#c9d0c6', '#b6beb4']],
       sun:[0.72, 12], swamp:true, trees:[['#2c3e24', '#3a5030', '#4c6438'], ['#26361f', '#334a2b', '#44583a'], ['#3a4436', '#56604c', '#78806a']] },
@@ -21877,6 +21932,14 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb sky', () => {
         for (let x = -16; x <= 16; x++) { const h = Math.round(4 * Math.sqrt(Math.max(0, 1 - (x / 16) * (x / 16)))); R(ix + x, sy - h, 1, h, IS); }
         [[-4, 9, -1], [3, 8, 1]].forEach(([dx, ht, sd]) => { for (let i = 0; i < ht; i++) R(ix + dx + sd * Math.floor(i / 4), sy - 3 - i, 1, 1, IP);
           const tx = ix + dx + sd * Math.floor((ht - 1) / 4), ty = sy - 3 - ht; R(tx - 3, ty, 7, 1, IP); R(tx - 4, ty + 1, 2, 1, IP); R(tx + 3, ty + 1, 2, 1, IP); }); }
+    }
+    else if (P.pines) {
+      // a far blue ridge, a nearer green one, then the pines along the far shore
+      for (let x = 0; x < W; x++) { const h1 = Math.round(14 + 6 * Math.sin(x / 31 + 1) + 3 * Math.sin(x / 11)), h2 = Math.round(8 + 4 * Math.sin(x / 19 + 4) + 2 * Math.sin(x / 7));
+        R(x, SKY_H - h1, 1, h1, '#7a98a8'); R(x, SKY_H - h2, 1, h2, '#4e7062'); }
+      for (let x = -3; x < W + 3; x += 3) { const h = hsh(x, 17), ht = 7 + h % 9, b2 = SKY_H; const c = (h >>> 5) % 3 ? '#1e3a28' : '#284832';
+        for (let k = 0; k < ht; k++) { const hw = Math.round(k * 0.36); R(x - hw, b2 - ht + k, hw * 2 + 1, 1, c); } }
+      return;
     }
     else if (P.swamp) {
       // far off through the haze: flat-topped cypress, moss hanging, pale with distance
@@ -22169,6 +22232,10 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
       under:[C('#3a2e1c'), C('#45351f')], verge:[C('#4d6b33'), C('#56763a')],
       bush:P4(['#a2ad52', '#7b8a3e', '#5b6c30', '#425026']), bloom:P4(['#d94a36', '#f29a38', '#f2c94a', '#b0322a']), bloomEvery:2, leaves:P4(['#e0802e', '#c9472f', '#e8b83a', '#a8501f']) },
   };
+  LAND.lake = { woods:[[P4(['#2e5236', '#22402a', '#18301e', '#12261a']), P4(['#4a7a52', '#3a6a44', '#2c5436', '#203e2a'])]],
+    fir:[P4(['#2e5236', '#22402a', '#18301e', '#12261a']), P4(['#4a7060', '#365a4a', '#28463a', '#1c342a'])],
+    under:[C('#1e3422'), C('#263e28')], verge:[C('#3e5e34'), C('#46683a')],
+    bush:P4(['#5e8a4a', '#466e3a', '#36582e', '#284424']), bloom:P4(['#f4f1ea', '#c9a0e0', '#f2d868', '#e8866a']), bloomEvery:7 };
   LAND.bayou = { woods:[[P4(['#3a5030', '#2c4024', '#22341c', '#1a2a16']), P4(['#6a8c44', '#557636', '#42602c', '#304a22'])]],
     fir:[P4(['#55703a', '#42602c', '#344e24', '#28401c']), P4(['#9aa494', '#7e8a7a', '#5e6a5a', '#4a5446'])],
     under:[C('#2e3e22'), C('#36482a')], verge:[C('#4e6a2c'), C('#567434')],
@@ -22277,6 +22344,53 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
         const o = (h & 8 ? 1 : -1) * (w + 5), [x, y] = even ? scr(pv.u + t, pv.v + o) : scr(pv.u + o, pv.v + t); (h >>> 5) % 4 ? tuft(x, y, h >>> 4) : rockAt(x, y, h >>> 4); } }
     g.putImageData(id, 0, 0);
   };
+  // ---- the lake: a gravel road with a dirt trail on the near side; across it a grassy verge, a pebble shore with
+  // boulders and a dock, then the lake: deep blue, lighter far off, the far pines reflected in it, glints of sky ----
+  const LK = { grav:C('#9a9282'), grav2:C('#8a8274'), grav3:C('#aaa292'), rut:C('#7e7668'), trail:C('#8a7458'), trail2:C('#7a6448'), verge:C('#46683a'), verge2:C('#3e5e34'),
+    peb:C('#a89c88'), peb2:C('#8a7e6c'), peb3:C('#c0b4a0'), sand:C('#c8b48e'), wet:C('#6a7a7a'), w0:C('#2e5f86'), w1:C('#3a6e94'), w2:C('#4a80a4'), w3:C('#5e92b4'),
+    glint:C('#bcd8ea'), refl:C('#1e3c34'), refl2:C('#24463c'), rock:C('#8a8a86'), rock2:C('#6a6a68'), rockH:C('#b0b0aa'), moss:C('#5e7a4a'),
+    plank:C('#bc9a6e'), plank2:C('#aa8a5e'), gap:C('#6e5236'), post:C('#4e3824') };
+  const paintLake = () => {
+    const cv = street.ground; if (!cv) return;
+    const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
+    const { X0, Y0 } = street, G = geo(), E = ends(G);
+    const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= Wc || y >= Hc) return; const i = (y * Wc + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+    const top = Math.min(Hc, 360), SH = RH + 9, LW = RH + 16;
+    const offAt = (x, y) => { const a = x - X0, b = 2 * (y - Y0); return toRoad((b + a) / 2, (b - a) / 2, G); };
+    for (let y = 0; y < top; y++) for (let x = 0; x < Wc; x++) {
+      const { off, s } = offAt(x, y), ao = Math.abs(off), n = hash(x, y);
+      if (off < -LW) { const far = Math.max(0, Math.min(1, 1 - y / 220)), bandY = (y + Math.round(Math.sin(x / 6) * 1.5));
+        // the far shore's pines reflected: a ragged dark band along the top, broken up by ripples
+        const rh = 18 + (hash(x >> 2, 3) % 14);
+        if (y < rh && (bandY % 3 || n % 4)) { set(x, y, n % 5 === 0 ? LK.refl2 : LK.refl); continue; }
+        const c = far > 0.66 ? LK.w3 : far > 0.4 ? LK.w2 : far > 0.15 ? LK.w1 : LK.w0;
+        set(x, y, (bandY % 7 === 0 && n % 4 === 0) ? LK.glint : (bandY % 5 === 0 && n % 3 === 0) ? (c === LK.w3 ? LK.w2 : LK.w3) : c); continue; }
+      if (off < -SH) { const t = (-off - SH) / (LW - SH); set(x, y, t > 0.8 ? LK.wet : n % 6 === 0 ? LK.peb2 : n % 9 === 0 ? LK.peb3 : t > 0.5 ? LK.sand : LK.peb); continue; }
+      if (off < -RH) { set(x, y, n % 3 ? LK.verge : LK.verge2); continue; }
+      if (ao <= RH) { const r1 = Math.abs(off - RH * 0.42), r2 = Math.abs(off + RH * 0.42);
+        set(x, y, r1 < 1.6 || r2 < 1.6 ? LK.rut : RH - ao < 1.2 ? LK.grav2 : n % 5 === 0 ? LK.grav2 : n % 9 === 0 ? LK.grav3 : LK.grav); continue; }
+      if (off > RH && off <= RH + SIDEWALK) { set(x, y, n % 4 === 0 ? LK.trail2 : LK.trail); continue; }
+    }
+    // boulders along the shore, moss on their tops
+    const rockAt = (x, y, r) => { for (let yy = -r; yy <= 1; yy++) for (let xx = -r - 2; xx <= r + 2; xx++) { if (xx * xx * 0.55 + yy * yy * 1.3 > r * r + 1) continue;
+      set(x + xx, y + yy, yy === 1 ? LK.rock2 : yy <= -r + 1 && xx < 1 ? (hash(x + xx, y) % 3 ? LK.moss : LK.rockH) : xx < -r / 3 ? LK.rockH : xx > r / 2 ? LK.rock2 : LK.rock); } };
+    for (let y = 2; y < top; y += 3) for (let x = (y * 7) % 13; x < Wc; x += 13) { const h = hash(x * 5 + 1, y * 3 + 9), xx = x + h % 7, { off } = offAt(xx, y);
+      if (off < -SH - 1 && off > -LW + 1 && h % 4 === 0) rockAt(xx, y, 2 + (h >>> 4) % 3); }
+    // the dock: planks out from the shore into the lake, posts at its end
+    { let sa = E.a; while (sa < E.b && (() => { const p = roadAt(sa, 0, G); const x = p.u - p.v + X0; return x < 20; })()) sa += 4;
+      let sb = E.b; while (sb > sa && (() => { const p = roadAt(sb, 0, G); const x = p.u - p.v + X0; return x > street.WW - 20; })()) sb -= 4;
+      const sd = sa + (sb - sa) * 0.62;
+      for (let o = -SH; o >= -LW - 34; o -= 0.5) for (let w = -6; w <= 6; w += 0.5) { const p = roadAt(sd + w, o, G), x = Math.round(p.u - p.v + X0), y = Math.floor((p.u + p.v) / 2 + Y0);
+        set(x, y, Math.abs(w) > 5.6 ? LK.post : ((-o * 2) | 0) % 5 === 0 ? LK.gap : ((-o / 2.5) | 0) % 2 ? LK.plank : LK.plank2); set(x, y + 1, LK.post); }
+      window.SO_LAKE = { dock:sd, dockEnd:-LW - 34, SH, LW }; }
+    // the yards: boulders here and there on the forest floor (only on open lawn), and fallen needles
+    const lawn = (x, y) => { if (x < 0 || y < 0 || x >= Wc || y >= Hc) return false; const i = (y * Wc + x) * 4; return d[i + 1] > d[i] + 8 && d[i + 1] > d[i + 2] + 8; };
+    for (let y = top; y < Hc; y += 4) for (let x = (y * 3) % 7; x < Wc; x += 7) { const h = hash(x * 17 + 3, y * 11 + 5), xx = x + h % 5, yy = y + (h >>> 3) % 3;
+      if (!lawn(xx, yy)) continue;
+      if (h % 41 === 0 && lawn(xx - 8, yy) && lawn(xx + 8, yy) && lawn(xx, yy - 5) && lawn(xx, yy + 3)) rockAt(xx, yy, 2 + (h >>> 6) % 3);
+      else if (h % 5 === 0) { set(xx, yy, C('#6a5a38')); set(xx + 1, yy, C('#7a6640')); } }
+    g.putImageData(id, 0, 0);
+  };
   // ---- the bayou: a crushed-shell road, a grey plank boardwalk on the near side, and across the road the swamp itself:
   // duckweed over black water, a muddy bank with reeds, lily pads, cypress knees, and far cypress hung with moss ----
   const BAY = { shell:C('#cfc8b4'), shell2:C('#bdb6a2'), shell3:C('#ddd6c2'), rut:C('#a8a08a'), bank:C('#4a3e2a'), bank2:C('#5a4a32'), reed:C('#7a8a40'), reed2:C('#a0a050'),
@@ -22356,6 +22470,7 @@ if (SUBURB && typeof renderStreet === 'function' && typeof roadV === 'function')
     if (SO_TK === 'beach') { paintBeach(); return; }
     if (SO_TK === 'western') { paintWestern(); return; }
     if (SO_TK === 'bayou') { paintBayou(); return; }
+    if (SO_TK === 'lake') { paintLake(); return; }
     const T = LAND[SO_TK] || LAND.suburb;
     const g = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, id = g.getImageData(0, 0, Wc, Hc), d = id.data;
     const { X0, Y0, L } = street, G = geo(), N = street.stops.length;
@@ -25351,6 +25466,100 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
     tick();
     if (!reduceMotion) timer = setInterval(tick, 50);
   };
+});
+
+// ============ SOLO: THE LAKE'S LIFE (CLOSING) ============
+// Alston 2026-12-16: on the lake a canoe paddling across, a mother duck and her ducklings, a loon that dives and comes up
+// somewhere else, fish jumping; someone fishing off the end of the dock; a deer grazing on the verge by the road.
+if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === 'function') appSafe('lake life', () => {
+  const hsh = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
+  const pix = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); fn((x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); }); return c; };
+  // the canoe: red, pointed ends up, a paddler kneeling in it (frames: paddle left side, right side)
+  const CANOE = pix(58, 8, (P) => { for (let x = 0; x < 58; x++) { const e = Math.min(x, 57 - x), lift = e < 5 ? Math.ceil((5 - e) * 0.7) : 0;
+      for (let y = lift; y <= 4; y++) P(x, y, y === lift ? '#d8584a' : y === 4 ? '#6a1e18' : '#b03a2e'); }
+    for (let x = 6; x < 52; x++) P(x, 1, '#7a2a22'); for (let x = 2; x < 56; x++) { if (x % 3) P(x, 5, '#bcd8ea'); if (x % 4 === 1) P(x, 6, '#8ab0c8'); } });
+  const DUCK = (big, f) => pix(big ? 10 : 6, big ? 8 : 5, (P) => { if (big) {
+      for (let x = 1; x <= 8; x++) for (let y = 4; y <= 6; y++) P(x, y, y === 6 ? '#5a4632' : x > 6 ? '#6a5640' : '#8a7458');
+      P(1, 3, '#2e6a3a'); P(2, 3, '#2e6a3a'); P(1, 2, '#2e6a3a'); P(2, 2, '#3e8a4a'); P(1, 1, '#2e6a3a'); P(0, 2, '#e8b830'); P(1, 2, '#101010'); P(8, 3, '#6a5640');
+      P(3, 4, '#f4f1ea'); for (let x = 0; x < 10; x++) if ((x + f) % 3) P(x, 7, '#bcd8ea');
+    } else { for (let x = 1; x <= 4; x++) P(x, 2, '#c9a84a'); for (let x = 1; x <= 4; x++) P(x, 3, '#a8883a'); P(1, 1, '#c9a84a'); P(0, 1, '#d88a30'); P(1, 1, '#2a2a20'); for (let x = 0; x < 6; x++) if ((x + f) % 2) P(x, 4, '#bcd8ea'); } });
+  const LOON = pix(12, 7, (P) => { for (let x = 2; x <= 10; x++) for (let y = 3; y <= 5; y++) P(x, y, (x + y) % 2 && y < 5 ? '#f4f1ea' : '#1a1a1e');
+    P(1, 2, '#1a1a1e'); P(2, 2, '#1a1a1e'); P(1, 1, '#1a1a1e'); P(2, 1, '#2a3a3a'); P(0, 2, '#3a3a3e'); P(1, 1, '#c8302a'); P(2, 3, '#f4f1ea'); P(3, 3, '#1a1a1e');
+    for (let x = 0; x < 12; x++) if (x % 2) P(x, 6, '#bcd8ea'); });
+  const FISH = pix(7, 4, (P) => { [[1, 1], [2, 1], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [1, 2]].forEach(([x, y]) => P(x, y, '#b8c4c0')); P(2, 1, '#8a9a94'); P(0, 0, '#8a9a94'); P(0, 3, '#8a9a94'); P(5, 1, '#d8e0dc'); P(5, 2, '#9aa8a4'); P(4, 1, '#101010'); });
+  const DEER = (f) => pix(18, 16, (P) => { const B = '#a0703e', D = '#7a5230', L = '#e8d8b8';
+    for (let x = 4; x <= 12; x++) for (let y = 6; y <= 9; y++) P(x, y, y === 9 ? D : y === 6 ? '#b8844a' : B); P(4, 6, L); P(3, 6, L); P(3, 7, L);
+    [[5, 0], [6, 1], [11, 1], [12, 0]].forEach(([x, dx], k) => { for (let y = 10; y <= 14; y++) P(x + (y === 14 && f && k > 1 ? 1 : 0), y, k % 2 ? D : B); P(x, 15, '#2a2018'); });
+    if (f) { for (let k = 0; k < 4; k++) { P(13 + k, 8 + Math.floor(k * 0.9), B); P(13 + k, 9 + Math.floor(k * 0.9), D); } P(16, 12, B); P(17, 12, '#2a2018'); P(16, 11, '#a06a3a'); }
+    else { for (let y = 2; y <= 6; y++) { P(12, y, B); P(13, y, D); } P(13, 1, B); P(14, 1, B); P(15, 2, B); P(15, 1, D); P(16, 2, '#2a2018'); P(14, 1, '#101010'); P(12, 0, '#8a5a30'); P(11, 0, D); P(13, 0, '#6a4428'); } });
+
+  document.head.insertAdjacentHTML('beforeend', '<style>.so-lk{ position:absolute; left:0; top:0; image-rendering:pixelated; pointer-events:none; }</style>');
+  let timer = 0, els = [];
+  const stop = () => { clearInterval(timer); timer = 0; els.forEach(e => e.remove()); els = []; };
+  const baseRender = renderStreet;
+  renderStreet = function(){
+    baseRender.apply(this, arguments);
+    stop();
+    if (SO_TK !== 'lake' || !street.ground || !window.SO_ROAD || !window.SO_LAKE) return;
+    const wrap = $('path-wrap'); if (!wrap) return;
+    const S = street.S, G = SO_ROAD.geo(), E = SO_ROAD.ends(G), LK = window.SO_LAKE, LW = LK.LW;
+    const pt = (sv, off) => { const p = SO_ROAD.roadAt(sv, off, G); return { x:p.u - p.v + street.X0, y:(p.u + p.v) / 2 + street.Y0, u:p.u, v:p.v }; };
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'so-lk'; c.setAttribute('aria-hidden', 'true');
+      c.style.width = Math.round(w * S) + 'px'; c.style.height = Math.round(h * S) + 'px'; wrap.appendChild(c); els.push(c); return c; };
+    const at = (el, q, ox, oy, dz) => { el.style.transform = 'translate(' + Math.round((q.x - ox) * S) + 'px, ' + Math.round((q.y - oy) * S) + 'px)'; el.style.zIndex = objZ(q.u, q.v) + (dz || 1); };
+    const blit = (c, src, flip) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); g.save(); if (flip) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(src, 0, 0); g.restore(); };
+    const onScreen = (sv) => { const q = pt(sv, 0); return q.x > 10 && q.x < street.WW - 10; };
+    let sa = E.a, sb = E.b; while (sa < sb && !onScreen(sa)) sa += 4; while (sb > sa && !onScreen(sb)) sb -= 4;
+    if (sb - sa < 60) return;
+    const A = (k) => sa + (sb - sa) * k, anims = [];
+
+    // the canoe and its paddler
+    { const look = { skin:5, eyes:1, eyeStyle:'dot', hair:'pony', hairColor:3, face:'none', top:'crew', hat:'none', pants:'khaki', shoes:'sneaker', extra:'none', ride:'none' };
+      const boat = mk(58, 8), man = mk(SPR_W, 30), b = { sv:A(0.2), dir:1, fl:null, fr:-1 };
+      anims.push((t, dt) => { b.sv += b.dir * 0.3 * dt / 60; if (b.sv > A(0.85) || b.sv < A(0.1)) b.dir *= -1;
+        const q = pt(b.sv, -LW - 44), fl = b.dir < 0, fr = ((t / 600) | 0) % 2;
+        if (fl !== b.fl || fr !== b.fr) { b.fl = fl; b.fr = fr; blit(boat, CANOE, fl); const sp = spriteCanvas(look, fr ? 'win' : 'side-0', 'happy'), mg = man.getContext('2d'); mg.clearRect(0, 0, SPR_W, 30);
+          mg.save(); if (fl) { mg.translate(SPR_W, 0); mg.scale(-1, 1); } mg.drawImage(sp, 0, 0, SPR_W, 30, 0, 0, SPR_W, 30);
+          // the paddle, dipping one side then the other
+          mg.fillStyle = '#8a6a44'; for (let k = 0; k < 16; k++) mg.fillRect(fr ? 8 + k * 0.4 : 26 - k * 0.4, 14 + k, 1, 1); mg.fillStyle = '#c8a070'; mg.fillRect(fr ? 13 : 19, 28, 3, 2); mg.restore(); }
+        at(boat, q, 29, 5, 1); at(man, q, SPR_W / 2, 26, 2); }); }
+    // a mother duck and three ducklings in a line
+    { const ma = [DUCK(true, 0), DUCK(true, 1)], ki = [DUCK(false, 0), DUCK(false, 1)], cs = [mk(10, 8), mk(6, 5), mk(6, 5), mk(6, 5)], dk = { sv:A(0.55), dir:-1, fl:null, f:-1 };
+      anims.push((t, dt) => { dk.sv += dk.dir * 0.12 * dt / 60; if (dk.sv > A(0.75) || dk.sv < A(0.3)) dk.dir *= -1;
+        const fl = dk.dir > 0, f = ((t / 500) | 0) % 2; if (fl !== dk.fl || f !== dk.f) { dk.fl = fl; dk.f = f; blit(cs[0], ma[f], fl); for (let k = 1; k < 4; k++) blit(cs[k], ki[(f + k) % 2], fl); }
+        at(cs[0], pt(dk.sv, -LW - 16), 5, 7, 1); for (let k = 1; k < 4; k++) at(cs[k], pt(dk.sv - dk.dir * k * 9, -LW - 16 - Math.sin(t / 700 + k) * 1.5), 3, 4, 1); }); }
+    // the loon: swims, dives, comes up somewhere else
+    { const c = mk(12, 7), l = { sv:A(0.35), off:-LW - 28 }; blit(c, LOON, false); let shown = true;
+      anims.push((t) => { const tt = t % 9000; const under = tt > 6000 && tt < 7600;
+        if (under !== !shown) { shown = !under; c.style.opacity = under ? '0' : '1'; if (!under) { const h = hsh((t / 9000) | 0, 3); l.sv = A(0.15 + (h % 60) / 100); l.off = -LW - 14 - (h >>> 8) % 40; blit(c, LOON, h & 1); } }
+        if (!under) { l.sv += (tt < 6000 ? 0.02 : 0); at(c, pt(l.sv, l.off), 6, 6, 1); } }); }
+    // fish jumping: an arc out of the water and a ring where it went back in
+    { const c = mk(7, 4), ring = mk(24, 9); const rg = ring.getContext('2d'); let jump = null;
+      anims.push((t) => { const k = (t / 4200) | 0, tt = t % 4200;
+        if (!jump || jump.k !== k) { const h = hsh(k, 11); jump = { k, sv:A(0.12 + (h % 76) / 100), off:-LW - 10 - (h >>> 8) % 60, fl:!!(h & 1) }; blit(c, FISH, jump.fl); }
+        const q = pt(jump.sv, jump.off);
+        if (tt < 700) { const f = tt / 700, dx = (jump.fl ? -1 : 1) * (f - 0.5) * 14; c.style.opacity = '1'; at(c, { ...q, x:q.x + dx, y:q.y - Math.sin(Math.PI * f) * 14 }, 3.5, 2, 2); }
+        else c.style.opacity = '0';
+        rg.clearRect(0, 0, 24, 9); if (tt > 650 && tt < 1700) { const f = (tt - 650) / 1050, r = 2 + f * 9; rg.fillStyle = 'rgba(214,236,246,' + (0.9 - f * 0.8) + ')';
+          for (let a = 0; a < 48; a++) { const an = a / 48 * Math.PI * 2; rg.fillRect(Math.round(12 + Math.cos(an) * r), Math.round(4.5 + Math.sin(an) * r * 0.35), 1, 1); } }
+        at(ring, { ...q, x:q.x + (jump.fl ? -7 : 7) }, 12, 4.5, 1); }); }
+    // someone fishing off the end of the dock
+    { const look = { skin:2, eyes:0, eyeStyle:'dot', hair:'short', hairColor:4, face:'stubble', top:'crew', hat:'bucket', pants:'jeans', shoes:'boots', extra:'none', ride:'none' };
+      const c = mk(SPR_W, SPR_H), rod = mk(30, 30), q = pt(LK.dock, LK.dockEnd + 12); blit(c, spriteCanvas(look, 'side-0', 'happy'), true); at(c, q, SPR_W / 2, SPR_H - 2, 3);
+      const rg = rod.getContext('2d');
+      anims.push((t) => { const bob = Math.sin(t / 500) > 0.92 ? 2 : 0; rg.clearRect(0, 0, 30, 30); rg.fillStyle = '#3a2a1a'; for (let k = 0; k < 16; k++) rg.fillRect(14 - k, 14 - Math.round(k * 0.7), 1, 1);
+        rg.fillStyle = 'rgba(240,240,240,.7)'; for (let y = 3; y < 24 + bob; y++) rg.fillRect(0, y, 1, 1); rg.fillStyle = '#d8302a'; rg.fillRect(0, 24 + bob, 2, 2);
+        at(rod, { ...q, x:q.x - 12, y:q.y - 24 }, 0, 0, 4); }); }
+    // a deer on the verge, grazing, now and then lifting its head
+    { const c = mk(18, 16), q = pt(A(0.28), -RH_LAKE()), fr = [DEER(0), DEER(1)]; let last = -1; at(c, q, 9, 15, 1);
+      anims.push((t) => { const f = (t % 7000) < 4600 ? 1 : 0; if (f !== last) { last = f; blit(c, fr[f], false); } }); }
+
+    let last = performance.now();
+    const tick = () => { const t = performance.now(), dt = Math.min(200, t - last); last = t; anims.forEach(fn => fn(t, dt)); };
+    tick();
+    if (!reduceMotion) timer = setInterval(tick, 50);
+  };
+  const RH_LAKE = () => (window.SO_LAKE ? window.SO_LAKE.SH - 4 : 26);
 });
 
 // ============ COMING SOON LESSONS ============
