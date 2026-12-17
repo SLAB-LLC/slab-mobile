@@ -1789,3 +1789,16 @@ if (typeof RIDES !== 'undefined' && RIDES.skateboard) appSafe('podium tricks', (
   document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive:false });
   document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive:false });
 })();
+
+// ---- the street keeps the Lab's width ----
+// renderStreet sizes the street to #path-wrap. Drawn while the Lab is covered or hidden (the plane scene when a visit to
+// Zak's app loads, the Vault during the tour) the wrap has no width and the street falls back to 360px, which left a
+// black strip down the right of a wider phone (Alston, 2026-12-16). Redraw once the Lab's width isn't the one drawn.
+if (window.ResizeObserver && document.getElementById('path-wrap')) {
+  let streetFitT = 0;
+  new ResizeObserver(() => {
+    const w = document.getElementById('path-wrap').clientWidth;
+    if (!w || !street.S || !street.WW || Math.abs(w - street.WW * street.S) <= street.S + 1) return;
+    clearTimeout(streetFitT); streetFitT = setTimeout(() => { try { renderCourse(); } catch (e) {} }, 60);
+  }).observe(document.getElementById('path-wrap'));
+}
