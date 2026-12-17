@@ -17166,8 +17166,12 @@ if (APP && basicsOn() && !(APP.features.companyLessons && APP.lessons && APP.les
     return { id:l.id, title:`${k + 1}. ${l.title}`, description:null, status, video:{ type:'chad', url:null, duration:l.mins * 60 }, quiz:l.quiz, passMark:2 };
   });
   categories.splice(0, categories.length, { title:BASICS_UNIT, meta:`${BASICS.length} trainings`, subs });
+  // the name screen's porch heckler is the Intro boss: keep his look before the bosses go, or the name screen
+  // throws and Next never wires up (a new Free rep was stuck there)
+  const heckLook = BOSSES['Intro'] && BOSSES['Intro'].look;
   Object.keys(BOSSES).forEach(k => delete BOSSES[k]);
   BOSSES[BASICS_UNIT] = BASICS_BOSS;
+  if (heckLook && typeof heckle === 'function') { const baseHeckle = heckle; heckle = function(name){ BOSSES['Intro'] = { look:heckLook }; try { baseHeckle(name); } finally { delete BOSSES['Intro']; } }; }
   APP.labOpen = true;
   const banner = $('solo-banner'); if (banner) banner.remove();      // "the Lab opens when you join a company" no longer holds
 });
@@ -17996,6 +18000,50 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 const INTRO_KEY = () => 'slab.intro.' + ((APP && APP.me.id) || 'me');
 const introSeen = () => { try { return !!localStorage.getItem(INTRO_KEY()); } catch (e) { return true; } };
+
+// ---- Rookie or Vet (Duncan 2026-12-17) ----
+// A rep with no company picks one on the intro's first screen. The only difference is how the Vault opens:
+// a rookie passes off every Sales Basics training and beats the boss, a vet passes off one training. That gate
+// lives in tools/game/basics.js and reads soloLevel(); nothing else changes (lessons stay in order for both, so
+// this is not ME.level, which would open every door). Kept on this phone and in the rep's own sign-in profile
+// (user_metadata.solo_level via 'saveSoloLevel'), so it comes back after a reinstall. null until they pick.
+// Listen for the 'slab:soloLevel' event on document to hear when it is picked or arrives from the server.
+const SOLO_LEVEL_KEY = () => 'slab.soloLevel.' + ((APP && APP.me.id) || 'me');
+let soloLevelNow = (() => { try { const v = localStorage.getItem(SOLO_LEVEL_KEY()); return v === 'vet' || v === 'rookie' ? v : null; } catch (e) { return null; } })();
+function soloLevel(){ return soloLevelNow; }
+function soloLevelKeep(v){
+  soloLevelNow = v; try { localStorage.setItem(SOLO_LEVEL_KEY(), v); } catch (e) {}
+  document.dispatchEvent(new CustomEvent('slab:soloLevel', { detail:v }));
+}
+function soloLevelSet(lv){
+  soloLevelKeep(lv === 'vet' ? 'vet' : 'rookie');
+  if (APP && typeof appCall === 'function') appCall('saveSoloLevel', { level:soloLevelNow }).catch(() => {});
+}
+if (APP && APP.me && APP.me.solo && typeof appCall === 'function') appCall('getSoloLevel').then(v => { if ((v === 'vet' || v === 'rookie') && v !== soloLevelNow) soloLevelKeep(v); }).catch(() => {});
+
+// The question itself sits in the sign-up, between "What's your name?" and "Build your rep" (Duncan 2026-12-17):
+// just the two words, each with a pixel icon. No skip: the Vault rule hangs on it. Uses the intro's card styles.
+const SOLO_LV_ICON = { rookie: ['.##########.', '.#oooooooo#.', '.#o##oo##o#.', '.#o##oo##o#.', '.#oooooooo#.', '.#oooooooo#.', '.#ooooooKo#.', '.#oooooooo#.', '.#o##oo##o#.', '.#o##oo##o#.', '.#oooooooo#.', '############'],
+  vet: ['GGGGGGGGGGGG', 'G.GHGGGGGD.G', 'G.GHGGGGGD.G', 'GG.GHGGGD.GG', '.GGGHGGGDGG.', '...GGGGGD...', '....GGGD....', '.....GD.....', '.....GD.....', '....GGDD....', '...DDDDDD...', '...DDDDDD...'] };
+const SOLO_LV_INK = { '#':'#a8460c', o:'#F4711E', K:'#2a1405', G:'#f3c44e', H:'#fff1b8', D:'#b8862b' };
+const soloLvIcon = (lv) => `<svg class="in-lvi" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${SOLO_LV_ICON[lv].map((r, y) => [...r].map((c, x) => SOLO_LV_INK[c] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${SOLO_LV_INK[c]}"/>` : '').join('')).join('')}</svg>`;
+function soloLevelAsk(el, next){
+  el.innerHTML = `<div class="in-pick in-lvs"><h2>ROOKIE OR VET?</h2><p>Have you knocked doors before, ${esc(meName())}?</p>
+    ${['rookie', 'vet'].map(lv => `<button class="in-card in-lv" type="button" data-lv="${lv}">${soloLvIcon(lv)}<span><b>${lv.toUpperCase()}</b></span></button>`).join('')}</div>`;
+  let chosen = false;
+  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
+    if (chosen) return; chosen = true;
+    haptic('success'); if (typeof introSfx === 'function') introSfx('pop');
+    soloLevelSet(b.dataset.lv);
+    b.style.borderColor = '#F4711E';
+    setTimeout(next, 260);
+  });
+}
+// a new rep with no company: after their name, before they build their rep
+if (APP && APP.me && APP.me.solo && typeof basicsOn === 'function' && basicsOn() && typeof obLook === 'function') {
+  const soloBaseLook = obLook;
+  obLook = function(){ const ob = $('onboard'); if (ob && !soloLevel()) soloLevelAsk(ob, () => soloBaseLook.apply(this, arguments)); else soloBaseLook.apply(this, arguments); };
+}
 const INTRO_W = 180, INTRO_H = 150, INTRO_GROUND = 132;
 // First-person pictures. build.py fills this from tools/game/intro-art/<CODE>.webp (D1, C3, RIDE, DROP1 ...): one
 // picture per scene, seen through the rep's own eyes. A scene with its picture shows that, with a slow push-in and
@@ -18164,6 +18212,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .in-pick p{ margin:0 0 10px; text-align:center; font:500 15px/1.45 'Barlow', sans-serif; color:#a9a9a4; }
   .in-card{ display:flex; align-items:center; gap:16px; width:100%; min-height:112px; padding:14px; border:2px solid rgba(255,255,255,.14); border-radius:18px; background:#131317; color:#f3f2ee; text-align:left; cursor:pointer; transition:opacity .3s, transform .15s; }
   .in-card:active{ transform:scale(.98); border-color:#F4711E; }
+  .in-lv{ justify-content:center; gap:22px; min-height:120px; }
+  #onboard .in-lvs{ background:#050507; padding-top:40px; }
+  .in-lvi{ flex:none; width:60px; height:60px; image-rendering:pixelated; }
+  .in-lv b{ font:400 22px/1.4 'Press Start 2P', 'Courier Prime', monospace !important; letter-spacing:.02em; min-width:6.2em; }
   .in-thumb{ flex:none; width:112px; height:82px; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:inset 0 0 0 2px rgba(255,255,255,.08); }
   .in-card b{ display:block; font:700 19px/1.2 'Barlow', sans-serif; } .in-card span span{ display:block; margin-top:4px; font:400 14px/1.35 'Barlow', sans-serif; color:#a9a9a4; }
   .in-zoom{ position:absolute; z-index:5; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:0 20px 60px rgba(0,0,0,.6);

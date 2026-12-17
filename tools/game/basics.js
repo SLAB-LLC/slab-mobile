@@ -541,8 +541,12 @@ if (APP && basicsOn() && !(APP.features.companyLessons && APP.lessons && APP.les
     return { id:l.id, title:`${k + 1}. ${l.title}`, description:null, status, video:{ type:'chad', url:null, duration:l.mins * 60 }, quiz:l.quiz, passMark:2 };
   });
   categories.splice(0, categories.length, { title:BASICS_UNIT, meta:`${BASICS.length} trainings`, subs });
+  // the name screen's porch heckler is the Intro boss: keep his look before the bosses go, or the name screen
+  // throws and Next never wires up (a new Free rep was stuck there)
+  const heckLook = BOSSES['Intro'] && BOSSES['Intro'].look;
   Object.keys(BOSSES).forEach(k => delete BOSSES[k]);
   BOSSES[BASICS_UNIT] = BASICS_BOSS;
+  if (heckLook && typeof heckle === 'function') { const baseHeckle = heckle; heckle = function(name){ BOSSES['Intro'] = { look:heckLook }; try { baseHeckle(name); } finally { delete BOSSES['Intro']; } }; }
   APP.labOpen = true;
   const banner = $('solo-banner'); if (banner) banner.remove();      // "the Lab opens when you join a company" no longer holds
 });
