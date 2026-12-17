@@ -245,6 +245,16 @@ function joinSetup() {
     .bt-jn .bt-go[disabled]{ opacity:0.55; }
     .bt-jn .bt-again{ margin-top:14px; align-self:center; background:none; border:0; color:inherit; font:inherit; font-size:12px; text-decoration:underline; text-underline-offset:3px; text-shadow:inherit; cursor:pointer; }
     .bt-jn .bt-again[disabled]{ opacity:0.5; text-decoration:none; }
+    .bt-idc{ position:relative; margin:2px 0 6px; border:2px solid #ff8a2a; padding:10px; box-shadow:0 0 14px rgba(244,113,30,0.5), inset 0 0 12px rgba(244,113,30,0.18); background:rgba(244,113,30,0.05); }
+    .bt-idc h4{ margin:0 0 8px; display:flex; justify-content:space-between; font:700 11px/1 'Courier Prime', ui-monospace, monospace; letter-spacing:0.22em; color:#ffd0a8; }
+    .bt-idc .row{ display:flex; gap:10px; }
+    .bt-idc .av{ flex:none; width:64px; height:80px; border:2px dashed #ff8a2a; display:grid; place-items:center; font-size:8px; letter-spacing:0.14em; text-align:center; opacity:0.8; }
+    .bt-idc .f{ flex:1; min-width:0; }
+    .bt-idc .f span{ display:block; font-size:8px; letter-spacing:0.22em; opacity:0.8; }
+    .bt-idc .v{ font-weight:700; font-size:14px; color:#ffd0a8; border-bottom:1px solid rgba(255,138,42,0.6); padding:1px 0 3px; margin-bottom:5px; min-height:21px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bt-idc .v.sm{ font-size:12px; }
+    .bt-idc .stamp{ position:absolute; right:10px; bottom:8px; transform:rotate(-12deg); border:2px solid #ffb070; padding:5px 6px 4px; font:700 10px/1 'Courier Prime', ui-monospace, monospace; letter-spacing:0.12em; }
+    .bt-idc .bc{ height:18px; margin-top:6px; width:58%; opacity:0.75; background:repeating-linear-gradient(90deg, #ff8a2a 0 2px, transparent 2px 4px, #ff8a2a 4px 5px, transparent 5px 8px); }
     .bt-ind{ display:grid; gap:10px; }
     .bt-ind button{ position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:16px 14px; border:2px solid rgba(255,138,42,0.35); background:rgba(244,113,30,0.04); color:rgba(255,176,112,0.5); font:700 15px/1 'Courier Prime', ui-monospace, monospace; letter-spacing:0.12em; text-shadow:none; cursor:pointer; }
     .bt-ind button small{ font-size:10px; letter-spacing:0.16em; font-weight:400; }
@@ -270,12 +280,16 @@ function joinSetup() {
     <section data-step="industry" hidden><h2>STEP 1</h2><h3>What do you sell?</h3>
       <div class="bt-ind">${JOIN_INDUSTRIES.map(([id, name, open]) => `<button type="button" data-ind="${id}" class="${open ? 'open' : ''}"><span>${name}</span><small>${open ? 'OPEN' : 'LOCKED · COMING SOON'}</small>${open ? bugs : ''}</button>`).join('')}</div>
       <div class="bt-note" id="bt-jn-note" aria-live="polite"></div></section>
-    <section data-step="account" hidden><h2>STEP 2</h2><h3>Make your free account</h3>
+    <section data-step="account" hidden><h2>STEP 2 · PRINTING YOUR ROOKIE ID...</h2>
+      <div class="bt-idc" aria-hidden="true"><h4><span>SLAB LAB</span><span>ROOKIE ID</span></h4>
+        <div class="row"><div class="av">YOUR<br>AVATAR<br>IS<br>NEXT</div>
+        <div class="f"><span>NAME</span><div class="v" id="bt-idc-name">_</div><span>EMAIL</span><div class="v sm" id="bt-idc-email">_</div><span>RANK</span><div class="v" id="bt-idc-rank">ROOKIE · 0 XP</div></div></div>
+        <div class="bc"></div><div class="stamp">FREE</div></div>
       <form id="bt-jn-acct" novalidate>
         <label for="bt-jn-name">YOUR NAME</label><input id="bt-jn-name" type="text" autocomplete="name" autocapitalize="words" placeholder="First Last" maxlength="60">
         <label for="bt-jn-email">EMAIL</label><input id="bt-jn-email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" placeholder="you@email.com">
         <label for="bt-jn-pw">PASSCODE (8 OR MORE)</label><input id="bt-jn-pw" type="password" autocomplete="new-password" placeholder="••••••••">
-        <button class="bt-go" type="submit">&gt; SEND MY CODE_</button>
+        <button class="bt-go" type="submit">&gt; PRINT MY ID_</button>
       </form>
       <div class="bt-note" id="bt-jn-acct-note" aria-live="polite"></div></section>
     <section data-step="code" hidden><h2>STEP 3</h2><h3>Check your email</h3>
@@ -296,6 +310,14 @@ function joinSetup() {
   };
   // the account being made: what they sell, and what they typed (kept so the code step can log them in)
   const acct = { industry:'pest', name:'', email:'', pw:'' };
+  // the Rookie ID card prints itself while they type
+  const idc = () => {
+    $('bt-idc-name').textContent = $('bt-jn-name').value.trim().toUpperCase() || '_';
+    $('bt-idc-email').textContent = $('bt-jn-email').value.trim() || '_';
+    const ind = (JOIN_INDUSTRIES.find(i => i[0] === acct.industry) || [])[1];
+    $('bt-idc-rank').textContent = 'ROOKIE · ' + (ind ? String(ind).toUpperCase() : '0 XP');
+  };
+  ['bt-jn-name', 'bt-jn-email'].forEach(id => $(id).addEventListener('input', idc));
   let jnBusy = false, againAt = 0;
   const jnErr = (m) => 'ERR: ' + String(m || 'something went wrong').replace(/^Error:\s*/, '').replace(/network request failed|failed to fetch/i, 'no signal. Check your connection');
   const sendCode = async (note) => {
@@ -357,7 +379,7 @@ function joinSetup() {
     }
     haptic('success');
     acct.industry = ind.dataset.ind;
-    step('account');
+    step('account'); idc();
   });
 }
 if (JOIN_LIVE) joinSetup();
