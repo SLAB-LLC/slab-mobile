@@ -63,7 +63,7 @@ export default function NotificationPromptModal({
             <PixelText text="NOTIFICATIONS" px={5} color={CRT.bright} />
           </View>
           <Text style={[crtStyles.body, styles.subtitle]}>
-            &gt; Allow all of them, so you never miss what the team is doing.
+            &gt; Allow all of them, so you never miss a big day, a new training or a rank change.
           </Text>
 
           <View style={styles.benefits}>

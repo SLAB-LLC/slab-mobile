@@ -1045,7 +1045,19 @@ if (APP && basicsOn()) appSafe('intro', () => {
   try { localStorage.setItem(SOLO_SEEN, '1'); } catch (e) {}
   // new reps: the character builder ends on the tour; the story goes between the two
   const introBaseTour = runTour;
-  runTour = function(){ if (introSeen()) introBaseTour(); else introOpen(introBaseTour); };
+  runTour = function(){ freeTourWords(); if (introSeen()) introBaseTour(); else introOpen(introBaseTour); };
+  // Free reps' tour (Duncan 2026-12-17): solo.js's tour runs after basics.js and talks about Marshall, three courses and a
+  // manager, so a Free rep's lines are set here, when the tour starts. Pro and company reps keep theirs.
+  const FREE_TOUR = {
+    '#xp-pill': () => 'This is your XP. Every training, quiz and boss adds to it, and more XP unlocks more gear.',
+    '#so-courses': () => 'This is the Lab. Sales Basics is yours: seven trainings with Chad, then the boss. The other neighborhoods open with SLAB Pro.',
+    '#vx .vx-reps': () => 'This is the Vault: real pitches, full days of top reps knocking doors. ' + (typeof basicsVaultLocked === 'function' && basicsVaultLocked() ? basicsVaultLine() : 'Pick a rep and listen door by door while you drive.'),
+    '.nav-marshall': () => 'Tap Chad to text him a question. He knows the basics and you get three a day. Marshall answers in SLAB Pro.',
+  };
+  const freeTourWords = () => {
+    if (typeof chadOn !== 'function' || !chadOn() || typeof TOUR === 'undefined') return;
+    TOUR.forEach(t => { const fn = FREE_TOUR[t.sel]; if (fn) Object.defineProperty(t, 'text', { configurable:true, get: fn, set(){} }); });
+  };
   // reps who already have a look see it once, on their next open
   setTimeout(() => { if (!introSeen() && ME.onboarded && !document.querySelector('.coach, #onboard, #intro')) introOpen(); }, 1400);
   // SLAB admins can watch it again from the plan card
