@@ -4571,13 +4571,18 @@ if (typeof GEAR !== 'undefined' && typeof SLOT_DRAW !== 'undefined' && typeof SL
     document.body.appendChild(w);
     requestAnimationFrame(() => w.classList.add('on'));
   }
+  // Each street's card shows once per account (Alston 2026-12-16): the streets already shown are kept on the phone, and
+  // a rep who owns a set already counts as shown. Pieces that went missing come back quietly.
+  const shownKey = 'slab.areaFitsShown.' + ((typeof APP !== 'undefined' && APP && APP.me && APP.me.id) || 'demo');
+  const shown = () => { try { const v = JSON.parse(localStorage.getItem(shownKey) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch (e) { return new Set(); } };
+  const markShown = (key) => { const s = shown(); if (s.has(key)) return; s.add(key); try { localStorage.setItem(shownKey, JSON.stringify([...s])); } catch (e) {} };
   const grant = (key, show) => {
     if (!ME || !ME.look) return;
     const have = new Set(ME.look.limited || []); let added = false;
     setIds(key).forEach(id => { if (!have.has(id)) { have.add(id); added = true; } });
-    if (!added) return;
+    if (!added) { markShown(key); return; }
     ME.look.limited = [...have]; saveMe();
-    if (show) { queue.push(key); setTimeout(next, 1600); }
+    if (show && !shown().has(key)) { markShown(key); queue.push(key); setTimeout(next, 1600); }
   };
   const baseComplete = completeLesson;
   completeLesson = function(subRef){

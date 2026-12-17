@@ -2856,6 +2856,17 @@ const VISIT = (() => { try {
   return v;
 } catch (e) { return null; } })();
 
+// ---- the look since sign-in ----
+// The app builds the page's start data once per sign-in, the rep's look with it. A reload inside that session (the
+// Zak ad, Back to my app) brought back the look from sign-in and lost what was earned or changed since; the next save
+// wrote that older look over the newer one, and a finished street handed its outfit out again (Alston 2026-12-16).
+// Every save also keeps the look in sessionStorage, which lasts as long as this page session; a reload starts from it.
+(() => { try {
+  const A = window.SLAB_APP; if (!A || !A.me || !A.me.id) return;
+  const kept = JSON.parse(sessionStorage.getItem('slab.look.' + A.me.id) || 'null');
+  if (kept && typeof kept === 'object' && !Array.isArray(kept)) A.me.look = Object.assign({}, A.me.look || {}, kept);
+} catch (e) {} })();
+
 
 const APP = window.SLAB_APP || null;
 let currentXP = APP ? APP.me.xp : 340;
@@ -9392,6 +9403,8 @@ let appSaveTimer = 0;
 function appSaveMe(){
   if (!APP) return;
   clearTimeout(appSaveTimer);
+  // kept for a reload in this session (tools/game/visit.js, "the look since sign-in")
+  try { if (APP.me && APP.me.id) sessionStorage.setItem('slab.look.' + APP.me.id, JSON.stringify({ ...ME.look, shout: ME.shout || '' })); } catch (e) {}
   appSaveTimer = setTimeout(() => appSend('saveLook', { look: { ...ME.look, shout: ME.shout || '' } }), 700);
 }
 // The podium message rides along in the saved look, so it shows on every phone. A message set on this
@@ -25879,13 +25892,18 @@ if (typeof GEAR !== 'undefined' && typeof SLOT_DRAW !== 'undefined' && typeof SL
     document.body.appendChild(w);
     requestAnimationFrame(() => w.classList.add('on'));
   }
+  // Each street's card shows once per account (Alston 2026-12-16): the streets already shown are kept on the phone, and
+  // a rep who owns a set already counts as shown. Pieces that went missing come back quietly.
+  const shownKey = 'slab.areaFitsShown.' + ((typeof APP !== 'undefined' && APP && APP.me && APP.me.id) || 'demo');
+  const shown = () => { try { const v = JSON.parse(localStorage.getItem(shownKey) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch (e) { return new Set(); } };
+  const markShown = (key) => { const s = shown(); if (s.has(key)) return; s.add(key); try { localStorage.setItem(shownKey, JSON.stringify([...s])); } catch (e) {} };
   const grant = (key, show) => {
     if (!ME || !ME.look) return;
     const have = new Set(ME.look.limited || []); let added = false;
     setIds(key).forEach(id => { if (!have.has(id)) { have.add(id); added = true; } });
-    if (!added) return;
+    if (!added) { markShown(key); return; }
     ME.look.limited = [...have]; saveMe();
-    if (show) { queue.push(key); setTimeout(next, 1600); }
+    if (show && !shown().has(key)) { markShown(key); queue.push(key); setTimeout(next, 1600); }
   };
   const baseComplete = completeLesson;
   completeLesson = function(subRef){
