@@ -2563,6 +2563,7 @@ if (typeof mountCreator === 'function' && typeof drawSprite === 'function') appS
     /* TV off: a black glass panel with a faint sheen; turning off folds the picture into a bright line, on flashes it back */
     .hb-tv-off{ position:absolute; pointer-events:none; opacity:0; background:linear-gradient(135deg, #15171c 0%, #07080a 45%, #101216 60%, #050506 100%); }
     .hb-tv-off.on{ opacity:1; }
+    .hb-tv-wire{ position:absolute; background:#3b3d46; box-shadow:1px 0 0 rgba(255,255,255,.06); }
     .hb-tv-off::after{ content:''; position:absolute; left:0; right:0; top:50%; height:2px; margin-top:-1px; background:#e9fff4; box-shadow:0 0 8px #bfffe0; opacity:0; }
     .hb-tv-off.to-off::after{ animation:hbTvOff .45s ease-in forwards; }
     .hb-tv-off.to-on{ animation:hbTvOn .35s ease-out forwards; }
@@ -3199,6 +3200,11 @@ if (typeof mountCreator === 'function' && typeof drawSprite === 'function') appS
       const tvOff = document.createElement('div'); tvOff.className = 'hb-tv-off'; tvOff.setAttribute('aria-hidden', 'true');
       Object.assign(tvOff.style, { left:tr.x * k + 'px', top:tr.y * k + 'px', width:tr.w * k + 'px', height:tr.h * k + 'px' });
       scene.insertBefore(tvOff, tv.nextSibling);
+      // the pool lamp's two wires hang in front of the TV: hidden by a lit picture, seen across the dark screen
+      { const Lm = L.lamp; [Lm.Z - 0.5, Lm.Z + 0.5].forEach(Z => { const a = P(Lm.X, CEIL, Z), b = P(Lm.X, Lm.Y + 0.14, Z);
+          if (a.x < tr.x || a.x > tr.x + tr.w) return; const w = document.createElement('i'); w.className = 'hb-tv-wire';
+          Object.assign(w.style, { left:(a.x - tr.x) * k + 'px', top:Math.max(0, a.y - tr.y) * k + 'px', width:Math.max(1, k) + 'px', height:(Math.min(b.y, tr.y + tr.h) - Math.max(a.y, tr.y)) * k + 'px' });
+          tvOff.appendChild(w); }); }
       const tvHit = document.createElement('button'); tvHit.type = 'button'; tvHit.className = 'hb-tv-hit';
       Object.assign(tvHit.style, { left:tr.x * k + 'px', top:tr.y * k + 'px', width:tr.w * k + 'px', height:tr.h * k + 'px' });
       scene.appendChild(tvHit);
