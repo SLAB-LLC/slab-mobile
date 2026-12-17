@@ -28,3 +28,52 @@ if (!(APP && APP.brand && APP.brand.skin)) appSafe('pixel nav', () => {
     b.insertBefore(img, b.firstChild);
   });
 });
+
+
+// ============ PIXEL PROGRESS BAR ============
+// Duncan 2026-12-17 (option C): the Lab's Overall progress bar is a pixel loading bar: thick frame in the company
+// color, moving stripes, a spark at the front edge. One bar only: while the Vault is still locked, a small pixel
+// vault door sits on the bar where it opens (Free Rookie and company rookies: the end; Free Vet: after one
+// lesson) and disappears once it's open. An XP-gated Vault has no spot on a lesson bar, so it gets no door.
+function pixVaultAt(total){
+  if (!(currentXP < audioUnlockXP)) return null;
+  try { if (basicsVaultLocked()) return basicsIsVet() ? Math.min(1, 1 / Math.max(1, total)) : 1; } catch (e) {}
+  try { if (labVaultLocked()) return 1; } catch (e) {}
+  return null;
+}
+if (!(APP && APP.brand && APP.brand.skin)) appSafe('pixel progress bar', () => {
+  document.documentElement.classList.add('pixbar');
+  document.head.insertAdjacentHTML('beforeend', `<style>
+  .pixbar .stat-progress .pb-wrap{ position:relative; margin:8px 5px 2px; }
+  .pixbar .stat-progress .unit-bar{ height:16px; gap:0; background:#141418; box-shadow:0 0 0 3px #000, 0 0 0 5px var(--amber); }
+  .pixbar .stat-progress .unit-seg{ border-radius:0; background:transparent; overflow:hidden; }
+  .pixbar .stat-progress .unit-seg + .unit-seg{ border-left:2px solid #000; }
+  .pixbar .stat-progress .unit-seg b{ border-radius:0; background:repeating-linear-gradient(-45deg, var(--amber) 0 6px, rgba(255,255,255,.35) 6px 7px, var(--amber) 7px 12px); background-size:17px 17px; animation:pb-move .8s linear infinite; box-shadow:inset 0 3px 0 rgba(255,255,255,.25), inset 0 -3px 0 rgba(0,0,0,.25); }
+  .pixbar .stat-progress .unit-seg b::after{ display:none; }
+  .pixbar .stat-progress .unit-seg.full b{ box-shadow:inset 0 3px 0 rgba(255,255,255,.25), inset 0 -3px 0 rgba(0,0,0,.25); }
+  @keyframes pb-move{ to{ background-position:17px 0; } }
+  .pb-spark{ position:absolute; top:3px; width:5px; height:5px; background:#fff; box-shadow:0 0 6px #fff, 0 0 12px var(--amber); transform:translateX(-5px); transition:left .9s var(--ease-out); animation:pb-twinkle 1s steps(2) infinite; pointer-events:none; }
+  @keyframes pb-twinkle{ 50%{ opacity:.45; } }
+  .pb-vault{ position:absolute; top:50%; width:26px; height:26px; image-rendering:pixelated; transform:translate(-50%, -50%); filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 4px var(--amber)); pointer-events:none; transition:left .9s var(--ease-out), opacity .4s ease; }
+  .pb-vault.end{ transform:translate(-70%, -50%); }
+  @media (prefers-reduced-motion: reduce){ .pixbar .stat-progress .unit-seg b, .pb-spark{ animation:none; } }
+  </style>`);
+  const bar = $('unit-bar'); if (!bar) return;
+  const wrap = document.createElement('div'); wrap.className = 'pb-wrap';
+  bar.parentNode.insertBefore(wrap, bar); wrap.appendChild(bar);
+  wrap.insertAdjacentHTML('beforeend', `<i class="pb-spark" aria-hidden="true" hidden></i><img class="pb-vault" src="${NAV_PIX.recordings}" alt="" aria-hidden="true" hidden>`);
+  const spark = wrap.querySelector('.pb-spark'), door = wrap.querySelector('.pb-vault');
+  const place = () => {
+    const all = categories.flatMap(c => c.subs), total = all.length || 1;
+    const f = all.filter(s => s.status === 'done').length / total;
+    spark.hidden = !(f > 0 && f < 1); spark.style.left = (f * 100) + '%';
+    const at = pixVaultAt(total);
+    door.hidden = at == null;
+    if (at != null) { door.style.left = (at * 100) + '%'; door.classList.toggle('end', at >= 1); }
+  };
+  const baseUpdate = updateProgressUI;
+  updateProgressUI = function(){ const r = baseUpdate.apply(this, arguments); try { place(); } catch (e) {} return r; };
+  const baseLocks = applyLockStates;
+  applyLockStates = function(){ const r = baseLocks.apply(this, arguments); try { place(); } catch (e) {} return r; };
+  place();
+});
