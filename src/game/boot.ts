@@ -143,7 +143,7 @@ export interface GameBoot {
   /** Ads for Free reps; empty for everyone else */
   ads: GameAd[]
   /** library: false keeps the Library tab locked while the company's library is being filled */
-  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean; throwdown: boolean; placeholders: boolean }
+  features: { vaultUnlockXp: number; chatUnlockXp: number; monthlyPrize: boolean; companyLessons: boolean; library: boolean; aceLibrary: boolean; extraRides: string[]; extraGear: string[]; summerPassOff: boolean; throwdown: boolean; placeholders: boolean; bossXp: number; bossRematchXp: number }
   brand: {
     cobrand: string
     accent: string
@@ -642,6 +642,9 @@ export async function buildGameBoot(args: {
         // Solo reps have no lessons to earn XP from, so their Vault is open from the start
         vaultUnlockXp: solo ? 0 : features.vaultUnlockXp,
         chatUnlockXp: features.chatUnlockXp,
+        // what a boss win pays (the server grants the same amount), so the win card says it (tools/game/labbosses.js)
+        bossXp: features.xp.bossFirstWin,
+        bossRematchXp: features.xp.bossRematch,
         // Ace runs the monthly prize even if its config row predates the switch
         monthlyPrize: features.monthlyPrize || ace,
         companyLessons: !!features.companyLessons,

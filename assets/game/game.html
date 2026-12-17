@@ -6080,7 +6080,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProfi
 // One boss guards the end of each unit. Each round the homeowner throws an objection and the rep picks a
 // response: a perfect answer lands a big hit, an OK one lands a small hit and gets countered, a bad one
 // whiffs and gets countered hard. Knock their resistance to zero in three rounds to close the sale.
-const BOSS_XP = 40, BOSS_REMATCH_XP = 10;
+let BOSS_XP = 40, BOSS_REMATCH_XP = 10;
 const HIT = { best:45, ok:25, bad:0 };
 const COUNTER = { best:0, ok:15, bad:40 };
 const BOSSES = {
@@ -6184,7 +6184,7 @@ const bossBeaten = {};
 const bossStatus = (unit) => {
   if (bossBeaten[unit]) return 'beaten';
   const cat = categories.find(c => c.title === unit);
-  return (ME.level === 'vet' || (cat && cat.subs.every(s => s.status === 'done'))) ? 'ready' : 'locked';
+  return (ME.level === 'vet' || (cat && cat.subs.every(s => s.soon || s.status === 'done'))) ? 'ready' : 'locked';
 };
 
 function bossNodeHTML(item){
@@ -25088,6 +25088,28 @@ if (APP && !APP.me.solo) appSafe('lab vault gate', () => {
   document.addEventListener('click', () => { if (was) setTimeout(() => { try { if (!labVaultLocked()) applyLockStates(); } catch (e) {} }, 600); }, true);
   applyLockStates(); try { applyVaultLock(); } catch (e) {}
 });
+
+// ============ LAB BOSSES: XP FROM THE COMPANY, AND ACE'S THREE OPTIONAL FIGHTS ============
+// A boss win pays what the company set (features.xp.bossFirstWin / bossRematch; the server grants that amount),
+// so the win card says the same number instead of the built-in 40 / 10.
+if (APP && APP.features) {
+  if (APP.features.bossXp > 0) BOSS_XP = APP.features.bossXp;
+  if (APP.features.bossRematchXp > 0) BOSS_REMATCH_XP = APP.features.bossRematchXp;
+}
+
+// Alston, 2026-12-16: Ace's Lab has three boss fights, one at the end of At the Door (Brenda the Brush-Off),
+// Closing (Sheila the Stall) and Completing the Sale (Frank the Fine Print). They're optional: a first win pays
+// Ace's boss XP (100), but nothing waits on them. Lessons unlock in order without them (the path is lessons only),
+// the rookie Vault opens on lessons alone (vaultgate.js), and the summer pass-off leaves them out.
+const ACE_LAB_BOSSES = { 'At the Door':'Intro', 'Closing':'Closing', 'Completing the Sale':'Contract' };
+if (APP && APP.brand && APP.brand.isAce && !APP.me.solo && typeof BOSSES !== 'undefined') appSafe('ace lab bosses', () => {
+  Object.entries(ACE_LAB_BOSSES).forEach(([unit, key]) => { if (!BOSSES[unit] && BOSSES[key]) BOSSES[unit] = BOSSES[key]; });
+  if (typeof smNeeds === 'function') {
+    const baseNeeds = smNeeds;
+    smNeeds = function(){ const n = baseNeeds.apply(this, arguments); n.bosses = []; return n; };
+  }
+});
+
 
 // ============ MULTIPLE EXTRAS ============
 // Alston 2026-12-09: in every company a rep can wear several extras at once, as long as they don't sit in the
