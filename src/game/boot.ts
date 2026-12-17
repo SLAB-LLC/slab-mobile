@@ -38,12 +38,16 @@ export interface GameAd {
   url: string | null
   image: string | null
   weight: number
+  /** the spots it may show in (board, vault, lesson, quiz, break, reward); empty = every spot */
+  placements: string[]
+  /** the sponsor's color, #rrggbb, or null for SLAB orange */
+  accent: string | null
 }
 
 /** The ads running today; empty for Pro reps, and until the table exists */
 export async function loadAds(plan: GamePlan | null, always = false): Promise<GameAd[]> {
   if (!always && (!plan || plan.plan !== 'free')) return []
-  const { data, error } = await supabase.from('house_ads').select('id, sponsor, title, body, cta_label, url, image_url, weight, starts_on, ends_on').eq('active', true).limit(40)
+  const { data, error } = await supabase.from('house_ads').select('*').eq('active', true).limit(40)
   if (error) return []
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' })
   return ((data ?? []) as any[])
@@ -57,6 +61,9 @@ export async function loadAds(plan: GamePlan | null, always = false): Promise<Ga
       url: a.url === 'pro' || /^https:\/\//i.test(a.url ?? '') ? a.url : null,
       image: /^https:\/\//i.test(a.image_url ?? '') ? a.image_url : null,
       weight: a.weight ?? 1,
+      // select('*') so the app keeps working before sql/ad-placements-migration.sql adds these
+      placements: Array.isArray(a.placements) ? a.placements.filter((x: unknown) => typeof x === 'string') : [],
+      accent: /^#[0-9a-f]{6}$/i.test(a.accent ?? '') ? a.accent : null,
     }))
 }
 
