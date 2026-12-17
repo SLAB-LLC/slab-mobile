@@ -79,16 +79,26 @@ export default function GameScreen() {
   const [bootScript, setBootScript] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const curtain = useLaunchCurtain()
+  // Bumped by Try again / Retry to run start-up again
+  const [attempt, setAttempt] = useState(0)
+  // The start data's loads still out (buildGameBoot onPending), for the Still loading panel
+  const [pendingLoads, setPendingLoads] = useState<string[]>([])
 
   // The page and the Vault pack ship inside the app (and with each over-the-air update)
   useEffect(() => {
+    if (pageUri) return
+    let live = true
     prepareGameFiles()
       .then(({ pageUri: page, dirUri: dir }) => {
+        if (!live) return
         setDirUri(dir)
         setPageUri(page)
       })
-      .catch((err) => setFailed(String(err?.message || err)))
-  }, [])
+      .catch((err) => live && setFailed(String(err?.message || err)))
+    return () => {
+      live = false
+    }
+  }, [attempt])
 
   // Start data, built once per sign-in (and per company a SLAB admin switches to) after XP and the
   // rep's look are known
@@ -98,7 +108,11 @@ export default function GameScreen() {
   useEffect(() => {
     if (!ready || !user?.id || bootFor.current === bootKey) return
     bootFor.current = bootKey
+    const key = bootKey
     buildGameBoot({
+      onPending: (labels) => {
+        if (bootFor.current === key) setPendingLoads(labels)
+      },
       userId: user.id,
       email: user.email ?? null,
       profile,
@@ -114,12 +128,16 @@ export default function GameScreen() {
       build: otaStatus(),
     })
       .then(({ boot, videos }) => {
+        // A Retry started a fresh build meanwhile: that one wins
+        if (bootFor.current !== key) return
         videosRef.current = videos
         // </script> can't appear inside the injected JSON, so escape "<"
         setBootScript(`window.SLAB_APP = ${JSON.stringify({ ...boot, nativeCurtain: true }).replace(/</g, '\\u003c')}; true;`)
       })
-      .catch((err) => setFailed(String(err?.message || err)))
-  }, [ready, bootKey])
+      .catch((err) => {
+        if (bootFor.current === key) setFailed(String(err?.message || err))
+      })
+  }, [ready, bootKey, attempt])
 
   // SLAB × the company stays up while the page is built and loads (on launch, after signing in, and when
   // a SLAB admin switches company); the page says when it has painted ('ready') and the curtain parts.
@@ -142,8 +160,44 @@ export default function GameScreen() {
     readyTimer.current = null
     setPageLive(true)
     // Once the curtain starts parting the page carries on (the owner's "Where to?", onboarding)
-    curtain.release(() => webRef.current?.injectJavaScript('window.__appCurtainOpen && window.__appCurtainOpen(); true;'))
+    const open = () => webRef.current?.injectJavaScript('window.__appCurtainOpen && window.__appCurtainOpen(); true;')
+    // After a Retry the curtain is long gone: carry on at once
+    if (curtain.showing()) curtain.release(open)
+    else open()
   }, [curtain])
+
+  // Start-up taking longer than the curtain holds (LaunchCurtain MAX_HOLD_MS, 12s) left reps looking at a
+  // blank screen until it caught up (Forge, 2026-12-16). Past that, say what it's still waiting on and
+  // offer a Retry, so a screenshot tells us which step is slow.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    setSlow(false)
+    if (pageLive || failed) return
+    const t = setTimeout(() => setSlow(true), SLOW_MS)
+    return () => clearTimeout(t)
+  }, [pageLive, failed, attempt])
+  const retry = () => {
+    setSlow(false)
+    setFailed(null)
+    if (pageUri && bootScript) {
+      // The page is in but never said it painted: load it again
+      webRef.current?.reload()
+      setAttempt((n) => n + 1)
+      return
+    }
+    bootFor.current = null
+    setPendingLoads([])
+    setBootScript(null)
+    setAttempt((n) => n + 1)
+  }
+  const waitingOn: string[] = []
+  if (!user?.id) waitingOn.push('Signing in')
+  if (!xpLoaded) waitingOn.push('Your XP')
+  if (hasLook === null) waitingOn.push('Your rep')
+  if (!tenantReady) waitingOn.push('Company settings')
+  if (!pageUri) waitingOn.push('App files')
+  if (ready && !bootScript) waitingOn.push(...(pendingLoads.length ? pendingLoads : ['Your data']))
+  if (pageUri && bootScript && !pageLive) waitingOn.push('Drawing the page')
 
   // Leaving the game screen turns the chat mic off
   useEffect(() => () => stopListening(), [])
@@ -488,11 +542,7 @@ export default function GameScreen() {
         <Text style={[styles.failSub, { color: colors.textMuted }]}>{failed}</Text>
         <TouchableOpacity
           style={[styles.retry, { backgroundColor: colors.accent }]}
-          onPress={() => {
-            setFailed(null)
-            bootFor.current = null
-            setBootScript(null)
-          }}
+          onPress={retry}
         >
           <Text style={[styles.retryText, { color: colors.onAccent }]}>Try again</Text>
         </TouchableOpacity>
@@ -500,8 +550,22 @@ export default function GameScreen() {
     )
   }
 
+  const lightShell = theme.statusBar === 'dark'
+  const slowPanel = slow && !pageLive ? (
+    <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: shellBg }]}>
+      <Text style={[styles.failTitle, { color: lightShell ? colors.text : '#ffffff' }]}>Still loading…</Text>
+      <Text style={[styles.failSub, { color: lightShell ? colors.textMuted : 'rgba(255,255,255,0.6)' }]}>
+        {waitingOn.length ? `Waiting on: ${waitingOn.join(', ')}` : 'Almost there'}
+      </Text>
+      <TouchableOpacity style={[styles.retry, { backgroundColor: colors.accent }]} onPress={retry}>
+        <Text style={[styles.retryText, { color: colors.onAccent }]}>Retry</Text>
+      </TouchableOpacity>
+      <Text style={[styles.build, { color: lightShell ? colors.textMuted : 'rgba(255,255,255,0.35)' }]}>{otaStatus()}</Text>
+    </View>
+  ) : null
+
   // Building the page's start data: the shell color under the launch curtain, no spinner
-  if (!pageUri || !bootScript) return <View style={[styles.container, { backgroundColor: shellBg }]} />
+  if (!pageUri || !bootScript) return <View style={[styles.container, { backgroundColor: shellBg }]}>{slowPanel}</View>
 
   return (
     // The page draws edge to edge; keep it below the status bar
@@ -539,6 +603,7 @@ export default function GameScreen() {
         onContentProcessDidTerminate={() => webRef.current?.reload()}
         onRenderProcessGone={() => webRef.current?.reload()}
       />
+      {slowPanel}
     </View>
   )
 }
@@ -551,4 +616,8 @@ const styles = StyleSheet.create({
   failSub: { fontSize: 13, marginTop: 8, textAlign: 'center' },
   retry: { marginTop: 18, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 22 },
   retryText: { fontSize: 15, fontWeight: '700' },
+  build: { position: 'absolute', bottom: 28, fontSize: 11 },
 })
+
+/** Past this the curtain (12s) has lifted and start-up is still going: show the Still loading panel */
+const SLOW_MS = 13000

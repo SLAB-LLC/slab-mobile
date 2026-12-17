@@ -23,6 +23,9 @@ const TenantContext = createContext<TenantContextType | undefined>(undefined)
  * result. A cached copy is applied first so the app paints in the company's
  * colors on launch, then the fresh row replaces it.
  */
+/** The longest a phone that has never opened its company waits for the company's config */
+const CONFIG_WAIT_MS = 8000
+
 export function TenantProvider({ children }: { children: React.ReactNode }) {
   const { company } = useAuth()
   const companyId = company?.id ?? null
@@ -39,15 +42,16 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       .eq('company_id', id)
       .maybeSingle()
 
-    if (cancelled()) return
+    if (cancelled()) return false
     if (error) {
       // Table not migrated yet, or offline: keep defaults / cached copy
       console.warn('Tenant config unavailable:', error.message)
-      return
+      return false
     }
     setRow(data ?? null)
     if (data) AsyncStorage.setItem(cacheKey(id), JSON.stringify(data)).catch(() => {})
     else AsyncStorage.removeItem(cacheKey(id)).catch(() => {})
+    return true
   }
 
   useEffect(() => {
@@ -60,18 +64,37 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
     const isCancelled = () => cancelled
 
+    // A phone that has this company's config cached is ready at once (the fresh copy lands for next
+    // launch). One that has never opened this company waits for it, so the first launch isn't built on
+    // SLAB's defaults (a new Forge rep got the plain SLAB street), at most CONFIG_WAIT_MS.
+    let wait: ReturnType<typeof setTimeout> | null = null
+    const markReady = () => {
+      if (wait) clearTimeout(wait)
+      wait = null
+      if (!cancelled) setReadyFor(companyId)
+    }
     AsyncStorage.getItem(cacheKey(companyId))
       .then((cached) => {
         if (!cancelled && cached) setRow(JSON.parse(cached))
+        return !!cached
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setReadyFor(companyId)
+      .catch(() => false)
+      .then((hadCache) => {
+        if (cancelled) return
+        if (hadCache) {
+          markReady()
+          fetchRow(companyId, isCancelled)
+          return
+        }
+        wait = setTimeout(markReady, CONFIG_WAIT_MS)
         fetchRow(companyId, isCancelled)
+          .catch(() => false)
+          .finally(markReady)
       })
 
     return () => {
       cancelled = true
+      if (wait) clearTimeout(wait)
     }
   }, [companyId])
 
