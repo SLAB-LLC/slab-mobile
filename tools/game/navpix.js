@@ -1,11 +1,12 @@
 // ============ PIXEL APP BAR ============
 // Duncan 2026-12-17: the bottom bar's labels are Press Start 2P and its icons are 16x16 pixel art
-// (beaker, vault door, trophy, books; drawn in /tmp/icons/draw.py + vault.py). Chat keeps the coach in his circle.
+// (beaker, vault door, trophy, books; drawn in /tmp/icons/draw.py + vault.py). The Lab's beaker is a still frame of
+// the orange streak beaker (Duncan 2026-12-17), 22x22. Chat keeps the coach in his circle.
 // Not selected: gray. Selected: full color with a glow in the company color (--amber).
 // Skinned companies (Militia, Zak) keep their own bar.
 const NAV_PIX = {
-  courses:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAApUlEQVR42mNgoBAwYhPMW3DpPzbxSQl6jESbnLfg0v//////3/fw/39cBjIwMDAw4XUeIyNBG5kIKXCSZ2QkOWCwORmfN3Aq/P///39ChrBgM+R/DgNEYS4jgs3AwJBPKAzyFlz6P/GMHoST1oOhOGCZHoYrcAfirBIEG2qYoxoeF+C1HckwdFcwEbSdmHSAYjsesP8WpivgsZBvcomwdSYMgxAAAL2eSe/eKxvwAAAAAElFTkSuQmCC',
-  recordings:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABCElEQVR42qVTMY6DMBAcI78hX1kJuaZOCoLoUiF4EYgqXURS3NXUVqRtEuUTyTOcAmEZY8id4gYMnpnd2TGwskglhlRi1s6IEAgAKFaoygJ10wIA+KqHp+4nGDlTjNXwToTb/QEi8jWMSyJ9cABgCUMkcrs/mNfzCRd86U5BkjTLXSLDuheRf+jSnZBmOdIsnwDTLA8SR7/no1grfamd0StJKjFVWeB2f0yqAICfzREAsOuWxxwBsKP6z6rKYqiAdS8oVsY3y1Ue964HddOCdS+i7f5g+KrBzH9WZ2YbLBkale/2uHcnM4vypyD56jZI9sfwwSwkz7bogmct+CSj23XTLl4mfHud37YXh5xZwp9yAAAAAElFTkSuQmCC',
+  courses:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAABAElEQVR4nGNgoBFgJEbRziNn/iPz3W1MCOpjIaTgxbtP/y0sLHvRLSJkOBMhg8kFA2uwnY11MU0MJgcMrMGHjhztJayKDIPRQXpSfC962ibJ4BfvPv0vKykhy3D6hzHMtfjCF5+rcWbLF+8+/Rd/NIOgy3Z9ccJadmA1+MW7T//F5+hiN8ktm4Fh11RUw63WYhiOO4wV7FD5mSehpkzFVIsFYBj84t2n/+J7shkYHhxClbi7iIHBIhSrIW7HgjGKVoLFJhwQ6VIYQAmXF+8+/b+TIYtTsXVVNcPRtlac8jarPsLNIykd4zMUHaAEhYQQH2Nt1xS8WRUvWJVDtlaiAQDIdV+C3fNlOAAAAABJRU5ErkJggg==',
+  recordings:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA/UlEQVR4nJWTPY7CMBBGXyzfyRJynZomROmoouREIKrtENBsnTpCmgbEJeAY3iKK5RgnsNPYif29+fEMLJixuTM2d0t3spQIwKwsbVOz2x8AkGs/rH030eg3jys77I3hdn9gjIl9uBCiY3FC4IEpiF5vtu71fBKKL6djElKUVQhy0neZii9dTkeKsqIoq4mwKKskWP2ef7Kl0OfSGWuljc1d29Tc7o9JFHFUSZDNnQL8U/3H2qYGQMXvCszWILTd/oD0XabWm62Ta4+IfO1dRHxj6fgwVe3xO44Cglb+1Eixd99I/mD44QcnBo0phuK3FGII4AdqbpgW7Ztx/gN1bYSf8Kp0ngAAAABJRU5ErkJggg==',
   leaderboard:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqUlEQVR42mNgoBAwInNONHH9J0aTRd03uD4WZI3mbnIMDBp5DAw3JuE14ATDo/8wg5hONHH9RzaRWGBR943xRBPXfyZKw4CJKoGIHHiEwuHkrkco3sDw+4kmrv+4DDm56xEDenhhDTy4IQQ044+qJq7//09o/P9/QuM/sekDAxCjmYmqSZmcMMAQCNAVwevkDZffoOhhwaZIQ5ILq+Ybz79hiLEQqxAXAAAgLU7XJVEwiQAAAABJRU5ErkJggg==',
   library:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvUlEQVR42mNgGGjAiMzpkZT8T6zGkufPGRkYGBhYkDUHSEoSpXnD8+dwNguyhNy+pUQZkMfAwMCg6fS/5PlzRhQDJmk6kRcGcm7T/pOi6dGuLEYML8jZBBCn+cgG7C64s8qRJKerhO1neLQrCxEGKmH7KU8HknlGJIXF80nnEC6QzDP6r+ymQbTmu7tuMDAwMDAwYZM8LGfEcFjOiCiDUNLBPptaBgYGBobfML6cN06N8ruiMQ2Qr4umf24EAHnTL1nWqMswAAAAAElFTkSuQmCC',
 };
