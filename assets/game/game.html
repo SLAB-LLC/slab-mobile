@@ -18000,6 +18000,26 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 const INTRO_KEY = () => 'slab.intro.' + ((APP && APP.me.id) || 'me');
 const introSeen = () => { try { return !!localStorage.getItem(INTRO_KEY()); } catch (e) { return true; } };
+
+// ---- Rookie or Vet (Duncan 2026-12-17) ----
+// A rep with no company picks one on the intro's first screen. The only difference is how the Vault opens:
+// a rookie passes off every Sales Basics training and beats the boss, a vet passes off one training. That gate
+// lives in tools/game/basics.js and reads soloLevel(); nothing else changes (lessons stay in order for both, so
+// this is not ME.level, which would open every door). Kept on this phone and in the rep's own sign-in profile
+// (user_metadata.solo_level via 'saveSoloLevel'), so it comes back after a reinstall. null until they pick.
+// Listen for the 'slab:soloLevel' event on document to hear when it is picked or arrives from the server.
+const SOLO_LEVEL_KEY = () => 'slab.soloLevel.' + ((APP && APP.me.id) || 'me');
+let soloLevelNow = (() => { try { const v = localStorage.getItem(SOLO_LEVEL_KEY()); return v === 'vet' || v === 'rookie' ? v : null; } catch (e) { return null; } })();
+function soloLevel(){ return soloLevelNow; }
+function soloLevelKeep(v){
+  soloLevelNow = v; try { localStorage.setItem(SOLO_LEVEL_KEY(), v); } catch (e) {}
+  document.dispatchEvent(new CustomEvent('slab:soloLevel', { detail:v }));
+}
+function soloLevelSet(lv){
+  soloLevelKeep(lv === 'vet' ? 'vet' : 'rookie');
+  if (APP && typeof appCall === 'function') appCall('saveSoloLevel', { level:soloLevelNow }).catch(() => {});
+}
+if (APP && APP.me && APP.me.solo && typeof appCall === 'function') appCall('getSoloLevel').then(v => { if ((v === 'vet' || v === 'rookie') && v !== soloLevelNow) soloLevelKeep(v); }).catch(() => {});
 const INTRO_W = 180, INTRO_H = 150, INTRO_GROUND = 132;
 // First-person pictures. build.py fills this from tools/game/intro-art/<CODE>.webp (D1, C3, RIDE, DROP1 ...): one
 // picture per scene, seen through the rep's own eyes. A scene with its picture shows that, with a slow push-in and
@@ -18168,6 +18188,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .in-pick p{ margin:0 0 10px; text-align:center; font:500 15px/1.45 'Barlow', sans-serif; color:#a9a9a4; }
   .in-card{ display:flex; align-items:center; gap:16px; width:100%; min-height:112px; padding:14px; border:2px solid rgba(255,255,255,.14); border-radius:18px; background:#131317; color:#f3f2ee; text-align:left; cursor:pointer; transition:opacity .3s, transform .15s; }
   .in-card:active{ transform:scale(.98); border-color:#F4711E; }
+  .in-lvi{ flex:none; display:grid; place-items:center; width:64px; height:64px; border-radius:14px; background:#F4711E; color:#0b0b0d; font-size:34px; }
+  .in-lv b{ font:400 15px/1.4 'Press Start 2P', 'Courier Prime', monospace !important; letter-spacing:.02em; }
+  .in-lv[data-lv="vet"] .in-lvi{ background:#f3f2ee; }
   .in-thumb{ flex:none; width:112px; height:82px; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:inset 0 0 0 2px rgba(255,255,255,.08); }
   .in-card b{ display:block; font:700 19px/1.2 'Barlow', sans-serif; } .in-card span span{ display:block; margin-top:4px; font:400 14px/1.35 'Barlow', sans-serif; color:#a9a9a4; }
   .in-zoom{ position:absolute; z-index:5; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:0 20px 60px rgba(0,0,0,.6);
@@ -18743,6 +18766,21 @@ function introOpen(done){
       setTimeout(() => play(id), 2050);
     });
   };
+  // first screen: Rookie or Vet. No skip here: the Vault rule hangs on it
+  const level = () => {
+    wrap.innerHTML = `<div class="in-top"><span>YOUR STORY</span><span class="in-tr"></span></div>
+      <div class="in-pick"><h2>ROOKIE OR VET?</h2><p>Have you knocked doors before, ${esc(introName())}?</p>
+      <button class="in-card in-lv" type="button" data-lv="rookie"><i class="in-lvi ph-fill ph-door" aria-hidden="true"></i><span><b>ROOKIE</b><span>New to doors. Pass off every Sales Basics training and beat the boss to open the Vault.</span></span></button>
+      <button class="in-card in-lv" type="button" data-lv="vet"><i class="in-lvi ph-fill ph-trophy" aria-hidden="true"></i><span><b>VET</b><span>You've sold before. Pass off one training to open the Vault.</span></span></button></div>`;
+    let chosen = false;
+    wrap.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
+      if (chosen) return; chosen = true;
+      haptic('success'); introSfx('pop');
+      soloLevelSet(b.dataset.lv);
+      b.style.borderColor = '#F4711E';
+      setTimeout(pick, 260);
+    });
+  };
   const play = (path) => {
     const shots = INTRO_PATHS[path].shots.concat(INTRO_DROP).filter(s => !s.artOnly || introHasArt(s));
     const S = Object.keys(introImgs).length ? 6 : 3;          // real pictures want a sharper canvas
@@ -18848,7 +18886,7 @@ function introOpen(done){
     };
     show(0); raf = requestAnimationFrame(frame);
   };
-  pick();
+  if (APP && APP.me && APP.me.solo && !soloLevel()) level(); else pick();
 }
 
 if (APP && basicsOn()) appSafe('intro', () => {
