@@ -223,6 +223,25 @@ $('bt-login').addEventListener('submit', async (e) => {
 const JOIN_LIVE = false;
 const JOIN_INDUSTRIES = [['pest', 'PEST CONTROL', true], ['solar', 'SOLAR', false], ['fiber', 'FIBER', false], ['roofing', 'ROOFING', false], ['alarms', 'ALARMS', false]];
 document.querySelector('.bt-go').innerHTML = '&gt; LOGIN_';
+// The Pest Control card's bugs (Duncan 2026-12-17): a bee flying past, a ladybug crawling and a bee hovering, as
+// pixel sprites in SLAB orange, two frames each (wings flap, legs step). Drawn here from the grids below.
+const BT_BUG_INK = { L:'#ffd0a8', O:'#F4711E', K:'#1c0900', W:'rgba(255,240,225,.6)' };
+const BT_BUGS = {
+  bee: [
+    ['...WW.WW....', '..WWWWWWW...', '...WWWWW....', '..LLLLLLLL..', '.LOKOKOOOOL.', 'LLOKOKOOKOOL', '.LOKOKOOOOL.', '..LLLLLLLL..', '...L..L..L..'],
+    ['............', '............', '...WWWWWW...', '..LLWWWWLL..', '.LOKOKOOOOL.', 'LLOKOKOOKOOL', '.LOKOKOOOOL.', '..LLLLLLLL..', '....L..L..L.'],
+  ],
+  lady: [
+    ['..L.....L..', '...L...L...', '...LKKKL...', '..LLLLLLL..', '.LOOOLOOOL.', 'LOKOOLOOKOL', 'LOOOOLOOOOL', 'LOOKOLOKOOL', 'LLOOOLOOOLL', '..LLLLLLL..', '...........'],
+    ['..L.....L..', '...L...L...', '...LKKKL...', '..LLLLLLL..', 'LLOOOLOOOLL', 'LOKOOLOOKOL', 'LOOOOLOOOOL', 'LOOKOLOKOOL', '.LOOOLOOOL.', '..LLLLLLL..', '...........'],
+  ],
+  hover: [
+    ['....L...L....', '.....LLL.....', '.WW.LKKKL.WW.', 'WWWWLLLLLWWWW', 'WWWLOOOOOLWWW', '.WWLKKKKKLWW.', '...LOOOOOL...', '...LKKKKKL...', '....LOOOL....', '.....LLL.....', '......L......'],
+    ['....L...L....', '.....LLL.....', '....LKKKL....', '.WWWLLLLLWWW.', '..WLOOOOOLW..', '...LKKKKKL...', '...LOOOOOL...', '...LKKKKKL...', '....LOOOL....', '.....LLL.....', '......L......'],
+  ],
+};
+const btBugSvg = (rows, cls) => `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length * 3}" height="${rows.length * 3}" shape-rendering="crispEdges" aria-hidden="true">${rows.map((r, y) => [...r].map((c, x) => BT_BUG_INK[c] ? `<rect x="${x}" y="${y}" width="1.05" height="1.05" fill="${BT_BUG_INK[c]}"/>` : '').join('')).join('')}</svg>`;
+const btBug = (kind, style) => `<i class="bt-bug bt-${kind}" style="${style}">${btBugSvg(BT_BUGS[kind][0], 'f0')}${btBugSvg(BT_BUGS[kind][1], 'f1')}</i>`;
 function joinSetup() {
   if ($('bt-join')) return;
   document.head.insertAdjacentHTML('beforeend', `<style>
@@ -262,13 +281,23 @@ function joinSetup() {
     .bt-ind button.open{ padding:26px 14px; border-color:#F4711E; background:rgba(244,113,30,0.14); color:#ffd0a8; box-shadow:0 0 16px rgba(244,113,30,0.45); text-shadow:0 0 8px rgba(244,113,30,0.9); font-size:19px; }
     .bt-ind button.open small{ color:#150600; background:#F4711E; padding:5px 7px 4px; font-weight:700; text-shadow:none; }
     .bt-ind button.no{ animation:bt-no 0.3s steps(4); }
+    .bt-ind button > span, .bt-ind button > small{ position:relative; z-index:1; }
     @keyframes bt-no{ 25%{ transform:translateX(-5px); } 75%{ transform:translateX(5px); } }
-    .bt-bug{ position:absolute; left:0; width:4px; height:3px; scale:1.8; background:#ffb070; box-shadow:-2px -2px 0 -0.5px #ff8a2a, 2px -2px 0 -0.5px #ff8a2a, -2px 2px 0 -0.5px #ff8a2a, 2px 2px 0 -0.5px #ff8a2a, 4px 0 0 -0.5px #ffd0a8; opacity:0.85; animation:bt-crawl linear infinite; }
-    @keyframes bt-crawl{ from{ transform:translateX(-12px); } to{ transform:translateX(360px); } }
-    @media (prefers-reduced-motion: reduce){ .bt-bug{ animation:none; left:70%; } .bt-ind button.no{ animation:none; } }
+    .bt-bug{ position:absolute; left:0; display:block; pointer-events:none; animation:linear infinite; }
+    .bt-bug svg{ display:block; } .bt-bug .f1{ position:absolute; left:0; top:0; }
+    .bt-bug .f0{ animation:bt-f0 .3s steps(1) infinite; } .bt-bug .f1{ animation:bt-f1 .3s steps(1) infinite; }
+    .bt-bee .f0, .bt-bee .f1, .bt-hover .f0, .bt-hover .f1{ animation-duration:.14s; }
+    @keyframes bt-f0{ 50%{ opacity:0; } } @keyframes bt-f1{ 0%{ opacity:0; } 50%{ opacity:1; } }
+    .bt-bee{ animation-name:bt-fly; }
+    @keyframes bt-fly{ 0%{ transform:translate(-30px,0); } 25%{ transform:translate(70px,-7px); } 50%{ transform:translate(165px,3px); } 75%{ transform:translate(260px,-6px); } 100%{ transform:translate(370px,0); } }
+    .bt-lady{ animation-name:bt-crawl; }
+    @keyframes bt-crawl{ from{ transform:translateX(-30px) rotate(90deg); } to{ transform:translateX(370px) rotate(90deg); } }
+    .bt-hover{ left:auto; animation:bt-hover 2.6s ease-in-out infinite; }
+    @keyframes bt-hover{ 50%{ transform:translate(-16px,-5px); } }
+    @media (prefers-reduced-motion: reduce){ .bt-bug, .bt-bug svg{ animation:none !important; } .bt-bug .f1{ display:none; } .bt-bee{ left:55%; } .bt-lady{ left:40%; } .bt-ind button.no{ animation:none; } }
   </style>`);
   document.querySelector('.bt-go').insertAdjacentHTML('afterend', '<button class="bt-join" id="bt-join" type="button">&gt; JOIN FREE VERSION_</button>');
-  const bugs = [[5, 7, 0], [18, 11, -3], [58, 9, -6], [74, 13, -1], [88, 8, -4]].map(([top, secs, delay]) => `<i class="bt-bug" style="top:${top}%; animation-duration:${secs}s; animation-delay:${delay}s"></i>`).join('');
+  const bugs = btBug('bee', 'top:2%; animation-duration:6s') + btBug('lady', 'top:44%; animation-duration:16s; animation-delay:-6s') + btBug('bee', 'top:46%; animation-duration:8s; animation-delay:-3.5s') + btBug('hover', 'top:4%; right:96px');
   $('boot').insertAdjacentHTML('beforeend', `<div class="bt-jn" id="bt-jn" hidden>
     <section data-step="check"><h2>NEW RECRUIT CHECK</h2><h3>Does your company already use SLAB?</h3>
       <p>If your company or your manager set you up with SLAB, you already have an account. The free version is for reps selling on their own.</p>

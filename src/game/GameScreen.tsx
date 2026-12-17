@@ -375,6 +375,19 @@ export default function GameScreen() {
           const why = data.user?.user_metadata?.why
           return typeof why === 'string' ? why : null
         }
+        // Rookie or Vet for a rep with no company, picked in the intro (tools/game/intro.js). It only sets how
+        // their Vault opens, so it lives in their own sign-in profile, not user_profiles.level
+        case 'saveSoloLevel': {
+          const level = payload?.level === 'vet' ? 'vet' : 'rookie'
+          const { error } = await supabase.auth.updateUser({ data: { solo_level: level } })
+          if (error) throw new Error(error.message)
+          return null
+        }
+        case 'getSoloLevel': {
+          const { data } = await supabase.auth.getUser()
+          const level = data.user?.user_metadata?.solo_level
+          return level === 'vet' || level === 'rookie' ? level : null
+        }
         case 'password': {
           const { error } = await supabase.auth.updateUser({ password: String(payload?.password ?? '') })
           if (error) throw new Error(error.message)
