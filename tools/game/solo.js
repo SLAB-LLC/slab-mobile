@@ -80,7 +80,9 @@ function soloSetCourse(id){
   categories.splice(0, categories.length, ...c.units);
   HOUSE_SEQ.splice(0, HOUSE_SEQ.length, ...SO_T.houses);
   BOSS_SEQ.splice(0, BOSS_SEQ.length, ...SO_T.bosses);
-  STREET_NAMES.splice(0, STREET_NAMES.length, ...SO_T.streets);
+  // Duncan 2026-12-17: each unit's sign names what the unit is (Smokescreens, Price...), not a made-up street
+  const unitNames = c.units.map(u => String((u && u.title) || '').replace(/^Objection:\s*/i, '')).filter(Boolean);
+  STREET_NAMES.splice(0, STREET_NAMES.length, ...(unitNames.length ? unitNames : SO_T.streets));
   if (typeof normalizePath === 'function') normalizePath();
   try { localStorage.setItem(SO_COURSE_KEY, c.id); } catch (e) {}
   document.documentElement.dataset.soCourse = c.id;
