@@ -249,6 +249,8 @@ let appSaveTimer = 0;
 function appSaveMe(){
   if (!APP) return;
   clearTimeout(appSaveTimer);
+  // kept for a reload in this session (tools/game/visit.js, "the look since sign-in")
+  try { if (APP.me && APP.me.id) sessionStorage.setItem('slab.look.' + APP.me.id, JSON.stringify({ ...ME.look, shout: ME.shout || '' })); } catch (e) {}
   appSaveTimer = setTimeout(() => appSend('saveLook', { look: { ...ME.look, shout: ME.shout || '' } }), 700);
 }
 // The podium message rides along in the saved look, so it shows on every phone. A message set on this

@@ -23,3 +23,14 @@ const VISIT = (() => { try {
   }
   return v;
 } catch (e) { return null; } })();
+
+// ---- the look since sign-in ----
+// The app builds the page's start data once per sign-in, the rep's look with it. A reload inside that session (the
+// Zak ad, Back to my app) brought back the look from sign-in and lost what was earned or changed since; the next save
+// wrote that older look over the newer one, and a finished street handed its outfit out again (Alston 2026-12-16).
+// Every save also keeps the look in sessionStorage, which lasts as long as this page session; a reload starts from it.
+(() => { try {
+  const A = window.SLAB_APP; if (!A || !A.me || !A.me.id) return;
+  const kept = JSON.parse(sessionStorage.getItem('slab.look.' + A.me.id) || 'null');
+  if (kept && typeof kept === 'object' && !Array.isArray(kept)) A.me.look = Object.assign({}, A.me.look || {}, kept);
+} catch (e) {} })();
