@@ -1784,6 +1784,9 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
         placeMe(street.stops[street.at].stand, 'down-0', false); parkRide(street.stops[street.at]);
         setBubble(street.at === street.activeIdx ? 'Tap to knock' : '');
       }
+      // a new neighborhood's first lesson: back up to the top so the whole progress card shows (Duncan 2026-12-17)
+      // (after the street settles: the trip leaves the camera's transform and the walk's follow-scroll behind it)
+      if (window.labOnFirstLesson && window.labOnFirstLesson()) setTimeout(() => { if (!riding && window.labOnFirstLesson()) $('screen').scrollTo({ top:0, behavior:'smooth' }); }, 350);
     }
   }
 
@@ -2437,7 +2440,9 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof walkPoints === 'fu
       scr.style.overflow = keepOverflow; sea.skip = false;
       // and back up to the progress card, unless that would lose the rep off the bottom of the screen
       try { const r = street.el && document.contains(street.el) ? street.el.getBoundingClientRect() : null, sr = scr.getBoundingClientRect();
-        const repAt = r ? r.top - sr.top + scr.scrollTop : 0; scr.scrollTo({ top:Math.max(0, Math.min(scr.scrollTop, repAt - scr.clientHeight * 0.55)), behavior:'smooth' }); } catch (e) {}
+        const repAt = r ? r.top - sr.top + scr.scrollTop : 0;
+        const first = window.labOnFirstLesson && window.labOnFirstLesson();   // first lesson: all the way up (Duncan 2026-12-17)
+        scr.scrollTo({ top:first ? 0 : Math.max(0, Math.min(scr.scrollTop, repAt - scr.clientHeight * 0.55)), behavior:'smooth' }); } catch (e) {}
       riding = false; dropoffRunning = false; street.busy = false; showPicked(null);
       if (street.el && document.contains(street.el) && street.stops[street.at]) {
         street.el.style.opacity = '';
