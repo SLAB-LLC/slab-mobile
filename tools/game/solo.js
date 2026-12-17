@@ -503,6 +503,7 @@ if (SUBURB && typeof renderStreet === 'function') appSafe('suburb street', () =>
     const S = street.S, wrap = $('path-wrap'); if (!wrap) return;
     if (SO_TK === 'beach' || SO_TK === 'western') wrap.querySelectorAll('.st-garden, .st-pond, .st-frog, .st-fisher').forEach(e => e.remove());
     if (SO_TK === 'bayou') wrap.querySelectorAll('.st-garden, .st-light, .st-glow, .st-pond, .st-frog, .st-fisher, .st-prop, .st-dog').forEach(e => e.remove());
+    if (SO_TK === 'bayou' && street.yellers) { street.yellers.forEach(y => { y.el && y.el.remove(); y.bub && y.bub.remove(); }); street.yellers.length = 0; }     // no bench heckler on the bayou
     if (SO_TK === 'western') wrap.querySelectorAll('.st-light, .st-glow, .st-prop, .st-dog').forEach(e => e.remove());
     const T = SO_TK === 'beach' ? PALM : TREE;
     const place = (c, fx, fy) => Object.assign(c.style, { left:Math.round((fx - T.fx) * S) + 'px', top:Math.round((fy - T.fy) * S) + 'px', width:Math.round(T.W * S) + 'px', height:Math.round(T.H * S) + 'px' });
