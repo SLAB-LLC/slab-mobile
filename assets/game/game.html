@@ -10970,6 +10970,18 @@ if (window.ResizeObserver && document.getElementById('path-wrap')) {
 // keeps the tile, greyed out.
 // This replaces the demo's vxRenderRep and comes before pro.js and basics.js, which wrap it: they lock days
 // (.vx-day[data-day]) on whichever page shows them.
+// Duncan 2026-12-17: the back button (All reps, a rep's name) is a real button: a pixel box with a back arrow, in the
+// Vault's own color (--g, the company's) and pixel font, small enough to stay out of the way
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .vx-back{ display:inline-flex !important; align-items:center; gap:8px; margin:2px 0 4px; padding:8px 11px 7px 9px !important; border:2px solid var(--g, #daae5d) !important;
+    border-radius:0; background:rgba(0,0,0,.45) !important; color:var(--g, #daae5d) !important; font:400 9px/1 'Press Start 2P', ui-monospace, monospace !important;
+    letter-spacing:0; text-transform:uppercase; box-shadow:3px 3px 0 #000; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .08s, box-shadow .08s; }
+  .vx-back:active{ transform:translate(2px, 2px); box-shadow:1px 1px 0 #000; }
+  .vx-back > i{ display:none; }
+  .vx-back::before{ content:''; flex:none; width:10px; height:10px; background:currentColor; image-rendering:pixelated;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h1v1H2zM1 1h1v1H1zM0 2h5v1H0zM1 3h1v1H1zM2 4h1v1H2z'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h1v1H2zM1 1h1v1H1zM0 2h5v1H0zM1 3h1v1H1zM2 4h1v1H2z'/%3E%3C/svg%3E") center/contain no-repeat; }
+</style>`);
 const VX_REC = { m:['Most personal commission earnings in a single season', 'Most retained commissionable revenue in a single season',
   'Highest retention on $1.5M+ in serviced revenue', '2,100+ serviced subscriptions across 1,730 households'] };
 let vxRepSub = null, vxRepSubFor = null;   // which page of the rep is open: null (their page), 'days' or 'videos'
@@ -15615,6 +15627,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .pro-up{ display:flex; align-items:center; gap:12px; width:100%; margin:12px 0 4px; padding:12px 14px; border-radius:14px; border:1px solid rgba(244,113,30,.5); background:linear-gradient(100deg, rgba(244,113,30,.16), transparent 70%), var(--surface); color:var(--text); text-align:left; cursor:pointer; }
   .pro-up span{ flex:1; min-width:0; } .pro-up b{ display:block; font:700 15px/1.25 'Barlow', sans-serif; } .pro-up small{ display:block; margin-top:2px; font-size:12.5px; color:var(--text-dim); }
   .pro-up em{ flex:none; padding:8px 12px; border-radius:10px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; font-style:normal; }
+  .vx-tr.pro-locked{ opacity:.6; }
+  .vx-tr .free-tag{ display:inline-block; margin-left:8px; padding:2px 6px 1px; border-radius:5px; border:1px solid rgba(244,113,30,.6); color:#ff8a4a; font:700 10px/1.2 'Barlow', sans-serif; letter-spacing:.12em; vertical-align:middle; }
+  .pro-vtag{ display:inline-flex; align-items:center; gap:4px; padding:4px 8px 3px; border-radius:6px; background:#F4711E; color:#0b0b0d; font:700 11px/1 'Barlow', sans-serif; letter-spacing:.1em; }
   .pro-chip{ background:#F4711E !important; color:#0b0b0d !important; font-weight:700; letter-spacing:.1em; }
   .cr-tile[data-v^="pro_"].locked em{ font-size:0; }
   .cr-tile[data-v^="pro_"].locked em i{ font-size:11px; }
@@ -15623,7 +15638,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 // ---- the Vault sampler ----
 // a day is free when it is the first one listed for its rep
-const proFreeDay = (dayId) => { const d = VX.reps.find(r => r.id === dayId); if (!d) return true; const first = vxDaysOf(d.who)[0]; return !first || first.id === dayId; };
+// (Duncan 2026-12-17: Free reels were down to one, so every rep but Marshall gives away the day with the most reels:
+// Rylan's sampler day carries his reels into the Free feed. Marshall's stays his first listed day.)
+const proReelsOf = (id) => VX.clips.filter(c => c.rep === id).length;
+const proFreeIds = new Map();
+const proFreeId = (who) => {
+  if (proFreeIds.has(who)) return proFreeIds.get(who);
+  const days = vxDaysOf(who);
+  const pick = who === 'm' ? days[0] : days.slice().sort((a, b) => proReelsOf(b.id) - proReelsOf(a.id))[0];
+  const id = pick ? pick.id : null; proFreeIds.set(who, id); return id;
+};
+const proFreeDay = (dayId) => { const d = VX.reps.find(r => r.id === dayId); if (!d) return true; const id = proFreeId(d.who); return !id || id === dayId; };
 const proDayOpen = (dayId) => planIsPro() || proFreeDay(dayId);
 const proVaultPitch = () => { haptic('wrong'); openGoPro('That day is in the full Vault. Pro opens every day from every rep.'); };
 
@@ -15650,6 +15675,20 @@ vxRenderRep = function(el, rid){
     // the base handler would start the day: take the tap first
     d.onclick = (e) => { e.stopPropagation(); proVaultPitch(); };
   });
+  // Marshall's videos (Duncan 2026-12-17): a Free rep gets the first one, the rest are Pro
+  const vids = [...el.querySelectorAll('[data-vid]')];
+  vids.slice(1).forEach(v => {
+    v.classList.add('pro-locked');
+    const t = v.lastElementChild; if (t) t.innerHTML = '<span class="pro-vtag"><i class="ph-fill ph-lock-simple" aria-hidden="true"></i>PRO</span>';
+    v.onclick = (e) => { e.stopPropagation(); haptic('wrong'); openGoPro('That video is in the full Vault. Pro opens every video.'); };
+  });
+  if (vids.length) { const b = vids[0].querySelector('b'); if (b) b.insertAdjacentHTML('beforeend', '<span class="free-tag">FREE</span>'); }
+  if (vids.length > 1) {
+    vids[0].closest('.vx-box').parentElement.lastElementChild.insertAdjacentHTML('afterend', `<button class="pro-up" id="pro-up" type="button"><span><b>${vids.length - 1} more ${vids.length === 2 ? 'video' : 'videos'} in the full Vault</b><small>Pro opens every video from every rep</small></span><em>Go Pro</em></button>`);
+    $('pro-up').onclick = () => { haptic('tap'); openGoPro('Pro opens the full Vault.'); };
+  }
+  const tile = el.querySelector('.vx-tile[data-sub="videos"] em');
+  if (tile && !vids.length && vxRepVideoCount(rid) > 1) tile.insertAdjacentHTML('beforeend', ' · 1 free');
   if (!locked) return;
   const box = el.querySelector('.vx-day[data-day]').closest('.vx-box');
   box.insertAdjacentHTML('afterend', `<button class="pro-up" id="pro-up" type="button"><span><b>${locked} more ${locked === 1 ? 'day' : 'days'} in the full Vault</b><small>Pro opens every day from every rep, and keeps it playing in Car Mode.</small></span><em>Go Pro</em></button>`);
