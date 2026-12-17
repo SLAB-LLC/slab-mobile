@@ -25,7 +25,7 @@ export interface GamePlan {
  * While this is false only SLAB admins see them (and can test as a Free or Pro rep from their plan card);
  * every other rep's app is unchanged. Flip to true (with JOIN_LIVE in tools/game/login.js) to launch.
  */
-const PLANS_LIVE = false
+const PLANS_LIVE = true
 
 /** A house ad or sponsor spot for Free reps (slabtech sql/pro-perks-and-ads-migration.sql, managed at /ads) */
 export interface GameAd {

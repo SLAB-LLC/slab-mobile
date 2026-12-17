@@ -220,7 +220,7 @@ $('bt-login').addEventListener('submit', async (e) => {
 // /api/solo/verify-code), and they are logged straight in.
 // Hidden until the Free and Pro plans open to everyone (src/game/boot.ts PLANS_LIVE): flip both together.
 // Until then, tapping the build line at the bottom five times shows it on that phone, for testing.
-const JOIN_LIVE = false;
+const JOIN_LIVE = true;
 const JOIN_INDUSTRIES = [['pest', 'PEST CONTROL', true], ['solar', 'SOLAR', false], ['fiber', 'FIBER', false], ['roofing', 'ROOFING', false], ['alarms', 'ALARMS', false]];
 document.querySelector('.bt-go').innerHTML = '&gt; LOGIN_';
 // The Pest Control card's bugs (Duncan 2026-12-17): a bee flying past, a ladybug crawling and a bee hovering, as
