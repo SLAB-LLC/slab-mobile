@@ -18059,23 +18059,155 @@ const SOLO_LV_ICON = { rookie: ['.##########.', '.#oooooooo#.', '.#o##oo##o#.', 
   vet: ['GGGGGGGGGGGG', 'G.GHGGGGGD.G', 'G.GHGGGGGD.G', 'GG.GHGGGD.GG', '.GGGHGGGDGG.', '...GGGGGD...', '....GGGD....', '.....GD.....', '.....GD.....', '....GGDD....', '...DDDDDD...', '...DDDDDD...'] };
 const SOLO_LV_INK = { '#':'#a8460c', o:'#F4711E', K:'#2a1405', G:'#f3c44e', H:'#fff1b8', D:'#b8862b' };
 const soloLvIcon = (lv) => `<svg class="in-lvi" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${SOLO_LV_ICON[lv].map((r, y) => [...r].map((c, x) => SOLO_LV_INK[c] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${SOLO_LV_INK[c]}"/>` : '').join('')).join('')}</svg>`;
+// Arcade style (Duncan 2026-12-17, draft C): PLAYER 1 / SELECT CLASS, tap one, then SELECT.
 function soloLevelAsk(el, next){
-  el.innerHTML = `<div class="in-pick in-lvs"><h2>ROOKIE OR VET?</h2><p>Have you knocked doors before, ${esc(meName())}?</p>
-    ${['rookie', 'vet'].map(lv => `<button class="in-card in-lv" type="button" data-lv="${lv}">${soloLvIcon(lv)}<span><b>${lv.toUpperCase()}</b></span></button>`).join('')}</div>`;
-  let chosen = false;
+  el.classList.add('arc');
+  el.innerHTML = `<div class="ob-screen"><div class="arc-k">PLAYER 1</div><h1 class="ob-title">SELECT CLASS</h1>
+    <div class="arc-sel">${['rookie', 'vet'].map(lv => `<button type="button" data-lv="${lv}">${soloLvIcon(lv)}<span>${lv.toUpperCase()}</span></button>`).join('')}</div>
+    <div class="ob-spacer"></div><button class="btn btn-disabled ob-cta" id="arc-lv-go" type="button" disabled>SELECT</button></div>`;
+  let pick = null, done = false;
   el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
-    if (chosen) return; chosen = true;
-    haptic('success'); if (typeof introSfx === 'function') introSfx('pop');
-    soloLevelSet(b.dataset.lv);
-    b.style.borderColor = '#F4711E';
-    setTimeout(next, 260);
+    pick = b.dataset.lv; haptic('tap'); if (typeof introSfx === 'function') introSfx('pop');
+    el.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b));
+    const go = $('arc-lv-go'); go.disabled = false; go.className = 'btn btn-primary ob-cta';
   });
+  $('arc-lv-go').onclick = () => {
+    if (!pick || done) return; done = true;
+    haptic('success'); soloLevelSet(pick); next();
+  };
 }
 // a new rep with no company: after their name, before they build their rep
 if (APP && APP.me && APP.me.solo && typeof basicsOn === 'function' && basicsOn() && typeof obLook === 'function') {
   const soloBaseLook = obLook;
-  obLook = function(){ const ob = $('onboard'); if (ob && !soloLevel()) soloLevelAsk(ob, () => soloBaseLook.apply(this, arguments)); else soloBaseLook.apply(this, arguments); };
+  obLook = function(){ const ob = $('onboard'); if (ob && !soloLevel()) soloLevelAsk(ob, () => obLook()); else soloBaseLook.apply(this, arguments); };
 }
+
+// ---- the sign-up, arcade style (Duncan 2026-12-17, draft C) ----
+// Every new rep: a title screen (START), PLAYER 1 / ENTER NAME (the porch heckler stays), SELECT CLASS (Free only,
+// above), CUSTOMIZE (the same piece grid, so they see what they're changing into), SUMMER START (company rookies,
+// tools/game/summer.js) and READY!, whose LET'S GO starts the story (Free: CHOOSE YOUR PATH) and then the tour.
+// These are the base screens, relabelled as each one appears and restyled under #onboard.arc. Company reps get it in
+// their own accent (--amber: Ace gold, ProTerra green...); Free reps in SLAB orange (Duncan 2026-12-17).
+if (APP && APP.me && typeof obWelcome === 'function') appSafe('arcade sign-up', () => {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    #onboard.arc{ background:radial-gradient(120% 60% at 50% 0%, var(--arc-bg) 0%, #060504 70%); }
+    #onboard.arc .ob-dots{ display:none; }
+    #onboard.arc .arc-k{ font:400 10px/1.6 'Press Start 2P', monospace; color:var(--arc); text-align:center; margin:8px 0 6px; }
+    #onboard.arc .ob-title{ font:400 21px/1.5 'Press Start 2P', monospace; text-align:center; color:#fff; text-shadow:3px 3px 0 var(--arc); margin:0 0 16px; }
+    #onboard.arc .ob-welcome .ob-title{ margin-top:14px; }
+    #onboard.arc .ob-sub{ font:400 10px/1.8 'Press Start 2P', monospace; color:var(--arc-l); text-align:center; margin:4px 0 22px; }
+    #onboard.arc .arc-blink{ animation:arc-blink 1s steps(2) infinite; } @keyframes arc-blink{ 50%{ opacity:0; } }
+    #onboard.arc .btn{ border-radius:0; font:400 13px/1 'Press Start 2P', monospace; text-transform:uppercase; padding:17px 10px; }
+    #onboard.arc .btn i{ display:none; }
+    #onboard.arc .btn-primary{ background:var(--arc); color:#0d0907; border:0; box-shadow:0 5px 0 var(--arc-d); }
+    #onboard.arc .btn-primary:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--arc-d); }
+    #onboard.arc .btn-disabled, #onboard.arc .btn[disabled]{ background:var(--arc-dim); color:var(--arc-n); border:0; box-shadow:0 5px 0 #0a0705; }
+    #onboard.arc .btn-quiet{ background:#0d0907; color:var(--arc-l); border:3px solid var(--arc); box-shadow:none; }
+    #onboard.arc .ob-input{ border-radius:0; background:transparent; border:0; border-bottom:4px solid var(--arc); font:400 22px/1.3 'Press Start 2P', monospace; letter-spacing:.16em; text-align:center; color:#fff; text-transform:uppercase; padding:14px 4px; }
+    #onboard.arc .ob-input::placeholder{ color:var(--arc-n); }
+    #onboard.arc .ob-nameplate{ border-radius:0; font-family:'Press Start 2P', monospace; font-size:9px; padding-top:5px; }
+    #onboard.arc .cr-tab{ border-radius:0; font:400 9px/1 'Press Start 2P', monospace; padding:10px 9px; border:2px solid var(--arc-line); background:#0d0907; color:var(--arc-l); text-transform:uppercase; }
+    #onboard.arc .cr-tab.sel{ background:var(--arc); border-color:var(--arc); color:#0d0907; }
+    #onboard.arc .cr-tile{ border-radius:0; border:3px solid var(--arc-line); background:#0f0c0a; font:400 8px/1.5 'Press Start 2P', monospace; text-transform:uppercase; text-align:center; }
+    #onboard.arc .cr-tile.sel{ border-color:var(--arc); background:var(--arc-dim); box-shadow:0 0 12px var(--arc-glow); }
+    #onboard.arc .cr-tile em{ border-radius:0; font:400 7px/1 'Press Start 2P', monospace; }
+    #onboard.arc .cr-swatch{ border-radius:0; border:3px solid var(--arc-line); }
+    #onboard.arc .cr-swatch.sel{ border-color:var(--arc); box-shadow:0 0 0 2px #0d0907, 0 0 12px var(--arc-glow); }
+    #onboard.arc .ob-note{ font:400 8px/1.7 'Press Start 2P', monospace; color:var(--arc-n); }
+    #onboard.arc #ob-dice{ display:flex; align-items:center; justify-content:center; gap:10px; color:var(--arc); }
+    #onboard.arc #ob-dice span{ color:var(--arc-l); }
+    #onboard.arc .arc-die{ width:26px; height:22px; flex:none; }
+    #onboard.arc #ob-dice.roll .arc-die{ animation:arc-roll .45s steps(6); } @keyframes arc-roll{ 0%{ transform:rotate(0); } 50%{ transform:rotate(180deg) scale(1.2); } 100%{ transform:rotate(360deg); } }
+    #onboard.arc .arc-sel{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:28px; }
+    #onboard.arc .arc-sel button{ display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px 6px 18px; border:4px solid var(--arc-line); border-radius:0; background:#0f0c0a; color:#fff; font:400 12px/1 'Press Start 2P', monospace; cursor:pointer; }
+    #onboard.arc .arc-sel button.on{ border-color:var(--arc); box-shadow:0 0 0 4px #0d0907, 0 0 18px var(--arc-glow); }
+    #onboard.arc .arc-sel svg{ width:64px; height:64px; }
+    #onboard.arc .arc-stats{ display:grid; gap:14px; margin-top:18px; }
+    #onboard.arc .arc-stat{ display:flex; justify-content:space-between; font:400 9px/1 'Press Start 2P', monospace; color:var(--arc-l); }
+    #onboard.arc .arc-bar{ height:12px; margin-top:7px; border:2px solid var(--arc); background:var(--arc-dim); }
+    #onboard.arc .arc-bar i{ display:block; height:100%; background:var(--arc); }
+    @media (prefers-reduced-motion: reduce){ #onboard.arc .arc-blink{ animation:none; } }
+  </style>`);
+  // the accent, and shades of it, from the page's own --amber (bridge.js sets it per company)
+  const arcColors = () => {
+    const hex = (getComputedStyle(document.documentElement).getPropertyValue('--amber') || '#F4711E').trim();
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex); const c = m ? [0, 2, 4].map(k => parseInt(m[1].slice(k, k + 2), 16)) : [244, 113, 30];
+    const mix = (t, w) => '#' + c.map((v, k) => Math.round(v + (t[k] - v) * w).toString(16).padStart(2, '0')).join('');
+    const r = document.documentElement.style;
+    r.setProperty('--arc', '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''));
+    r.setProperty('--arc-d', mix([0, 0, 0], .45)); r.setProperty('--arc-l', mix([255, 255, 255], .4));
+    r.setProperty('--arc-bg', mix([6, 5, 4], .78)); r.setProperty('--arc-dim', mix([12, 10, 8], .82));
+    r.setProperty('--arc-line', mix([12, 10, 8], .7)); r.setProperty('--arc-n', mix([12, 10, 8], .45));
+    r.setProperty('--arc-glow', `rgba(${c.join(',')},.6)`);
+  };
+  // a pixel die showing five, in the accent
+  const arcDice = () => {
+    const g = ['.##########.', '#oooooooooo#', '#o##oooo##o#', '#o##oooo##o#', '#oooo##oooo#', '#oooo##oooo#', '#o##oooo##o#', '#o##oooo##o#', '#oooooooooo#', '.##########.'];
+    let r = ''; g.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${ch === '#' ? 'currentColor' : '#fff'}"/>`; }));
+    return `<svg class="arc-die" viewBox="0 0 12 10" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  };
+  const kick = (ob, text) => { const t = ob.querySelector('.ob-title'); if (t) t.insertAdjacentHTML('beforebegin', `<div class="arc-k">${text}</div>`); };
+  const title = (ob, text) => { const t = ob.querySelector('.ob-title'); if (t) t.textContent = text; };
+  const noSub = (ob) => { const sub = ob.querySelector('.ob-sub'); if (sub) sub.remove(); };
+  // each screen is restyled as it appears, whoever drew it (the base sign-up, summer.js, the Rookie/Vet ask)
+  const decorate = () => {
+    const ob = $('onboard'); if (!ob) return;
+    const scr = ob.querySelector('.ob-screen'); if (!scr || scr.dataset.arc) return;
+    scr.dataset.arc = '1';
+    arcColors(); ob.classList.add('arc');
+    if ($('ob-go')) {
+      title(ob, 'READY FOR THE SAUCE?');
+      const sub = ob.querySelector('.ob-sub'); if (sub) sub.innerHTML = '<span class="arc-blink">PRESS START</span>';
+      $('ob-go').textContent = 'START';
+    } else if ($('ob-name')) {
+      kick(ob, 'PLAYER 1'); title(ob, 'ENTER NAME'); noSub(ob);
+      $('ob-next').textContent = 'OK';
+    } else if ($('ob-rep')) {
+      kick(ob, 'PLAYER 1'); title(ob, 'CUSTOMIZE');
+      // the last piece's button reads DONE
+      const nx = $('ob-next');
+      const done = () => { if (/looks good/i.test(nx.textContent) && nx.textContent !== 'DONE') nx.textContent = 'DONE'; };
+      new MutationObserver(done).observe(nx, { childList:true }); done();
+      // Skip build becomes the dice: one tap rolls a random rep right here, tap again to reroll (Duncan 2026-12-17).
+      // The old skip panel (Randomize my rep / Keep it as is) is gone with it.
+      const sk = $('ob-skipbuild');
+      if (sk && typeof randomLook === 'function') {
+        const dice = sk.cloneNode(false); dice.id = 'ob-dice'; dice.setAttribute('aria-label', 'Randomize my rep');
+        dice.innerHTML = arcDice() + '<span>RANDOM</span>';
+        sk.replaceWith(dice);
+        dice.addEventListener('click', () => {
+          ME.look = randomLook(); drawSprite($('ob-rep'), ME.look, { ride:true });
+          if (typeof haptic === 'function') haptic('success');
+          dice.classList.remove('roll'); void dice.offsetWidth; dice.classList.add('roll');
+          // redraw the piece grid so the picked tiles match the new rep
+          const tab = ob.querySelector('#ob-creator .cr-tab.sel'); if (tab) tab.click();
+        });
+      }
+    } else if ($('sm-date')) {
+      kick(ob, 'PLAYER 1'); title(ob, 'SUMMER START');
+      const sub = ob.querySelector('.ob-sub'); if (sub) sub.textContent = 'WHEN DO YOU HEAD OUT? YOUR COUNTDOWN STARTS NOW.';
+      const save = $('sm-save'); if (save) save.textContent = 'START COUNTDOWN';
+    } else if ($('ob-tour')) {
+      const vet = APP.me.solo ? (typeof soloLevel === 'function' && soloLevel() === 'vet') : ME.level === 'vet';
+      const vaultOpen = !APP.me.solo && (vet || (typeof currentXP !== 'undefined' && typeof audioUnlockXP !== 'undefined' && currentXP >= audioUnlockXP));
+      kick(ob, 'PLAYER 1 · ' + (vet ? 'VET' : 'ROOKIE')); title(ob, 'READY!'); noSub(ob);
+      const steps = ob.querySelector('.ob-steps');
+      if (steps) steps.outerHTML = `<div class="arc-stats">
+        <div><div class="arc-stat"><span>XP</span><span>0</span></div><div class="arc-bar"><i style="width:3%"></i></div></div>
+        <div><div class="arc-stat"><span>STREAK</span><span>0 DAYS</span></div><div class="arc-bar"><i style="width:0"></i></div></div>
+        <div><div class="arc-stat"><span>VAULT</span><span>${vaultOpen ? 'OPEN' : 'LOCKED'}</span></div><div class="arc-bar"><i style="width:${vaultOpen ? 100 : 0}%"></i></div></div></div>`;
+      // LET'S GO goes straight on (Free: into CHOOSE YOUR PATH, then the tour); no skipping past it
+      $('ob-tour').textContent = 'LET\u2019S GO';
+      const skip = $('ob-skip'); if (skip) skip.remove();
+    }
+  };
+  // #onboard is made once per sign-up and each step replaces what's inside it
+  let watched = null;
+  const watch = () => { const ob = $('onboard'); if (ob && ob !== watched) { watched = ob; new MutationObserver(decorate).observe(ob, { childList:true }); } decorate(); };
+  new MutationObserver(watch).observe($('phone'), { childList:true });
+  watch();
+});
+
 const INTRO_W = 180, INTRO_H = 150, INTRO_GROUND = 132;
 // First-person pictures. build.py fills this from tools/game/intro-art/<CODE>.webp (D1, C3, RIDE, DROP1 ...): one
 // picture per scene, seen through the rep's own eyes. A scene with its picture shows that, with a slow push-in and
