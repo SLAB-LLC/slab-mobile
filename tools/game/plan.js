@@ -23,6 +23,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .pl-sub{ font-size:13px; line-height:1.4; color:var(--text-dim); margin:0 0 10px; }
   .pl-go{ width:100%; border:0; border-radius:12px; padding:14px 12px; background:#F4711E; color:#0b0b0d; font:700 15px/1 'Barlow', sans-serif; cursor:pointer; }
   .pl-go:disabled{ opacity:.6; }
+  .pl-icon{ display:flex; align-items:center; gap:10px; margin:4px 0 12px; padding:10px; border-radius:12px; background:rgba(255,255,255,.05); }
+  .pl-icon img, .pl-icon > i{ flex:none; width:44px; height:44px; border-radius:10px; object-fit:cover; display:grid; place-items:center; font-size:24px; color:#F4711E; background:#000; }
+  .pl-icon > span{ flex:1; min-width:0; font:400 13px/1.3 'Barlow', sans-serif; color:var(--text-dim); }
+  .pl-icon b{ display:block; color:var(--text); font-weight:700; font-size:14px; }
+  .pl-icon button{ flex:none; border:0; border-radius:10px; padding:9px 14px; background:#F4711E; color:#0b0b0d; font:700 13px/1 'Barlow', sans-serif; cursor:pointer; }
+  .pl-icon button:disabled{ opacity:.6; }
   .pl-quiet{ width:100%; }
   .pl-list{ display:grid; gap:10px; margin:6px 0 16px; }
   .pl-list div{ display:flex; gap:10px; align-items:flex-start; font-size:14.5px; line-height:1.35; color:var(--text); }
@@ -115,11 +121,29 @@ function planCardInner(){
       : `$20 a month. Renews ${planNice(PLAN.current_period_end)}.`;
     return `<div class="me-card pl-card"><div class="pl-top"><span class="pl-badge pro">PRO</span><span class="pl-name">SLAB Pro</span></div>
       <p class="pl-sub">${line}</p>
+      ${planIconRow()}
       <button class="btn btn-quiet pl-quiet" id="pl-manage" type="button">Manage or cancel</button></div>`;
   }
   return `<div class="me-card pl-card"><div class="pl-top"><span class="pl-badge">FREE</span><span class="pl-name">Free plan</span></div>
     <p class="pl-sub">Pro opens the whole Vault and takes the limit off your coach.</p>
     <button class="pl-go" id="pl-go" type="button">${PLAN.trial_available === false ? 'Go Pro' : 'Try Pro free for 7 days'}</button></div>`;
+}
+
+// ---- Pro perk: the flaming SLAB home-screen icon (Duncan 2026-12-17) ----
+// Only solo Pro reps (a company sets its reps' icon). The phone remembers the pick (src/utils/appIcon.ts);
+// the page keeps a copy so the button reads right.
+const planIconOn = () => { try { return localStorage.getItem('slab.proIcon') === '1'; } catch (e) { return false; } };
+function planIconRow(){
+  let art = '';
+  try { art = CHAD_PRO_ICON || ''; } catch (e) {}
+  return `<div class="pl-icon">${art ? `<img src="${art}" alt="">` : '<i class="ph-fill ph-fire" aria-hidden="true"></i>'}
+    <span><b>Pro app icon</b><span>${planIconOn() ? 'The flaming SLAB is on your home screen.' : 'Put the flaming SLAB on your home screen.'}</span></span>
+    <button type="button" id="pl-icon">${planIconOn() ? 'Undo' : 'Use it'}</button></div>`;
+}
+function planIconSet(on){
+  return appCall('appIcon', { pro: on }).then(() => {
+    try { localStorage.setItem('slab.proIcon', on ? '1' : '0'); } catch (e) {}
+  });
 }
 
 function planRefresh(){
@@ -251,6 +275,14 @@ if (APP) {
       if (typeof vxRenderDays === 'function' && $('vx-days')) vxRenderDays();
       showToast(b.dataset.planTest === 'admin' ? 'Back to your admin view' : `Showing the app as a ${b.dataset.planTest === 'free' ? 'Free' : 'Pro'} rep`, 'ph-crown-simple');
     });
+    const ic = $('pl-icon'); if (ic) ic.onclick = () => {
+      haptic('tap'); ic.disabled = true;
+      const on = !planIconOn();
+      planIconSet(on).then(() => { renderProfile(true); if (on) showToast('Pro icon is on your home screen', 'ph-fire'); })
+        .catch(e => showToast((e && e.message) || 'Couldn’t change the icon', 'ph-warning')).then(() => { ic.disabled = false; });
+    };
+    // Pro ended: give the home screen back its SLAB icon
+    if (planIconOn() && PLAN && PLAN.plan !== 'pro' && APP.me.solo) planIconSet(false).catch(() => {});
     const manage = $('pl-manage'); if (manage) manage.onclick = () => {
       haptic('tap'); manage.disabled = true;
       appCall('managePlan').then(() => { planWatch(); }).catch(e => showToast((e && e.message) || 'Couldn’t open billing', 'ph-warning')).then(() => { manage.disabled = false; });
