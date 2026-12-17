@@ -1,4 +1,5 @@
 import { AppState, Platform } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { requireOptionalNativeModule } from 'expo'
 import type { Company } from '../types'
 import type { TenantFeatures } from '../tenant'
@@ -8,7 +9,7 @@ import type { TenantFeatures } from '../tenant'
  * inside the app (app.json, expo-alternate-app-icons), so a new company's icon needs a new build.
  * Phones on an older build don't have the native module and simply keep the SLAB icon.
  */
-const BUNDLED = ['Ace', 'Proterra']
+const BUNDLED = ['Ace', 'Proterra', 'SlabPro']
 
 type IconModule = {
   supportsAlternateIcons: boolean
@@ -76,4 +77,35 @@ export async function applyAppIcon(name: string | null): Promise<void> {
     })
   }
   await setIcon(name)
+}
+
+/**
+ * SLAB Pro perk (Duncan 2026-12-17): a solo Pro rep can put the flaming SLAB art on the home screen.
+ * The choice is kept on the phone so the boot-time icon check doesn't flip it back (iOS shows an alert on
+ * every change). The icon ships in the binary from 1.2.1 on; older builds refuse it and we say so.
+ */
+const PRO_ICON_KEY = 'slab.proIcon'
+export const PRO_ICON = 'SlabPro'
+const NEEDS_UPDATE = 'Update SLAB from the App Store to use the Pro icon'
+
+export async function proIconWanted(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(PRO_ICON_KEY)) === '1'
+  } catch {
+    return false
+  }
+}
+
+export async function setProIcon(on: boolean): Promise<boolean> {
+  if (Platform.OS !== 'ios') throw new Error('The Pro icon is on iPhone for now')
+  if (!Icons?.supportsAlternateIcons) throw new Error(NEEDS_UPDATE)
+  const name = on ? PRO_ICON : null
+  try {
+    if (Icons.getAppIconName() !== name) await Icons.setAlternateAppIcon(name)
+  } catch {
+    throw new Error(on ? NEEDS_UPDATE : 'Couldn’t change the icon. Try again in a minute.')
+  }
+  wanted = name
+  await AsyncStorage.setItem(PRO_ICON_KEY, on ? '1' : '0').catch(() => {})
+  return on
 }

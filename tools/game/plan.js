@@ -122,6 +122,19 @@ function planCardInner(){
     <button class="pl-go" id="pl-go" type="button">${PLAN.trial_available === false ? 'Go Pro' : 'Try Pro free for 7 days'}</button></div>`;
 }
 
+// ---- Pro: the flaming SLAB home-screen icon (Duncan 2026-12-17) ----
+// A solo rep on Pro gets the flaming SLAB art as the app icon, quietly (no button, not sold as a feature), and the
+// SLAB icon comes back when Pro ends. Company reps keep their company's icon. The phone remembers the pick
+// (src/utils/appIcon.ts) so boot doesn't flip it; builds without the icon (before 1.2.1) refuse quietly.
+const planIconOn = () => { try { return localStorage.getItem('slab.proIcon') === '1'; } catch (e) { return false; } };
+function planIconSync(){
+  if (!APP || !APP.me || !APP.me.solo || !APP.plan) return;
+  const want = APP.plan.plan === 'pro' && APP.plan.source !== 'company' && APP.plan.source !== 'admin';
+  if (want === planIconOn()) return;
+  appCall('appIcon', { pro: want }).then(() => { try { localStorage.setItem('slab.proIcon', want ? '1' : '0'); } catch (e) {} }).catch(() => {});
+}
+if (APP) setTimeout(() => { try { planIconSync(); } catch (e) {} }, 3000);
+
 function planRefresh(){
   if (!APP || !PLAN) return Promise.resolve();
   return appCall('plan').then(p => {
@@ -130,6 +143,7 @@ function planRefresh(){
     APP.plan = p; PLAN = planWithTest(p);
     chadApply();
     if (was !== 'pro' && p.plan === 'pro') { haptic('success'); showToast('You have Pro', 'ph-crown-simple'); }
+    planIconSync();
     if ($('phone').classList.contains('me-open')) renderProfile(true);
   }).catch(() => {});
 }

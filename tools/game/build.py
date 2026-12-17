@@ -231,7 +231,18 @@ def marshall_titles(html):
                "if (!APP || (APP.brand && APP.brand.isAce)) document.querySelectorAll('.vx-cade').forEach(e => e.remove());\n")
     # the Vault's first tab is Long form (was Full Days), set in the Reels tab's type
     html = rep(html, '<canvas class="vx-sun" aria-hidden="true"></canvas><span class="vx-fd"><small>Full</small>Days</span>', 'Long form', 2)   # no sun on the tab
+    # Duncan 2026-12-17, every Vault: Full Content (Videos and Audios) and Reels (Doomscrolling)
+    html = vault_tab_names(html)
     # Records (VX_REC) used to sit on Marshall's page; the page is two tiles now (tools/game/vaultprofile.js)
+    return html
+
+
+def vault_tab_names(html):
+    html = rep(html, 'vx-lbl">Long form</span>', 'vx-lbl">Full Content<small class="vx-sub">(Videos and Audios)</small></span>', 2)
+    html = rep(html, 'vx-lbl">Reels<canvas', 'vx-lbl">Reels<small class="vx-sub">(Doomscrolling)</small><canvas', 2)
+    html = rep(html, '.vx-lbl{ position:relative; display:inline-block; }',
+               '.vx-lbl{ position:relative; display:inline-block; }\n'
+               '  .vx-sub{ display:block; margin-top:4px; font:600 10px/1 \'Barlow\', sans-serif; letter-spacing:.03em; text-transform:none; opacity:.75; }')
     return html
 
 
@@ -811,9 +822,11 @@ appSafe('rep', initRep);
                "  // new gear opens with a full card (tools/game/unlocks.js), not a toast\n")
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
+    # the pixel app bar (Press Start 2P + pixel icons, Duncan 2026-12-17)
+    navpix = open(os.path.join(HERE, 'navpix.js'), encoding='utf-8').read()
     # a rookie's note on the team screen: what opens the Vault (tools/game/vaultgate.js)
     html = rep(html, "'Lessons unlock in order. The Vault opens at 500 XP.'}</p>", "vaultRookieNote()}</p>")
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + vaultprofile + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + vaultgate + '\n\n' + labbosses + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + vaultprofile + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + vaultgate + '\n\n' + labbosses + '\n\n' + extras + '\n\n' + navpix + '\n\n// ============ INIT ============')
 
     # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
     visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()

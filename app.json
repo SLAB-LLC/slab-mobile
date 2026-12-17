@@ -63,6 +63,14 @@
               "foregroundImage": "./assets/icon-proterra-foreground.png",
               "backgroundColor": "#000000"
             }
+          },
+          {
+            "name": "SlabPro",
+            "ios": "./assets/icon-pro.png",
+            "android": {
+              "foregroundImage": "./assets/icon-pro-foreground.png",
+              "backgroundColor": "#000000"
+            }
           }
         ]
       ],
