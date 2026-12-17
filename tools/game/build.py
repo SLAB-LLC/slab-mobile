@@ -802,13 +802,18 @@ appSafe('rep', initRep);
     # gear unlock cards: a full-screen reveal with Equip / Claim each time XP opens a piece (every company)
     unlocks = open(os.path.join(HERE, 'unlocks.js'), encoding='utf-8').read()
     vaultgate = open(os.path.join(HERE, 'vaultgate.js'), encoding='utf-8').read()
+    # boss XP from the company's settings, and Ace's three optional Lab bosses (tools/game/labbosses.js)
+    labbosses = open(os.path.join(HERE, 'labbosses.js'), encoding='utf-8').read()
+    html = rep(html, 'const BOSS_XP = 40, BOSS_REMATCH_XP = 10;', 'let BOSS_XP = 40, BOSS_REMATCH_XP = 10;')
+    # a unit's boss opens when its real lessons are done ('Coming soon' stand-ins don't hold it shut)
+    html = rep(html, "(cat && cat.subs.every(s => s.status === 'done'))", "(cat && cat.subs.every(s => s.soon || s.status === 'done'))")
     html = rep(html, "  ALL_GEAR.filter(g => prev < g.xp && currentXP >= g.xp).forEach(g => showToast((g.slot === 'ride' ? 'New ride: ' : 'Unlocked: ') + g.name, 'ph-star'));\n",
                "  // new gear opens with a full card (tools/game/unlocks.js), not a toast\n")
     # several extras at once (every company); last, so its composeSprite wrapper runs before every gear module's
     extras = open(os.path.join(HERE, 'extras.js'), encoding='utf-8').read()
     # a rookie's note on the team screen: what opens the Vault (tools/game/vaultgate.js)
     html = rep(html, "'Lessons unlock in order. The Vault opens at 500 XP.'}</p>", "vaultRookieNote()}</p>")
-    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + vaultprofile + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + vaultgate + '\n\n' + extras + '\n\n// ============ INIT ============')
+    html = rep(html, '// ============ INIT ============', bridge + '\n\n' + vaultprofile + '\n\n' + seasons + '\n\n' + dropoff + '\n\n' + golden + '\n\n' + cade + '\n\n' + reels_bg + '\n\n' + reelvids + '\n\n' + militia + '\n\n' + slots + '\n\n' + rank + '\n\n' + summer + '\n\n' + plan + '\n\n' + pro + '\n\n' + ads + '\n\n' + throwdown + '\n\n' + chad + '\n\n' + basics + '\n\n' + prohoods + '\n\n' + intro + '\n\n' + zak + '\n\n' + solo + '\n\n' + blitz + '\n\n' + unlocks + '\n\n' + vaultgate + '\n\n' + labbosses + '\n\n' + extras + '\n\n// ============ INIT ============')
 
     # ---- visits: a Solo rep tries a top rep's app (course ads in solo.js); the visit swaps the config before anything reads it ----
     visit = open(os.path.join(HERE, 'visit.js'), encoding='utf-8').read()
