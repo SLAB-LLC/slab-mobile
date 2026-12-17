@@ -2558,7 +2558,29 @@ if (typeof mountCreator === 'function' && typeof drawSprite === 'function') appS
     .hb-glow{ filter:blur(5px); mix-blend-mode:screen; opacity:.9; }
     .hb-sign{ filter:drop-shadow(0 0 1.5px #fff6e8) drop-shadow(0 0 7px #ff8a1f) drop-shadow(0 0 20px rgba(255,138,31,.55)); animation:hbFlicker 7s infinite; }
     .hb-sign-refl{ filter:blur(5px); opacity:.3; transform:scaleY(-1); }
-    .hb-tv{ border-radius:1px; box-shadow:0 0 14px rgba(90,200,140,.25); }
+    .hb-tv{ border-radius:1px; box-shadow:0 0 14px rgba(90,200,140,.25); transition:box-shadow .4s ease; }
+    .hb-tv.tv-off{ box-shadow:none; }
+    /* TV off: a black glass panel with a faint sheen; turning off folds the picture into a bright line, on flashes it back */
+    .hb-tv-off{ position:absolute; pointer-events:none; opacity:0; background:linear-gradient(135deg, #15171c 0%, #07080a 45%, #101216 60%, #050506 100%); }
+    .hb-tv-off.on{ opacity:1; }
+    .hb-tv-wire{ position:absolute; pointer-events:none; display:none; background:#474a54; }
+    .hb-tv-wire.on{ display:block; }
+    .hb-tv-off::after{ content:''; position:absolute; left:0; right:0; top:50%; height:2px; margin-top:-1px; background:#e9fff4; box-shadow:0 0 8px #bfffe0; opacity:0; }
+    .hb-tv-off.to-off::after{ animation:hbTvOff .45s ease-in forwards; }
+    .hb-tv-off.to-on{ animation:hbTvOn .35s ease-out forwards; }
+    @keyframes hbTvOff{ 0%{ opacity:1; transform:scaleY(40); } 60%{ opacity:1; transform:scaleY(1) scaleX(1); } 100%{ opacity:0; transform:scaleY(1) scaleX(0); } }
+    @keyframes hbTvOn{ 0%{ opacity:1; background:#e9fff4; } 100%{ opacity:0; } }
+    .hb-tv-hit, .hb-car-hit{ position:absolute; z-index:2; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    /* the car: a honk shakes it, the lamps flash twice and the headlights throw a beam on the floor */
+    .hb-car.honk{ animation:hbHonk .5s steps(2) 2; }
+    @keyframes hbHonk{ 0%,100%{ transform:translate(0,0); } 25%{ transform:translate(-1px,1px); } 50%{ transform:translate(1px,0); } 75%{ transform:translate(0,-1px); } }
+    .hb-lamp{ position:absolute; pointer-events:none; border-radius:50%; opacity:0; background:radial-gradient(circle, var(--c) 0%, transparent 70%); mix-blend-mode:screen; }
+    .hb-lamp.hb-beam{ border-radius:0; background:linear-gradient(90deg, rgba(255,244,200,.55), rgba(255,244,200,0)); clip-path:polygon(0 42%, 100% 0, 100% 100%, 0 58%); filter:blur(2px); }
+    .hb-lamp.flash{ animation:hbLamp 1.1s steps(1) forwards; }
+    @keyframes hbLamp{ 0%{ opacity:1; } 18%{ opacity:0; } 32%{ opacity:1; } 50%{ opacity:0; } 64%{ opacity:1; } 82%{ opacity:.2; } 100%{ opacity:0; } }
+    .hb-honk{ position:absolute; z-index:3; pointer-events:none; transform:translate(-50%, -100%); font:400 9px/1 'Press Start 2P', ui-monospace, monospace; color:#fff; text-shadow:2px 2px 0 #000; white-space:nowrap; animation:hbHonkTxt 1.3s ease-out forwards; }
+    @keyframes hbHonkTxt{ 0%{ opacity:0; transform:translate(-50%, -80%) scale(.8); } 15%{ opacity:1; transform:translate(-50%, -100%) scale(1.1); } 70%{ opacity:1; } 100%{ opacity:0; transform:translate(-50%, -160%); } }
+    @media (prefers-reduced-motion: reduce){ .hb-car.honk, .hb-honk{ animation:none; } }
     @keyframes hbFlicker{ 0%, 90%, 100%{ opacity:1; } 91%{ opacity:.5; } 92%{ opacity:1; } 94.5%{ opacity:.72; } 95.5%{ opacity:1; } }
     .hb-me-refl{ opacity:.2; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top, #000 0%, transparent 45%); mask-image:linear-gradient(to top, #000 0%, transparent 45%); }
     .hb-shade{ position:absolute; inset:0; pointer-events:none;
@@ -2662,7 +2684,7 @@ if (typeof mountCreator === 'function' && typeof drawSprite === 'function') appS
   // the world, in meters: x right, y up from eye height (3.2 m off the floor), z away from you
   const layout = (H) => { const VY = Math.round(H * 0.27); return { H, VY,
     P:(X, Y, Z) => ({ x:W / 2 + F * X / Z, y:VY - F * Y / Z }),
-    me:{ X:0.02, Z:2.9 }, rack:{ X0:0.86, X1:1.84, Z:2.95, top:FLOOR + 1.98 },
+    me:{ X:0.02, Z:2.9 }, rack:{ X0:0.768, X1:1.643, Z:2.634, top:FLOOR + 1.98 },   // Duncan 2026-12-17: ~1 cm lower on the phone (closer in, same left/right)
     car:{ X:-0.02, Z:7.3 }, sign:{ X:0.6, Y:FLOOR + 3.75, w:3.3 },
     tv:{ X0:-5.6, X1:-1.75, Y:FLOOR + 3.55 }, couch:{ X0:-4.9, X1:-2.35, Z:8.4 },
     pool:{ X0:-2.85, X1:-1.5, Z0:4.0, Z1:5.9, top:FLOOR + 0.8 }, lamp:{ X:-2.17, Z:4.95, Y:FLOOR + 1.7 },
@@ -3116,8 +3138,11 @@ if (typeof mountCreator === 'function' && typeof drawSprite === 'function') appS
     const tvTick = (now) => { if (now - last > 32) { last = now; tvDraw(((now - t0) / 1000) % TV_LOOP); } tvRaf.id = requestAnimationFrame(tvTick); };
     if (reduceMotion) tvDraw(3.4); else tvRaf.id = requestAnimationFrame(tvTick);
     // the car, parked under the sign
+    let carBox = null;
     { const C = L.car, s = F / C.Z * k, tail = P(C.X - CAR_LEN / 2, FLOOR, C.Z), car = paintCar(s);
-      add(car, 'hb-car hb-hd', tail.x * k - CAR_PAD.l * s, tail.y * k - CAR_PAD.up * s, (CAR_LEN + CAR_PAD.l + CAR_PAD.r) * s, (CAR_PAD.up + CAR_PAD.down) * s); }
+      const cx0 = tail.x * k - CAR_PAD.l * s, cy0 = tail.y * k - CAR_PAD.up * s;
+      add(car, 'hb-car hb-hd', cx0, cy0, (CAR_LEN + CAR_PAD.l + CAR_PAD.r) * s, (CAR_PAD.up + CAR_PAD.down) * s);
+      carBox = { car, s, at:(x, y) => ({ x:cx0 + (x + CAR_PAD.l) * s, y:cy0 + (CAR_PAD.up - y) * s }) }; }
     add(room.fg, 'hb-fg', 0, 0, W * k, H * k);
     // the rep, on the rug, and their reflection
     const feet = P(L.me.X, FLOOR, L.me.Z), rs = (F / L.me.Z) * 1.78 / 48 * k;
@@ -3148,6 +3173,56 @@ if (typeof mountCreator === 'function' && typeof drawSprite === 'function') appS
     const rc = (rb.x + rb.w / 2) * k, tx = Math.min(PW - 112, Math.max(112, rc)); Object.assign(tip.style, { left:tx + 'px', top:((rb.y + rb.h) * k + 26) + 'px' });
     tip.style.setProperty('--hb-tail', 'calc(50% + ' + Math.round(rc - tx) + 'px)');
     scene.appendChild(tip);
+    // ---- tap the car: it honks (no sound: a double buzz, a shake) and its lights flash (Duncan 2026-12-17) ----
+    if (carBox) {
+      const { car, s, at } = carBox, glow = (x, y, r, col, cls) => { const p = at(x, y), d = document.createElement('i');
+        d.className = 'hb-lamp ' + (cls || ''); Object.assign(d.style, { left:(p.x - r * s) + 'px', top:(p.y - r * s) + 'px', width:2 * r * s + 'px', height:2 * r * s + 'px', '--c':col });
+        scene.appendChild(d); return d; };
+      const lamps = [glow(4.08, 0.42, 0.34, 'rgba(255,240,190,.95)'), glow(4.0, 0.52, 0.22, 'rgba(255,190,80,.9)'), glow(0.04, 0.685, 0.24, 'rgba(255,50,40,.95)')];
+      { const p = at(4.15, 0.42), b = document.createElement('i'); b.className = 'hb-lamp hb-beam';
+        Object.assign(b.style, { left:p.x + 'px', top:(p.y - 0.5 * s) + 'px', width:3.2 * s + 'px', height:1 * s + 'px' }); scene.appendChild(b); lamps.push(b); }
+      const p0 = at(-0.1, 1.15), p1 = at(4.2, 0.15), carHit = document.createElement('button');
+      carHit.type = 'button'; carHit.className = 'hb-car-hit'; carHit.setAttribute('aria-label', 'Honk the car');
+      Object.assign(carHit.style, { left:p0.x + 'px', top:p0.y + 'px', width:(p1.x - p0.x) + 'px', height:(p1.y - p0.y) + 'px' });
+      scene.appendChild(carHit);
+      let honking = false;
+      carHit.addEventListener('click', () => {
+        if (honking) return; honking = true;
+        haptic('big'); setTimeout(() => haptic('big'), 190);
+        car.classList.remove('honk'); void car.offsetWidth; car.classList.add('honk');
+        lamps.forEach(l => { l.classList.remove('flash'); void l.offsetWidth; l.classList.add('flash'); });
+        const bp = at(2.2, 1.35), say = document.createElement('div'); say.className = 'hb-honk'; say.textContent = 'BEEP BEEP';
+        Object.assign(say.style, { left:bp.x + 'px', top:bp.y + 'px' }); scene.appendChild(say);
+        setTimeout(() => { say.remove(); honking = false; }, 1300);
+      });
+    }
+    // ---- tap the TV: it turns off (the picture folds into a line) or back on; the phone remembers ----
+    {
+      const tvOff = document.createElement('div'); tvOff.className = 'hb-tv-off'; tvOff.setAttribute('aria-hidden', 'true');
+      Object.assign(tvOff.style, { left:tr.x * k + 'px', top:tr.y * k + 'px', width:tr.w * k + 'px', height:tr.h * k + 'px' });
+      scene.insertBefore(tvOff, tv.nextSibling);
+      // the pool lamp's two wires hang in front of the TV: hidden by a lit picture, seen across the dark screen
+      // (the whole wire, ceiling to lamp, so it crosses the TV's frame and glow too, not just the screen)
+      const wires = [];
+      { const Lm = L.lamp; [Lm.Z - 0.5, Lm.Z + 0.5].forEach(Z => { const a = P(Lm.X, CEIL, Z), b = P(Lm.X, Lm.Y + 0.14, Z);
+          const w = document.createElement('i'); w.className = 'hb-tv-wire'; w.setAttribute('aria-hidden', 'true');
+          Object.assign(w.style, { left:Math.round(a.x) * k + 'px', top:a.y * k + 'px', width:Math.max(1, k) + 'px', height:(b.y - a.y) * k + 'px' });
+          scene.insertBefore(w, tvOff.nextSibling); wires.push(w); }); }
+      const tvHit = document.createElement('button'); tvHit.type = 'button'; tvHit.className = 'hb-tv-hit';
+      Object.assign(tvHit.style, { left:tr.x * k + 'px', top:tr.y * k + 'px', width:tr.w * k + 'px', height:tr.h * k + 'px' });
+      scene.appendChild(tvHit);
+      const tvSet = (on, anim) => {
+        tvHit.setAttribute('aria-label', on ? 'Turn the TV off' : 'Turn the TV on');
+        tv.classList.toggle('tv-off', !on); tvOff.classList.toggle('on', !on); wires.forEach(w => w.classList.toggle('on', !on));
+        tvOff.classList.remove('to-off', 'to-on'); if (anim) { void tvOff.offsetWidth; tvOff.classList.add(on ? 'to-on' : 'to-off'); }
+        cancelAnimationFrame(tvRaf.id);
+        if (on && !reduceMotion) tvRaf.id = requestAnimationFrame(tvTick); else if (on) tvDraw(3.4);
+        try { localStorage.setItem('slab.hb.tv', on ? 'on' : 'off'); } catch (e) {}
+      };
+      let tvOn = true; try { tvOn = localStorage.getItem('slab.hb.tv') !== 'off'; } catch (e) {}
+      if (!tvOn) tvSet(false, false);
+      tvHit.addEventListener('click', () => { haptic('tap'); tvOn = !tvOn; tvSet(tvOn, true); });
+    }
     // dressing: the view lifts so the rep stays in sight, and the locker grows out of the rack
     const panelTop = PH - Math.min(PH * 0.55, 470), topBar = el.querySelector('.hb-top'), barBottom = topBar.offsetTop + topBar.offsetHeight;
     const headY = feet.y * k - 50 * rs, feetY = feet.y * k;
