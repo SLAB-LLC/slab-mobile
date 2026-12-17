@@ -44,6 +44,15 @@ function pixVaultAt(total){
 if (!(APP && APP.brand && APP.brand.skin)) appSafe('pixel progress bar', () => {
   document.documentElement.classList.add('pixbar');
   document.head.insertAdjacentHTML('beforeend', `<style>
+  /* the card itself: square, a 4px pixel frame with notched corners (box-shadow, so the corners stay open), a bevel */
+  .pixbar .stats, .pixbar #page-courses .stats{ border:0; border-radius:0; margin:4px 4px 30px; background:#16161a;
+    box-shadow:0 -4px 0 0 #55555f, 0 4px 0 0 #55555f, -4px 0 0 0 #55555f, 4px 0 0 0 #55555f,
+      0 -8px 0 0 #000, 0 8px 0 0 #000, -8px 0 0 0 #000, 8px 0 0 0 #000,
+      inset 4px 4px 0 rgba(255,255,255,.06), inset -4px -4px 0 rgba(0,0,0,.35), 0 18px 24px -14px rgba(4,6,10,.9); }
+  .pixbar .stats .stat-streak{ border-left:0; box-shadow:-4px 0 0 0 #000; }
+  .pixbar .stats .streak-num{ font:400 22px/1 'Press Start 2P', ui-monospace, monospace; text-shadow:3px 3px 0 #000; }
+  .pixbar .stats .streak-label{ font:400 7px/1.4 'Press Start 2P', ui-monospace, monospace; text-transform:uppercase; margin-top:6px; }
+  .pixbar .stats .streak-mult{ font:400 8px/1 'Press Start 2P', ui-monospace, monospace; border-radius:0; padding:5px 6px; box-shadow:inset -2px -2px 0 rgba(0,0,0,.35); }
   .pixbar .stat-progress .stat-label{ font:400 9px/1.4 'Press Start 2P', ui-monospace, monospace; letter-spacing:0; text-transform:uppercase; color:var(--text-dim); }
   .pixbar .stat-progress .vet-chip{ font:400 7px/1 'Press Start 2P', ui-monospace, monospace; border-radius:0; padding:4px 5px; box-shadow:inset -2px -2px 0 rgba(0,0,0,.3); }
   .pixbar .stat-progress .stat-big{ font:400 24px/1 'Press Start 2P', ui-monospace, monospace; margin:10px 0 14px; gap:8px; color:var(--amber); text-shadow:3px 3px 0 #000, 0 0 10px color-mix(in srgb, var(--amber) 50%, transparent); }
