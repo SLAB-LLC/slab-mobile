@@ -18114,7 +18114,10 @@ if (APP && APP.me && typeof obWelcome === 'function') appSafe('arcade sign-up', 
     #onboard.arc .cr-swatch{ border-radius:0; border:3px solid var(--arc-line); }
     #onboard.arc .cr-swatch.sel{ border-color:var(--arc); box-shadow:0 0 0 2px #0d0907, 0 0 12px var(--arc-glow); }
     #onboard.arc .ob-note{ font:400 8px/1.7 'Press Start 2P', monospace; color:var(--arc-n); }
-    #onboard.arc .ob-skipbox p{ font:400 9px/1.8 'Press Start 2P', monospace; color:var(--arc-l); }
+    #onboard.arc #ob-dice{ display:flex; align-items:center; justify-content:center; gap:10px; color:var(--arc); }
+    #onboard.arc #ob-dice span{ color:var(--arc-l); }
+    #onboard.arc .arc-die{ width:26px; height:22px; flex:none; }
+    #onboard.arc #ob-dice.roll .arc-die{ animation:arc-roll .45s steps(6); } @keyframes arc-roll{ 0%{ transform:rotate(0); } 50%{ transform:rotate(180deg) scale(1.2); } 100%{ transform:rotate(360deg); } }
     #onboard.arc .arc-sel{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:28px; }
     #onboard.arc .arc-sel button{ display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px 6px 18px; border:4px solid var(--arc-line); border-radius:0; background:#0f0c0a; color:#fff; font:400 12px/1 'Press Start 2P', monospace; cursor:pointer; }
     #onboard.arc .arc-sel button.on{ border-color:var(--arc); box-shadow:0 0 0 4px #0d0907, 0 0 18px var(--arc-glow); }
@@ -18136,6 +18139,12 @@ if (APP && APP.me && typeof obWelcome === 'function') appSafe('arcade sign-up', 
     r.setProperty('--arc-bg', mix([6, 5, 4], .78)); r.setProperty('--arc-dim', mix([12, 10, 8], .82));
     r.setProperty('--arc-line', mix([12, 10, 8], .7)); r.setProperty('--arc-n', mix([12, 10, 8], .45));
     r.setProperty('--arc-glow', `rgba(${c.join(',')},.6)`);
+  };
+  // a pixel die showing five, in the accent
+  const arcDice = () => {
+    const g = ['.##########.', '#oooooooooo#', '#o##oooo##o#', '#o##oooo##o#', '#oooo##oooo#', '#oooo##oooo#', '#o##oooo##o#', '#o##oooo##o#', '#oooooooooo#', '.##########.'];
+    let r = ''; g.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${ch === '#' ? 'currentColor' : '#fff'}"/>`; }));
+    return `<svg class="arc-die" viewBox="0 0 12 10" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
   };
   const kick = (ob, text) => { const t = ob.querySelector('.ob-title'); if (t) t.insertAdjacentHTML('beforebegin', `<div class="arc-k">${text}</div>`); };
   const title = (ob, text) => { const t = ob.querySelector('.ob-title'); if (t) t.textContent = text; };
@@ -18159,6 +18168,21 @@ if (APP && APP.me && typeof obWelcome === 'function') appSafe('arcade sign-up', 
       const nx = $('ob-next');
       const done = () => { if (/looks good/i.test(nx.textContent) && nx.textContent !== 'DONE') nx.textContent = 'DONE'; };
       new MutationObserver(done).observe(nx, { childList:true }); done();
+      // Skip build becomes the dice: one tap rolls a random rep right here, tap again to reroll (Duncan 2026-12-17).
+      // The old skip panel (Randomize my rep / Keep it as is) is gone with it.
+      const sk = $('ob-skipbuild');
+      if (sk && typeof randomLook === 'function') {
+        const dice = sk.cloneNode(false); dice.id = 'ob-dice'; dice.setAttribute('aria-label', 'Randomize my rep');
+        dice.innerHTML = arcDice() + '<span>RANDOM</span>';
+        sk.replaceWith(dice);
+        dice.addEventListener('click', () => {
+          ME.look = randomLook(); drawSprite($('ob-rep'), ME.look, { ride:true });
+          if (typeof haptic === 'function') haptic('success');
+          dice.classList.remove('roll'); void dice.offsetWidth; dice.classList.add('roll');
+          // redraw the piece grid so the picked tiles match the new rep
+          const tab = ob.querySelector('#ob-creator .cr-tab.sel'); if (tab) tab.click();
+        });
+      }
     } else if ($('sm-date')) {
       kick(ob, 'PLAYER 1'); title(ob, 'SUMMER START');
       const sub = ob.querySelector('.ob-sub'); if (sub) sub.textContent = 'WHEN DO YOU HEAD OUT? YOUR COUNTDOWN STARTS NOW.';
