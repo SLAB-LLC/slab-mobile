@@ -4346,6 +4346,231 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
   const RH_LAKE = () => (window.SO_LAKE ? window.SO_LAKE.SH - 4 : 26);
 });
 
+// ============ AREA OUTFITS ============
+// Alston 2026-12-16: finish your first lesson in Mentality, Working your area or Closing and you get that
+// neighborhood's outfit for good: the outlaw (long tweed coat over a pinstripe vest, flat-brim hat, revolver),
+// the hillbilly (camo shirt and overalls, camo bush hat with a feather, banjo, a piece of grass to chew) and the
+// fisherman (blue shirt and tackle vest, cap and shades, fishing pole). Drawn by the slot-gear painter in
+// slots.js (it recolors the rep's own shirt, legs and feet), kept in look.limited like the slot and holiday pieces.
+if (typeof GEAR !== 'undefined' && typeof SLOT_DRAW !== 'undefined' && typeof SLOT_IDS !== 'undefined' && typeof LIMITED !== 'undefined') appSafe('area outfits', () => {
+  const AREA_SETS = {
+    mind:    { name:'The Outlaw',    hood:'Mentality',         wear:{ top:'ar_outlaw',   hat:'ar_outlawhat', extra:'ar_revolver' } },
+    area:    { name:'The Hillbilly', hood:'Working your area', wear:{ top:'ar_overalls', hat:'ar_camohat',   extra:'ar_banjo' }, more:['ar_grass'] },
+    closing: { name:'The Fisherman', hood:'Closing',           wear:{ top:'ar_fishvest', hat:'ar_fishcap',   extra:'ar_rod' } },
+  };
+  const PIECES = [
+    ['top', 'ar_outlaw', 'Outlaw coat', 'mind'], ['hat', 'ar_outlawhat', 'Outlaw hat', 'mind'], ['extra', 'ar_revolver', 'Revolver', 'mind', 'hand'],
+    ['top', 'ar_overalls', 'Camo overalls', 'area'], ['hat', 'ar_camohat', 'Camo bush hat', 'area'], ['extra', 'ar_banjo', 'Banjo', 'area', 'hand'], ['extra', 'ar_grass', 'Piece of grass', 'area', 'mouth'],
+    ['top', 'ar_fishvest', 'Fishing vest', 'closing'], ['hat', 'ar_fishcap', 'Fishing cap and shades', 'closing'], ['extra', 'ar_rod', 'Fishing pole', 'closing', 'hand'],
+  ];
+  PIECES.forEach(([slot, id, name, course, part]) => {
+    if (!GEAR[slot]) return;
+    GEAR[slot].push({ id, name, xp:0, limited:'area', ...(part ? { part } : {}) });
+    LIMITED[id] = { season:'area', slot, course }; SLOT_IDS.add(id);
+  });
+  const areaBaseHint = limitedHint;
+  limitedHint = function(id){ const L = LIMITED[id]; return L && L.season === 'area' ? `Finish your first ${AREA_SETS[L.course].hood} lesson` : areaBaseHint(id); };
+
+  // ---- drawing ----
+  const px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const span = (g, y, x0, x1, c) => { g.fillStyle = c; g.fillRect(x0, y, x1 - x0 + 1, 1); };
+  const art = (g, x0, y0, rows, pal) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px(g, x0 + x, y0 + y, pal[ch]); }));
+  const line = (g, x0, y0, x1, y1, c) => { const n = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= n; i++) px(g, Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), typeof c === 'function' ? c(i, n) : c); };
+  const O = '#140c0c';
+  let view = 'front';   // set by the shirt painter, read by the legs (the fit painters don't get the pose)
+  const tweed = (x, y) => (x * 5 + y * 3) % 7 === 0 ? '#6c6f76' : (x + y) % 2 ? '#4e5157' : '#43464c';
+  const CAMO = ['#6f6b48', '#4e4b33', '#8b7f58', '#3b3a27', '#5f5c3e'];
+  const camo = (x, y) => CAMO[((Math.floor((x + 40) / 3) * 7349 + Math.floor((y + 40 + ((x + 40) % 3 === 0 ? 1 : 0)) / 2) * 3571) >>> 0) % 5];
+  const DEN = '#4672b0', den = '#355d95';
+
+  Object.assign(SLOT_DRAW.TOPS, {
+    // long tweed coat, open over a pinstripe vest and a black scarf, a gun belt with a brass buckle
+    ar_outlaw(x, y, skin, t, pose){
+      view = slotView(pose);
+      if (view === 'back') return x === 17 && y >= 29 ? '#33353a' : tweed(x, y);
+      if (view === 'side') { if (y <= 24 && x >= 19 && x <= 21) return '#16161a'; if (x >= 20 && y >= 25 && y <= 33) return x === 21 && (y === 28 || y === 31) ? '#101014' : x % 2 ? '#4b5163' : '#3a3f4c'; return tweed(x, y); }
+      const c = Math.abs(x - 17.5);
+      if (y === 34 && c < 6) return c < 1 ? '#c9a040' : '#4a2e1a';
+      if (c < 4.5) {
+        if (y <= 27 && c <= (27 - y) * 0.5 + 0.5) return y === 24 && c < 1 ? '#2a2a30' : '#16161a';
+        if (y <= 23) return '#c9c6cc';
+        if (c < 1 && (y === 29 || y === 31 || y === 33)) return '#101014';
+        return x % 3 === 0 ? '#4b5163' : '#3a3f4c';
+      }
+      if (c < 5.5 && y <= 31) return '#5d6067';
+      return tweed(x, y);
+    },
+    // sleeveless camo shirt under denim overalls
+    ar_overalls(x, y, skin, t, pose){
+      view = slotView(pose);
+      if (view === 'side') { if (x >= 15 && x <= 18 && y >= 25) return skin; if (x >= 19 && y >= 27) return y === 29 && x >= 20 ? den : DEN; if ((x === 19 || x === 20) && y < 27) return DEN; return camo(x, y); }
+      if ((x <= 9 || x >= 26) && y >= 25) return skin;
+      if (view === 'back') { if (y >= 30) return DEN; const a = 12 + (y - 22) * 0.75, b = 23 - (y - 22) * 0.75; return Math.abs(x - a) < 1.1 || Math.abs(x - b) < 1.1 ? DEN : camo(x, y); }
+      if (y >= 27 && x >= 12 && x <= 23) { if ((x === 13 || x === 22) && y === 28) return '#d9b048'; if (x >= 15 && x <= 20 && y >= 29 && y <= 31) return y === 29 ? '#5a82bd' : den; return DEN; }
+      if ((x === 12 || x === 13 || x === 22 || x === 23) && y < 27) return DEN;
+      return camo(x, y);
+    },
+    // light blue shirt, sleeves rolled, under a tan vest full of pockets and tackle
+    ar_fishvest(x, y, skin, t, pose){
+      view = slotView(pose);
+      const V = '#b8a882', v = '#a39470', F = '#8e805e', SH = '#a9c4dc';
+      if (view === 'side') { if (x >= 15 && x <= 18) return y >= 32 ? skin : y === 31 ? '#8fadc8' : SH; if (x >= 19 && y >= 28 && y <= 31) return y === 28 ? F : v; return V; }
+      if (x <= 9 || x >= 26) return y >= 32 ? skin : y === 31 ? '#8fadc8' : SH;
+      if (view === 'back') return y <= 22 ? SH : (x + y) % 2 ? V : '#a89872';
+      if (y === 22 && x >= 15 && x <= 20) return '#c4d6e8';
+      if ((y <= 27 && x >= 16 && x <= 19) || (x === 17 || x === 18)) return (x === 17 && y % 3 === 0) ? '#e8eef4' : SH;
+      if (y === 27) return ({ 12:'#e0602a', 14:'#3a6ac8', 21:'#4aa058', 23:'#e8c040' })[x] || V;
+      if (y >= 28 && y <= 33 && ((x >= 11 && x <= 15) || (x >= 20 && x <= 24))) return y === 28 || y === 31 ? F : v;
+      if (y >= 23 && y <= 25 && ((x >= 12 && x <= 14) || (x >= 21 && x <= 23))) return y === 23 ? F : v;
+      return V;
+    },
+  });
+  Object.assign(SLOT_DRAW.FITS, {
+    ar_outlaw: {
+      // the coat's tails hang over the legs
+      pants:(x, y) => (y <= 43 && (view === 'front' ? (x <= 12 || x >= 23) : view === 'side' ? x <= 15 : true)) ? tweed(x, y) : y >= 44 ? '#5f5c61' : '#6e6b70',
+      shoes:(x, y, top) => (top ? '#3a2e26' : '#1c1612'), gloves:'#1a1a1e' },
+    ar_overalls: { pants:(x, y) => (y >= 44 ? '#2e5080' : (x === 12 || x === 23) && y <= 41 ? den : DEN), shoes:(x, y, top) => (top ? '#a0703e' : '#6b4426') },
+    ar_fishvest: { pants:(x, y) => (y >= 43 ? '#26262a' : (x <= 12 || x >= 23) && y >= 38 && y <= 41 ? (y === 38 ? '#968260' : '#a8936e') : '#c2ad86'), shoes:(x, y, top) => (top ? '#c89a62' : '#9a6e3e') },
+  });
+  Object.assign(SLOT_DRAW.HATS, {
+    ar_outlawhat(g, pose){
+      const v = slotView(pose), K = '#1d1d22', k = '#2b2b31';
+      span(g, 0, 12, 23, O);
+      for (let y = 1; y <= 5; y++) { span(g, y, 11, 24, O); span(g, y, 12, 23, y === 1 ? k : K); }
+      span(g, 4, 12, 23, '#0b0b0e'); span(g, 5, 12, 23, '#0b0b0e');
+      if (v === 'front') { px(g, 17, 1, O); px(g, 18, 1, O); }
+      const a = v === 'side' ? 5 : 2, b = v === 'side' ? 34 : 33;
+      span(g, 6, a, b, O); span(g, 7, a, b, k); span(g, 8, a + 1, b - 1, K); span(g, 9, a + 1, b - 1, O);
+    },
+    ar_camohat(g, pose){
+      const v = slotView(pose);
+      span(g, 0, 12, 23, O);
+      for (let y = 1; y <= 5; y++) { span(g, y, 11, 24, O); for (let x = 12; x <= 23; x++) px(g, x, y, y === 4 ? '#3a2a1a' : camo(x, y)); }
+      const a = v === 'side' ? 6 : 4, b = v === 'side' ? 32 : 31;
+      span(g, 6, a, b, O); for (let x = a + 1; x < b; x++) px(g, x, 7, camo(x, 7)); px(g, a, 7, O); px(g, b, 7, O);
+      span(g, 8, a + 3, b - 3, O); [a + 1, a + 2, b - 2, b - 1].forEach(x => px(g, x, 8, camo(x, 8))); [a + 1, a + 2, b - 2, b - 1].forEach(x => px(g, x, 9, O));
+      if (v === 'back') return;
+      const fx = v === 'side' ? 14 : 23;   // a white feather in the band
+      [[0, 4, '#bdb8ae'], [1, 3, '#f1eee6'], [1, 2, '#f1eee6'], [2, 1, '#f1eee6'], [2, 0, '#f1eee6'], [3, -1, '#dcd8cf'], [2, 3, '#dcd8cf']].forEach(([dx, y, c]) => px(g, fx + dx, y + 1, c));
+    },
+    ar_fishcap(g, pose){
+      const v = slotView(pose), C = '#bcae8a', c = '#cfc2a0', B = '#a89a76';
+      span(g, 0, 12, 23, O);
+      for (let y = 1; y <= 5; y++) { span(g, y, 11, 24, O); span(g, y, 12, 23, y === 1 ? c : C); }
+      if (v === 'back') { span(g, 5, 15, 20, O); return; }
+      if (v === 'side') { span(g, 6, 18, 31, O); span(g, 6, 19, 30, B); span(g, 7, 20, 31, O); }
+      else { span(g, 6, 8, 27, O); span(g, 6, 9, 26, B); span(g, 7, 9, 26, O); span(g, 3, 16, 19, '#5e7a4a'); px(g, 17, 3, '#e8e0c8'); }
+      // the shades
+      if (v === 'side') { span(g, 13, 13, 20, O); for (let y = 13; y <= 15; y++) span(g, y, 21, 25, '#1c2228'); px(g, 22, 13, '#6a8aa0'); return; }
+      span(g, 13, 8, 27, O);
+      [11, 19].forEach(x0 => { for (let y = 13; y <= 15; y++) span(g, y, x0, x0 + 4, '#1c2228'); px(g, x0 + 1, 13, '#6a8aa0'); px(g, x0 + 2, 13, '#4a6478'); });
+    },
+  });
+  const GUN = { K:O, M:'#8b8f97', m:'#5d6168', W:'#6b4326' };
+  const banjo = (g, cx, cy, r, nx, ny, flat) => {
+    line(g, cx, cy, nx, ny, O); line(g, cx + 1, cy, nx + 1, ny, O);
+    line(g, cx, cy - 1, nx, ny - 1, (i, n) => i % 3 === 0 && i > r ? '#d8d0c0' : '#6e4628');
+    art(g, nx - 1, ny - 3, ['.KKK', 'KHHK', 'KHHK', '.KK.'], { K:O, H:'#3a2616' }); px(g, nx - 2, ny - 2, '#c8ccd2'); px(g, nx + 3, ny - 1, '#c8ccd2');
+    for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
+      const d = (x / (flat || 1)) ** 2 + y ** 2;
+      if (d <= r * r) px(g, cx + x, cy + y, d > (r - 1.2) ** 2 ? '#9aa0a8' : '#efebe0'); else if (d <= (r + 1) ** 2) px(g, cx + x, cy + y, O);
+    }
+    if (!flat) { px(g, cx, cy + 1, '#7a5030'); px(g, cx + 1, cy + 1, '#7a5030'); }
+  };
+  const grass = (g, x0, y0, x1, y1) => { line(g, x0, y0, x1, y1, (i) => i % 2 ? '#6a8a32' : '#8fb04a'); px(g, x1 + 1, y1 - 1, '#d4c070'); px(g, x1 + 1, y1, '#c0aa58'); };
+  Object.assign(SLOT_DRAW.EXTRAS, {
+    ar_revolver(g, pose){
+      const v = slotView(pose);
+      if (v === 'side') { art(g, 17, 32, ['.KKKKKKKK', 'KMMMmmmmK', 'KWWKKKKK.', 'KWWK.....', '.KK......'], GUN); return; }
+      art(g, 5, 35, ['.KKKKK', 'KMMMMK', 'KmMMmK', 'KMMMMK', '.KKmK.', '..KmK.', '..KmK.', '..KmK.', '..KmK.', '...K..'], GUN);
+    },
+    ar_banjo(g, pose){
+      const v = slotView(pose);
+      if (v === 'back') { line(g, 9, 27, 3, 15, O); line(g, 8, 27, 2, 15, '#6e4628'); art(g, 1, 12, ['KKK', 'KHK', 'KKK'], { K:O, H:'#3a2616' }); return; }
+      if (v === 'side') { banjo(g, 22, 30, 4, 33, 24, 0.45); return; }
+      banjo(g, 12, 30, 5, 31, 23);
+    },
+    ar_grass(g, pose){
+      const v = slotView(pose);
+      if (v === 'back') return;
+      if (v === 'side') { grass(g, 25, 18, 33, 14); return; }
+      grass(g, 19, 18, 29, 13);
+    },
+    ar_rod(g, pose){
+      const v = slotView(pose), R = '#2a2a30';
+      if (v === 'side') { line(g, 18, 33, 35, 4, R); line(g, 15, 37, 17, 34, '#c8a070'); art(g, 16, 36, ['KK', 'MK'], { K:O, M:'#a0a6ae' }); return; }
+      line(g, 8, 33, 2, 1, R); line(g, 8, 36, 8, 39, '#c8a070'); art(g, 9, 36, ['KK', 'MK'], { K:O, M:'#a0a6ae' });
+      g.fillStyle = 'rgba(240,240,240,0.7)'; g.fillRect(1, 2, 1, 8);
+    },
+  });
+
+  // ---- earning them ----
+  const courseOf = new Map();
+  const lessonCourse = (id) => {
+    if (!courseOf.size && typeof PRO_COURSES !== 'undefined') PRO_COURSES.forEach(c => c.units.forEach(u => (u.lessons || []).forEach(l => courseOf.set(l.id, c.id))));
+    return courseOf.get(id);
+  };
+  const setIds = (key) => [...Object.values(AREA_SETS[key].wear), ...(AREA_SETS[key].more || [])];
+  const outfitLook = (key) => { const s = AREA_SETS[key]; return { ...ME.look, ...s.wear, ...(s.more ? { extras:[s.wear.extra, ...s.more] } : {}) }; };
+  const queue = [];
+  let showing = false;
+  const next = () => { if (showing || !queue.length) return; reveal(queue.shift()); };
+  function reveal(key){
+    const s = AREA_SETS[key]; showing = true;
+    const w = document.createElement('div'); w.className = 'arf';
+    w.innerHTML = `<div class="arf-card" role="dialog" aria-label="New outfit"><span class="arf-k">NEW OUTFIT</span><div class="arf-pic"></div>
+      <div class="arf-name">${s.name}</div><div class="arf-note">You finished your first ${s.hood} lesson. It’s in your locker for good.</div>
+      <button class="arf-go" type="button">WEAR IT</button><button class="arf-later" type="button">Later</button></div>`;
+    const c = document.createElement('canvas'); c.width = 80; c.height = 116; w.querySelector('.arf-pic').appendChild(c);
+    try { drawSprite(c, outfitLook(key), { crop:'full' }); } catch (e) {}
+    const close = () => { w.remove(); showing = false; setTimeout(next, 400); };
+    w.querySelector('.arf-later').onclick = close;
+    w.querySelector('.arf-go').onclick = () => {
+      Object.assign(ME.look, outfitLook(key)); if (!s.more) delete ME.look.extras; saveMe();
+      try { applyMe(); refreshStreetRide(); } catch (e) {}
+      try { showToast('Wearing: ' + s.name); } catch (e) {}
+      close();
+    };
+    document.body.appendChild(w);
+    requestAnimationFrame(() => w.classList.add('on'));
+  }
+  const grant = (key, show) => {
+    if (!ME || !ME.look) return;
+    const have = new Set(ME.look.limited || []); let added = false;
+    setIds(key).forEach(id => { if (!have.has(id)) { have.add(id); added = true; } });
+    if (!added) return;
+    ME.look.limited = [...have]; saveMe();
+    if (show) { queue.push(key); setTimeout(next, 1600); }
+  };
+  const baseComplete = completeLesson;
+  completeLesson = function(subRef){
+    const r = baseComplete.apply(this, arguments);
+    try { const k = subRef && lessonCourse(subRef.id); if (AREA_SETS[k]) grant(k, true); } catch (e) {}
+    return r;
+  };
+  // reps who finished one before this shipped get theirs on the next open
+  setTimeout(() => { try { ((typeof APP !== 'undefined' && APP && APP.doneLessons) || []).forEach(id => { const k = lessonCourse(id); if (AREA_SETS[k]) grant(k, true); }); } catch (e) {} }, 4000);
+
+  const st = document.createElement('style');
+  st.textContent = `
+  .arf{ position:fixed; inset:0; z-index:9000; display:grid; place-items:center; background:rgba(8,8,10,.72); opacity:0; transition:opacity .25s; }
+  .arf.on{ opacity:1; }
+  .arf-card{ width:min(300px, 84vw); padding:18px 18px 14px; background:#141416; border:2px solid #daae5d; border-radius:8px; box-shadow:4px 4px 0 #0b0b0d; text-align:center; color:#f3f2ee; transform:scale(.9); transition:transform .3s cubic-bezier(.2,1.4,.4,1); }
+  .arf.on .arf-card{ transform:none; }
+  .arf-k{ display:inline-block; padding:3px 8px; border-radius:4px; background:#daae5d; color:#141416; font:700 10px/1.2 'Courier Prime', monospace; letter-spacing:.14em; }
+  .arf-pic{ display:grid; place-items:center; margin:12px auto 6px; width:120px; height:150px; border-radius:6px; background:radial-gradient(circle at 50% 60%, #2c2a24, #141416 70%); }
+  .arf-pic canvas{ width:96px; height:139px; image-rendering:pixelated; }
+  .arf-name{ font:800 22px/1.1 'Barlow', sans-serif; margin-bottom:4px; }
+  .arf-note{ font:500 13px/1.35 'Barlow', sans-serif; color:#b8b3a7; margin:0 6px 14px; }
+  .arf-go{ display:block; width:100%; padding:12px; border:2px solid #0b0b0d; border-radius:6px; background:#daae5d; color:#141416; font:800 14px/1 'Barlow', sans-serif; letter-spacing:.06em; cursor:pointer; }
+  .arf-later{ margin-top:8px; padding:6px 10px; border:0; background:none; color:#8a867c; font:600 12.5px/1 'Barlow', sans-serif; cursor:pointer; }
+  @media (prefers-reduced-motion: reduce){ .arf, .arf-card{ transition:none; } }`;
+  document.head.appendChild(st);
+  window.SO_AREA_FITS = { reveal, grant, AREA_SETS };
+});
+
 // ============ COMING SOON LESSONS ============
 // A company's numbered course can be planned longer than its videos so far (features.plannedLessons: Ace has 20, with
 // 8, 12 and 18-20 still being filmed, Alston 2026-12-15). The app adds a "Module 8 · Coming soon" stand-in in each
