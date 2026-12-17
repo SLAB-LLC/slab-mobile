@@ -15735,7 +15735,7 @@ const AD_BREAK_GAP = 8 * 60 * 1000, AD_SKIP_AFTER = 5, AD_REWARD_SECONDS = 15;
 let adLastId = null, adLastBreak = 0;
 const adCounted = {};
 
-// where: the spot asking (board, vault, lesson, quiz, break, reward). An ad with placements set on /ads
+// where: the spot asking (board, reel, lesson, quiz, break, reward). An ad with placements set on /ads
 // only shows in those spots; with none set it shows anywhere. A spot no ad wants gets SLAB's Pro ad.
 const adFits = (a, where) => !where || !Array.isArray(a.placements) || !a.placements.length || a.placements.includes(where);
 function adPick(where){
@@ -15846,6 +15846,24 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-dots{ display:flex; justify-content:center; gap:6px; margin-top:4px; }
   .ad-dots i{ width:6px; height:6px; border-radius:3px; background:rgba(255,255,255,.2); transition:width .25s, background .25s; }
   .ad-dots i.on{ width:16px; background:#F4711E; }
+
+  /* ---- the ad after the last free reel ---- */
+  .vx-card.ad-reel{ isolation:isolate; display:flex; background:#07070a; color:#fff; }
+  .ad-reel .ad-bg{ position:absolute; inset:-60px; }
+  .ad-reel::after{ content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(120% 80% at 50% 50%, transparent 50%, rgba(0,0,0,.6)); }
+  .ar-in{ position:relative; z-index:1; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; padding:calc(150px + env(safe-area-inset-top)) 22px calc(90px + env(safe-area-inset-bottom)); text-align:center; }
+  .ar-top{ display:flex; align-items:center; gap:8px; }
+  .ar-pic{ width:100%; border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); }
+  .ar-pic img{ display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+  .ar-crown{ font-size:56px; color:var(--ad-hot); filter:drop-shadow(0 6px 20px rgba(var(--ad-rgb),.55)); }
+  .ad-reel h2{ margin:0; font:700 36px/0.95 'Barlow Condensed', sans-serif; text-transform:uppercase; text-wrap:balance; text-shadow:0 4px 30px rgba(var(--ad-rgb),.35); }
+  .ad-reel p{ margin:0; max-width:320px; font:400 15.5px/1.45 'Barlow', sans-serif; color:rgba(255,255,255,.78); }
+  .ar-go{ position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:8px; width:100%; max-width:340px; border:0; border-radius:14px; padding:16px 12px; background:linear-gradient(180deg, var(--ad-top), var(--ad-hot)); color:var(--ad-on); font:700 16px/1 'Barlow', sans-serif; box-shadow:0 6px 18px rgba(var(--ad-rgb),.28); cursor:pointer; }
+  .ar-end{ display:grid; justify-items:center; gap:4px; margin-top:8px; padding-top:14px; border-top:1px solid rgba(255,255,255,.12); width:100%; max-width:340px; }
+  .ar-end b{ font:700 13px/1.2 'Barlow', sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#F4711E; }
+  .ar-end span{ font:400 13px/1.4 'Barlow', sans-serif; color:rgba(255,255,255,.6); }
+  .ar-end button{ display:inline-flex; align-items:center; gap:6px; margin-top:6px; border:1px solid rgba(244,113,30,.6); border-radius:999px; padding:8px 14px; background:none; color:#fff; font:700 13px/1 'Barlow', sans-serif; cursor:pointer; }
+  .ar-end button .ph-fill{ font-size:14px; color:#F4711E; }
 
   /* ---- the full-screen ad ---- */
   .ad-full{ position:absolute; inset:0; z-index:90; isolation:isolate; display:flex; flex-direction:column; overflow:hidden; background:#07070a; color:#fff; opacity:0; transform:scale(1.03); transition:opacity .25s ease, transform .4s cubic-bezier(.2,.8,.2,1); }
@@ -16053,11 +16071,45 @@ renderLeaderboard = function(changed){
   adBaseBoard(changed);
   adRailRender();
 };
-const adBaseDays = vxRenderDays;
-vxRenderDays = function(){
-  adBaseDays();
-  const reps = !vxRepOpen && $('vx-days') && $('vx-days').querySelector('.vx-reps');
-  if (reps) adMount(reps.parentNode, 'vault', 'beforeend');
+// ---- the end of the reels: Free reps scroll a short feed (only the free days' clips), so an ad closes it out ----
+// (Duncan, 2026-12-17: no card in the Vault's Days tab; an ad after the last reel instead.)
+function adReelHTML(ad){
+  const pro = ad.url === 'pro';
+  return `<section class="vx-card ad-reel" id="ad-reel"${adStyle(ad)}>
+    <div class="ad-bg${ad.image ? ' img' : ''}"${ad.image ? ` style="background-image:url('${esc(ad.image)}')"` : ''}></div>
+    <div class="ar-in">
+      <div class="ar-top"><span class="ad-tag">${ad.sponsor ? 'SPONSORED' : 'AD'}</span>${adCoin(ad)}<span class="ad-who">${adWho(ad)}</span></div>
+      ${ad.image ? `<div class="ar-pic"><img src="${esc(ad.image)}" alt="" loading="lazy"></div>` : pro ? '<i class="ph-fill ph-crown-simple ar-crown" aria-hidden="true"></i>' : ''}
+      <h2>${esc(ad.title)}</h2>${ad.body ? `<p>${esc(ad.body)}</p>` : ''}
+      ${ad.url ? `<button class="ar-go" type="button" data-ad-go>${esc(ad.cta)}${adArrow}</button>` : ''}
+      <div class="ar-end"><b>That’s every free reel</b><span>Pro opens every day in the Vault, with every reel cut from them.</span>${pro ? '' : '<button type="button" data-ad-pro><i class="ph-fill ph-crown-simple" aria-hidden="true"></i>See Pro</button>'}</div>
+    </div></section>`;
+}
+let adReelIO = null;
+function adReelMount(){
+  const feed = $('vx-feed'); if (!feed) return;
+  const old = $('ad-reel'); if (old) old.remove();
+  if (adReelIO) { adReelIO.disconnect(); adReelIO = null; }
+  if (!adsOn() || !feed.querySelector('.vx-card[data-q]')) return;
+  const ad = adPick('reel'), t = document.createElement('template');
+  t.innerHTML = adReelHTML(ad).trim();
+  const card = t.content.firstElementChild;
+  const none = feed.querySelector('.vx-none'); if (none) feed.insertBefore(card, none); else feed.appendChild(card);
+  const go = card.querySelector('[data-ad-go]'); if (go) go.onclick = (e) => { e.stopPropagation(); adTap(ad); };
+  const pro = card.querySelector('[data-ad-pro]'); if (pro) pro.onclick = (e) => { e.stopPropagation(); haptic('tap'); openGoPro('Pro opens every reel.'); };
+  // the reel before it keeps playing unless we stop it; count the view once it's on screen
+  adReelIO = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .6) {
+    if (typeof vxReelStop === 'function') vxReelStop();
+    if (typeof vxActive !== 'undefined') vxActive = -1;
+    document.querySelectorAll('#vx-feed .vx-card.playing').forEach(el => el.classList.remove('playing'));
+    adView(ad);
+  } }), { root:feed, threshold:[.6] });
+  adReelIO.observe(card);
+}
+const adBaseFeed = vxRenderFeed;
+vxRenderFeed = function(first, keepFrom){
+  adBaseFeed(first, keepFrom);
+  adReelMount();
 };
 
 // ---- the full-screen ad: a break before the Vault, or one a rep chose to watch for a reward ----
