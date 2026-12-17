@@ -1,7 +1,7 @@
 // Set this to the launch date when the Free and Pro plans open (src/game/boot.ts PLANS_LIVE), so everyone
 // re-accepts the terms with section 14 (paid plans, cancelling, refunds). Until then nobody is asked again.
-export const TOS_VERSION = '2026-04-22'
-export const TOS_LAST_UPDATED = 'December 8, 2026'
+export const TOS_VERSION = '2026-12-17'
+export const TOS_LAST_UPDATED = 'December 17, 2026'
 
 export interface TosSection {
   title: string
@@ -17,12 +17,12 @@ export const TOS_SECTIONS: TosSection[] = [
   {
     title: '2. Description of Service',
     body:
-      'SLAB is an AI-powered sales call transcription and analytics platform. The App enables authorized users to record sales conversations, generate transcripts with automatic PII redaction, access training videos, and collaborate with their team through leaderboards, messaging, and performance insights.',
+      'SLAB is a sales training app. It gives users training lessons, quizzes, roleplays, recordings of real sales conversations, an AI coach, and leaderboards. Users who sign in through a subscribing company may also record sales conversations, generate transcripts with automatic PII redaction, and collaborate with their team through messaging and performance insights.',
   },
   {
     title: '3. Eligibility & Account Access',
     body:
-      'Access to the App is granted exclusively to authorized employees and representatives of companies that have an active SLAB Training subscription. You must be at least 18 years old to use the App. You are responsible for maintaining the confidentiality of your login credentials and for all activity that occurs under your account.',
+      'You may use the App either (a) as an authorized employee or representative of a company that has an active SLAB Training subscription, or (b) as an individual on the free plan or a paid SLAB Pro plan (see section 14). You must be at least 18 years old to use the App. You are responsible for maintaining the confidentiality of your login credentials and for all activity that occurs under your account.',
   },
   {
     title: '4. Recording Consent & Legal Compliance',
@@ -32,12 +32,12 @@ export const TOS_SECTIONS: TosSection[] = [
   {
     title: '5. Audio & Content Ownership',
     body:
-      'All audio recordings, transcripts, conversations, training materials, and other proprietary content available through the App ("Protected Content") are the exclusive property of SLAB Training and the subscribing company. You acknowledge that the Protected Content is confidential and represents valuable trade secrets and proprietary business information.\n\nYou expressly agree that you SHALL NOT, under any circumstances: (a) record, capture, screenshot, or screen-record any audio or content within the App; (b) reproduce, redistribute, transmit, share, post, or publish any Protected Content to any third party, social media platform, or external system; (c) use any Protected Content for any purpose outside of your authorized employment with the subscribing company; (d) circumvent, disable, or attempt to bypass any technical protection measures (including but not limited to screen-capture protection) implemented by the App.\n\nUnauthorized recording, distribution, or theft of Protected Content constitutes a material breach of these Terms and may result in immediate termination, civil liability for damages (including but not limited to lost profits, statutory damages, and attorneys\' fees), and criminal prosecution under applicable trade secret, copyright, and computer fraud laws.',
+      'All audio recordings, transcripts, conversations, training materials, and other proprietary content available through the App ("Protected Content") are the exclusive property of SLAB Training and, for company accounts, the subscribing company. You acknowledge that the Protected Content is confidential and represents valuable trade secrets and proprietary business information.\n\nYou expressly agree that you SHALL NOT, under any circumstances: (a) record, capture, screenshot, or screen-record any audio or content within the App; (b) reproduce, redistribute, transmit, share, post, or publish any Protected Content to any third party, social media platform, or external system; (c) use any Protected Content for any purpose other than your own sales training or, for company accounts, your authorized work with the subscribing company; (d) circumvent, disable, or attempt to bypass any technical protection measures (including but not limited to screen-capture protection) implemented by the App.\n\nUnauthorized recording, distribution, or theft of Protected Content constitutes a material breach of these Terms and may result in immediate termination, civil liability for damages (including but not limited to lost profits, statutory damages, and attorneys\' fees), and criminal prosecution under applicable trade secret, copyright, and computer fraud laws.',
   },
   {
     title: '6. Data & Privacy',
     body:
-      'The App processes audio recordings, transcripts, and associated metadata on behalf of your employer (the subscribing company). Personal information collected or generated through the App is subject to the SLAB Training Privacy Policy. PII redaction is performed automatically as a convenience feature; it does not guarantee the complete removal of all personal data from transcripts. You should not upload recordings that contain sensitive information beyond what is necessary for your legitimate sales activities.',
+      'For company accounts, the App processes audio recordings, transcripts, and associated metadata on behalf of your company (the subscribing company). Personal information collected or generated through the App is subject to the SLAB Training Privacy Policy. PII redaction is performed automatically as a convenience feature; it does not guarantee the complete removal of all personal data from transcripts. You should not upload recordings that contain sensitive information beyond what is necessary for your legitimate sales activities.',
   },
   {
     title: '7. Acceptable Use',
@@ -47,7 +47,7 @@ export const TOS_SECTIONS: TosSection[] = [
   {
     title: '8. Intellectual Property',
     body:
-      'All content, features, and functionality of the App—including software, design, text, graphics, and logos—are owned by SLAB Training and are protected by applicable intellectual property laws. Your use of the App does not grant you any ownership rights. Transcripts and recordings generated through your use remain the property of the subscribing company.',
+      'All content, features, and functionality of the App—including software, design, text, graphics, and logos—are owned by SLAB Training and are protected by applicable intellectual property laws. Your use of the App does not grant you any ownership rights. Transcripts and recordings generated through a company account remain the property of the subscribing company.',
   },
   {
     title: '9. Disclaimers',

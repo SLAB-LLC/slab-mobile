@@ -541,8 +541,12 @@ if (APP && basicsOn() && !(APP.features.companyLessons && APP.lessons && APP.les
     return { id:l.id, title:`${k + 1}. ${l.title}`, description:null, status, video:{ type:'chad', url:null, duration:l.mins * 60 }, quiz:l.quiz, passMark:2 };
   });
   categories.splice(0, categories.length, { title:BASICS_UNIT, meta:`${BASICS.length} trainings`, subs });
+  // the name screen's porch heckler is the Intro boss: keep his look before the bosses go, or the name screen
+  // throws and Next never wires up (a new Free rep was stuck there)
+  const heckLook = BOSSES['Intro'] && BOSSES['Intro'].look;
   Object.keys(BOSSES).forEach(k => delete BOSSES[k]);
   BOSSES[BASICS_UNIT] = BASICS_BOSS;
+  if (heckLook && typeof heckle === 'function') { const baseHeckle = heckle; heckle = function(name){ BOSSES['Intro'] = { look:heckLook }; try { baseHeckle(name); } finally { delete BOSSES['Intro']; } }; }
   APP.labOpen = true;
   const banner = $('solo-banner'); if (banner) banner.remove();      // "the Lab opens when you join a company" no longer holds
 });
@@ -568,9 +572,16 @@ function basicsChadSignOff(){
 // A Free rep earns the Vault by finishing Sales Basics: all seven trainings, then Dana. Until then the Vault's
 // own lock screen stays up (the page checks audioUnlockXP in several places, so we raise that out of reach
 // and reword what it says). Pro reps and reps on a company are not held to this.
+// Duncan 2026-12-17: the intro asks Rookie or Vet (soloLevel(), first-login thread, PR #175). Rookies pass every
+// training and beat the boss; Vets pass one training. No answer yet counts as Rookie.
 const BASICS_VAULT_XP = 1e9;
-const basicsVaultLocked = () => !!(APP && basicsOn() && PLAN && PLAN.plan === 'free' && categories[0] && categories[0].title === BASICS_UNIT && !bossBeaten[BASICS_UNIT]);
-const BASICS_VAULT_LINE = 'Beat the Sales Basics boss to open the Vault.';
+const basicsIsVet = () => { try { return typeof soloLevel === 'function' && soloLevel() === 'vet'; } catch (e) { return false; } };
+const basicsDone = () => categories[0].subs.filter(s => s.status === 'done').length;
+const basicsVaultLocked = () => !!(APP && basicsOn() && PLAN && PLAN.plan === 'free' && categories[0] && categories[0].title === BASICS_UNIT
+  && (basicsIsVet() ? basicsDone() < 1 : !bossBeaten[BASICS_UNIT]));
+const BASICS_VAULT_LINE_ROOKIE = 'Beat the Sales Basics boss to open the Vault.';
+const BASICS_VAULT_LINE_VET = 'Pass one Sales Basics training to open the Vault.';
+const basicsVaultLine = () => basicsIsVet() ? BASICS_VAULT_LINE_VET : BASICS_VAULT_LINE_ROOKIE;
 if (APP && basicsOn()) appSafe('basics vault gate', () => {
   let was = basicsVaultLocked();
   const baseLocks = applyLockStates;
@@ -582,25 +593,35 @@ if (APP && basicsOn()) appSafe('basics vault gate', () => {
       const subs = categories[0].subs, n = subs.filter(s => s.status === 'done').length;
       const bar = $('recordings-lock-bar'), label = $('recordings-lock-xp');
       if (bar) bar.style.width = Math.round(n / (subs.length + 1) * 100) + '%';
-      if (label) label.textContent = n < subs.length ? `${n} / ${subs.length} trainings, then the boss` : 'Trainings done. Beat the boss.';
+      if (basicsIsVet()) {
+        if (bar) bar.style.width = '0%';
+        if (label) label.textContent = 'Vet: pass 1 training to open it';
+      } else if (label) label.textContent = n < subs.length ? `${n} / ${subs.length} trainings, then the boss` : 'Trainings done. Beat the boss.';
     }
-    if (was && !locked) { showToast('You beat Sales Basics. The Vault is open', 'ph-lock-open'); try { applyVaultLock(); } catch (e) {} setTimeout(basicsChadSignOff, 1800); }
+    if (was && !locked) {
+      const won = !!bossBeaten[BASICS_UNIT];
+      showToast(won ? 'You beat Sales Basics. The Vault is open' : 'Training passed. The Vault is open', 'ph-lock-open');
+      try { applyVaultLock(); } catch (e) {}
+      if (won) setTimeout(basicsChadSignOff, 1800);
+    }
     was = locked;
   };
   const baseToast = showToast;
-  showToast = function(text, icon){ return baseToast(basicsVaultLocked() && /The Vault opens at/.test(String(text)) ? BASICS_VAULT_LINE : text, icon); };
+  showToast = function(text, icon){ return baseToast(basicsVaultLocked() && /The Vault opens at/.test(String(text)) ? basicsVaultLine() : text, icon); };
   // the plan can arrive or change after boot (a rep goes Pro, an admin flips the test switch)
   const baseChad = chadApply;
   chadApply = function(){ const r = baseChad.apply(this, arguments); try { applyLockStates(); applyVaultLock(); } catch (e) {} return r; };
   // a boss win does not always pay XP (a rematch), so check again whenever a fight closes
   document.addEventListener('click', () => { if (was) setTimeout(() => { try { if (!basicsVaultLocked()) applyLockStates(); } catch (e) {} }, 600); }, true);
+  // Rookie or Vet picked in the intro, or arriving from the server
+  document.addEventListener('slab:soloLevel', () => { try { applyLockStates(); applyVaultLock(); } catch (e) {} });
   applyLockStates(); try { applyVaultLock(); } catch (e) {}
 
   // ---- the welcome tour, for a rep whose coach is Chad ----
   const swap = (sel, fn) => { const t = TOUR.find(x => x.sel === sel); if (!t) return; const base = Object.getOwnPropertyDescriptor(t, 'text'); const get = () => (base.get ? base.get.call(t) : base.value);
     Object.defineProperty(t, 'text', { configurable:true, get(){ return fn(get()); }, set(){ /* the coach's name is filled in elsewhere; ours is worked out when read */ } }); };
   swap('#xp-pill', (b) => chadOn() ? 'This is your XP. Every training, quiz and boss adds to it, and more XP unlocks more gear.' : b);
-  swap('#vx .vx-reps', (b) => basicsVaultLocked() ? 'This is the Vault: real pitches, full days of top reps knocking doors. ' + BASICS_VAULT_LINE : chadOn() ? 'This is the Vault: real pitches, full days of top reps knocking doors. Pick a rep and listen door by door while you drive.' : b);
+  swap('#vx .vx-reps', (b) => basicsVaultLocked() ? 'This is the Vault: real pitches, full days of top reps knocking doors. ' + basicsVaultLine() : chadOn() ? 'This is the Vault: real pitches, full days of top reps knocking doors. Pick a rep and listen door by door while you drive.' : b);
   swap('.nav-marshall', (b) => chadOn() ? 'Tap Chad to text him a question. He knows the basics and you get three a day. Marshall answers in Pro.' : b);
   swap('.navbtn[data-page="library"]', () => 'The Lab is your Sales Basics street: seven trainings with Chad, then a boss fight. More neighborhoods open with Pro.');
 });

@@ -7,6 +7,18 @@
 // keeps the tile, greyed out.
 // This replaces the demo's vxRenderRep and comes before pro.js and basics.js, which wrap it: they lock days
 // (.vx-day[data-day]) on whichever page shows them.
+// Duncan 2026-12-17: the back button (All reps, a rep's name) is a real button: a pixel box with a back arrow, in the
+// Vault's own color (--g, the company's) and pixel font, small enough to stay out of the way
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .vx-back{ display:inline-flex !important; align-items:center; gap:8px; margin:2px 0 4px; padding:8px 11px 7px 9px !important; border:2px solid var(--g, #daae5d) !important;
+    border-radius:0; background:rgba(0,0,0,.45) !important; color:var(--g, #daae5d) !important; font:400 9px/1 'Press Start 2P', ui-monospace, monospace !important;
+    letter-spacing:0; text-transform:uppercase; box-shadow:3px 3px 0 #000; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .08s, box-shadow .08s; }
+  .vx-back:active{ transform:translate(2px, 2px); box-shadow:1px 1px 0 #000; }
+  .vx-back > i{ display:none; }
+  .vx-back::before{ content:''; flex:none; width:10px; height:10px; background:currentColor; image-rendering:pixelated;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h1v1H2zM1 1h1v1H1zM0 2h5v1H0zM1 3h1v1H1zM2 4h1v1H2z'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h1v1H2zM1 1h1v1H1zM0 2h5v1H0zM1 3h1v1H1zM2 4h1v1H2z'/%3E%3C/svg%3E") center/contain no-repeat; }
+</style>`);
 const VX_REC = { m:['Most personal commission earnings in a single season', 'Most retained commissionable revenue in a single season',
   'Highest retention on $1.5M+ in serviced revenue', '2,100+ serviced subscriptions across 1,730 households'] };
 let vxRepSub = null, vxRepSubFor = null;   // which page of the rep is open: null (their page), 'days' or 'videos'

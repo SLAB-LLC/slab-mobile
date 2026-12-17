@@ -9,6 +9,191 @@
 
 const INTRO_KEY = () => 'slab.intro.' + ((APP && APP.me.id) || 'me');
 const introSeen = () => { try { return !!localStorage.getItem(INTRO_KEY()); } catch (e) { return true; } };
+
+// ---- Rookie or Vet (Duncan 2026-12-17) ----
+// A rep with no company picks one on the intro's first screen. The only difference is how the Vault opens:
+// a rookie passes off every Sales Basics training and beats the boss, a vet passes off one training. That gate
+// lives in tools/game/basics.js and reads soloLevel(); nothing else changes (lessons stay in order for both, so
+// this is not ME.level, which would open every door). Kept on this phone and in the rep's own sign-in profile
+// (user_metadata.solo_level via 'saveSoloLevel'), so it comes back after a reinstall. null until they pick.
+// Listen for the 'slab:soloLevel' event on document to hear when it is picked or arrives from the server.
+const SOLO_LEVEL_KEY = () => 'slab.soloLevel.' + ((APP && APP.me.id) || 'me');
+let soloLevelNow = (() => { try { const v = localStorage.getItem(SOLO_LEVEL_KEY()); return v === 'vet' || v === 'rookie' ? v : null; } catch (e) { return null; } })();
+function soloLevel(){ return soloLevelNow; }
+function soloLevelKeep(v){
+  soloLevelNow = v; try { localStorage.setItem(SOLO_LEVEL_KEY(), v); } catch (e) {}
+  document.dispatchEvent(new CustomEvent('slab:soloLevel', { detail:v }));
+}
+function soloLevelSet(lv){
+  soloLevelKeep(lv === 'vet' ? 'vet' : 'rookie');
+  if (APP && typeof appCall === 'function') appCall('saveSoloLevel', { level:soloLevelNow }).catch(() => {});
+}
+if (APP && APP.me && APP.me.solo && typeof appCall === 'function') appCall('getSoloLevel').then(v => { if ((v === 'vet' || v === 'rookie') && v !== soloLevelNow) soloLevelKeep(v); }).catch(() => {});
+
+// The question itself sits in the sign-up, between "What's your name?" and "Build your rep" (Duncan 2026-12-17):
+// just the two words, each with a pixel icon. No skip: the Vault rule hangs on it. Uses the intro's card styles.
+const SOLO_LV_ICON = { rookie: ['.##########.', '.#oooooooo#.', '.#o##oo##o#.', '.#o##oo##o#.', '.#oooooooo#.', '.#oooooooo#.', '.#ooooooKo#.', '.#oooooooo#.', '.#o##oo##o#.', '.#o##oo##o#.', '.#oooooooo#.', '############'],
+  vet: ['GGGGGGGGGGGG', 'G.GHGGGGGD.G', 'G.GHGGGGGD.G', 'GG.GHGGGD.GG', '.GGGHGGGDGG.', '...GGGGGD...', '....GGGD....', '.....GD.....', '.....GD.....', '....GGDD....', '...DDDDDD...', '...DDDDDD...'] };
+const SOLO_LV_INK = { '#':'#a8460c', o:'#F4711E', K:'#2a1405', G:'#f3c44e', H:'#fff1b8', D:'#b8862b' };
+const soloLvIcon = (lv) => `<svg class="in-lvi" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${SOLO_LV_ICON[lv].map((r, y) => [...r].map((c, x) => SOLO_LV_INK[c] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${SOLO_LV_INK[c]}"/>` : '').join('')).join('')}</svg>`;
+// Arcade style (Duncan 2026-12-17, draft C): PLAYER 1 / SELECT CLASS, tap one, then SELECT.
+function soloLevelAsk(el, next){
+  el.classList.add('arc');
+  el.innerHTML = `<div class="ob-screen"><div class="arc-k">PLAYER 1</div><h1 class="ob-title">SELECT CLASS</h1>
+    <div class="arc-sel">${['rookie', 'vet'].map(lv => `<button type="button" data-lv="${lv}">${soloLvIcon(lv)}<span>${lv.toUpperCase()}</span></button>`).join('')}</div>
+    <div class="ob-spacer"></div><button class="btn btn-disabled ob-cta" id="arc-lv-go" type="button" disabled>SELECT</button></div>`;
+  let pick = null, done = false;
+  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
+    pick = b.dataset.lv; haptic('tap'); if (typeof introSfx === 'function') introSfx('pop');
+    el.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b));
+    const go = $('arc-lv-go'); go.disabled = false; go.className = 'btn btn-primary ob-cta';
+  });
+  $('arc-lv-go').onclick = () => {
+    if (!pick || done) return; done = true;
+    haptic('success'); soloLevelSet(pick); next();
+  };
+}
+// a new rep with no company: after their name, before they build their rep
+if (APP && APP.me && APP.me.solo && typeof basicsOn === 'function' && basicsOn() && typeof obLook === 'function') {
+  const soloBaseLook = obLook;
+  obLook = function(){ const ob = $('onboard'); if (ob && !soloLevel()) soloLevelAsk(ob, () => obLook()); else soloBaseLook.apply(this, arguments); };
+}
+
+// ---- the sign-up, arcade style (Duncan 2026-12-17, draft C) ----
+// Every new rep: a title screen (START), PLAYER 1 / ENTER NAME (the porch heckler stays), SELECT CLASS (Free only,
+// above), CUSTOMIZE (the same piece grid, so they see what they're changing into), SUMMER START (company rookies,
+// tools/game/summer.js) and READY!, whose LET'S GO starts the story (Free: CHOOSE YOUR PATH) and then the tour.
+// These are the base screens, relabelled as each one appears and restyled under #onboard.arc. Company reps get it in
+// their own accent (--amber: Ace gold, ProTerra green...); Free reps in SLAB orange (Duncan 2026-12-17).
+if (APP && APP.me && typeof obWelcome === 'function') appSafe('arcade sign-up', () => {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    #onboard.arc{ background:radial-gradient(120% 60% at 50% 0%, var(--arc-bg) 0%, #060504 70%); }
+    #onboard.arc .ob-dots{ display:none; }
+    #onboard.arc .arc-k{ font:400 10px/1.6 'Press Start 2P', monospace; color:var(--arc); text-align:center; margin:8px 0 6px; }
+    #onboard.arc .ob-title{ font:400 21px/1.5 'Press Start 2P', monospace; text-align:center; color:#fff; text-shadow:3px 3px 0 var(--arc); margin:0 0 16px; }
+    #onboard.arc .ob-welcome .ob-title{ margin-top:14px; }
+    #onboard.arc .ob-sub{ font:400 10px/1.8 'Press Start 2P', monospace; color:var(--arc-l); text-align:center; margin:4px 0 22px; }
+    #onboard.arc .arc-blink{ animation:arc-blink 1s steps(2) infinite; } @keyframes arc-blink{ 50%{ opacity:0; } }
+    #onboard.arc .btn{ border-radius:0; font:400 13px/1 'Press Start 2P', monospace; text-transform:uppercase; padding:17px 10px; }
+    #onboard.arc .btn i{ display:none; }
+    #onboard.arc .btn-primary{ background:var(--arc); color:#0d0907; border:0; box-shadow:0 5px 0 var(--arc-d); }
+    #onboard.arc .btn-primary:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--arc-d); }
+    #onboard.arc .btn-disabled, #onboard.arc .btn[disabled]{ background:var(--arc-dim); color:var(--arc-n); border:0; box-shadow:0 5px 0 #0a0705; }
+    #onboard.arc .btn-quiet{ background:#0d0907; color:var(--arc-l); border:3px solid var(--arc); box-shadow:none; }
+    #onboard.arc .ob-input{ border-radius:0; background:transparent; border:0; border-bottom:4px solid var(--arc); font:400 22px/1.3 'Press Start 2P', monospace; letter-spacing:.16em; text-align:center; color:#fff; text-transform:uppercase; padding:14px 4px; }
+    #onboard.arc .ob-input::placeholder{ color:var(--arc-n); }
+    #onboard.arc .ob-nameplate{ border-radius:0; font-family:'Press Start 2P', monospace; font-size:9px; padding-top:5px; }
+    #onboard.arc .cr-tab{ border-radius:0; font:400 9px/1 'Press Start 2P', monospace; padding:10px 9px; border:2px solid var(--arc-line); background:#0d0907; color:var(--arc-l); text-transform:uppercase; }
+    #onboard.arc .cr-tab.sel{ background:var(--arc); border-color:var(--arc); color:#0d0907; }
+    #onboard.arc .cr-tile{ border-radius:0; border:3px solid var(--arc-line); background:#0f0c0a; font:400 8px/1.5 'Press Start 2P', monospace; text-transform:uppercase; text-align:center; }
+    #onboard.arc .cr-tile.sel{ border-color:var(--arc); background:var(--arc-dim); box-shadow:0 0 12px var(--arc-glow); }
+    #onboard.arc .cr-tile em{ border-radius:0; font:400 7px/1 'Press Start 2P', monospace; }
+    #onboard.arc .cr-swatch{ border-radius:0; border:3px solid var(--arc-line); }
+    #onboard.arc .cr-swatch.sel{ border-color:var(--arc); box-shadow:0 0 0 2px #0d0907, 0 0 12px var(--arc-glow); }
+    #onboard.arc .ob-note{ font:400 8px/1.7 'Press Start 2P', monospace; color:var(--arc-n); }
+    #onboard.arc #ob-dice{ display:flex; align-items:center; justify-content:center; gap:10px; color:var(--arc); }
+    #onboard.arc #ob-dice span{ color:var(--arc-l); }
+    #onboard.arc .arc-die{ width:26px; height:22px; flex:none; }
+    #onboard.arc #ob-dice.roll .arc-die{ animation:arc-roll .45s steps(6); } @keyframes arc-roll{ 0%{ transform:rotate(0); } 50%{ transform:rotate(180deg) scale(1.2); } 100%{ transform:rotate(360deg); } }
+    #onboard.arc .arc-sel{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:28px; }
+    #onboard.arc .arc-sel button{ display:flex; flex-direction:column; align-items:center; gap:18px; padding:24px 6px 18px; border:4px solid var(--arc-line); border-radius:0; background:#0f0c0a; color:#fff; font:400 12px/1 'Press Start 2P', monospace; cursor:pointer; }
+    #onboard.arc .arc-sel button.on{ border-color:var(--arc); box-shadow:0 0 0 4px #0d0907, 0 0 18px var(--arc-glow); }
+    #onboard.arc .arc-sel svg{ width:64px; height:64px; }
+    #onboard.arc .arc-stats{ display:grid; gap:14px; margin-top:18px; }
+    #onboard.arc .arc-stat{ display:flex; justify-content:space-between; font:400 9px/1 'Press Start 2P', monospace; color:var(--arc-l); }
+    #onboard.arc .arc-bar{ height:12px; margin-top:7px; border:2px solid var(--arc); background:var(--arc-dim); }
+    #onboard.arc .arc-bar i{ display:block; height:100%; background:var(--arc); }
+    @media (prefers-reduced-motion: reduce){ #onboard.arc .arc-blink{ animation:none; } }
+  </style>`);
+  // the accent, and shades of it, from the page's own --amber (bridge.js sets it per company)
+  const arcColors = () => {
+    const hex = (getComputedStyle(document.documentElement).getPropertyValue('--amber') || '#F4711E').trim();
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex); const c = m ? [0, 2, 4].map(k => parseInt(m[1].slice(k, k + 2), 16)) : [244, 113, 30];
+    const mix = (t, w) => '#' + c.map((v, k) => Math.round(v + (t[k] - v) * w).toString(16).padStart(2, '0')).join('');
+    const r = document.documentElement.style;
+    r.setProperty('--arc', '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''));
+    r.setProperty('--arc-d', mix([0, 0, 0], .45)); r.setProperty('--arc-l', mix([255, 255, 255], .4));
+    r.setProperty('--arc-bg', mix([6, 5, 4], .78)); r.setProperty('--arc-dim', mix([12, 10, 8], .82));
+    r.setProperty('--arc-line', mix([12, 10, 8], .7)); r.setProperty('--arc-n', mix([12, 10, 8], .45));
+    r.setProperty('--arc-glow', `rgba(${c.join(',')},.6)`);
+  };
+  // a pixel die showing five, in the accent
+  const arcDice = () => {
+    const g = ['.##########.', '#oooooooooo#', '#o##oooo##o#', '#o##oooo##o#', '#oooo##oooo#', '#oooo##oooo#', '#o##oooo##o#', '#o##oooo##o#', '#oooooooooo#', '.##########.'];
+    let r = ''; g.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${ch === '#' ? 'currentColor' : '#fff'}"/>`; }));
+    return `<svg class="arc-die" viewBox="0 0 12 10" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  };
+  const kick = (ob, text) => { const t = ob.querySelector('.ob-title'); if (t) t.insertAdjacentHTML('beforebegin', `<div class="arc-k">${text}</div>`); };
+  const title = (ob, text) => { const t = ob.querySelector('.ob-title'); if (t) t.textContent = text; };
+  const noSub = (ob) => { const sub = ob.querySelector('.ob-sub'); if (sub) sub.remove(); };
+  // each screen is restyled as it appears, whoever drew it (the base sign-up, summer.js, the Rookie/Vet ask)
+  const decorate = () => {
+    const ob = $('onboard'); if (!ob) return;
+    const scr = ob.querySelector('.ob-screen'); if (!scr || scr.dataset.arc) return;
+    scr.dataset.arc = '1';
+    arcColors(); ob.classList.add('arc');
+    if ($('ob-go')) {
+      title(ob, 'READY FOR THE SAUCE?');
+      const sub = ob.querySelector('.ob-sub'); if (sub) sub.innerHTML = '<span class="arc-blink">PRESS START</span>';
+      $('ob-go').textContent = 'START';
+    } else if ($('ob-name')) {
+      kick(ob, 'PLAYER 1'); title(ob, 'ENTER NAME'); noSub(ob);
+      $('ob-next').textContent = 'OK';
+      // the name they gave at sign-up is already filled in (first name only), so it's one tap on OK; the heckler
+      // still has a go at it. A name that is just the email's start (no name on the account) is cleared.
+      const inp = $('ob-name'), mail = String(APP.me.email || '').split('@')[0].toLowerCase();
+      if (inp) {
+        let v = inp.value.trim();
+        if (v && mail && v.toLowerCase() === mail) v = '';
+        v = v.split(' ')[0].slice(0, 20);
+        if (v !== inp.value) { inp.value = v; inp.dispatchEvent(new Event('input')); }
+      }
+    } else if ($('ob-rep')) {
+      kick(ob, 'PLAYER 1'); title(ob, 'CUSTOMIZE');
+      // the last piece's button reads DONE
+      const nx = $('ob-next');
+      const done = () => { if (/looks good/i.test(nx.textContent) && nx.textContent !== 'DONE') nx.textContent = 'DONE'; };
+      new MutationObserver(done).observe(nx, { childList:true }); done();
+      // Skip build becomes the dice: one tap rolls a random rep right here, tap again to reroll (Duncan 2026-12-17).
+      // The old skip panel (Randomize my rep / Keep it as is) is gone with it.
+      const sk = $('ob-skipbuild');
+      if (sk && typeof randomLook === 'function') {
+        const dice = sk.cloneNode(false); dice.id = 'ob-dice'; dice.setAttribute('aria-label', 'Randomize my rep');
+        dice.innerHTML = arcDice() + '<span>RANDOM</span>';
+        sk.replaceWith(dice);
+        dice.addEventListener('click', () => {
+          ME.look = randomLook(); drawSprite($('ob-rep'), ME.look, { ride:true });
+          if (typeof haptic === 'function') haptic('success');
+          dice.classList.remove('roll'); void dice.offsetWidth; dice.classList.add('roll');
+          // redraw the piece grid so the picked tiles match the new rep
+          const tab = ob.querySelector('#ob-creator .cr-tab.sel'); if (tab) tab.click();
+        });
+      }
+    } else if ($('sm-date')) {
+      kick(ob, 'PLAYER 1'); title(ob, 'SUMMER START');
+      const sub = ob.querySelector('.ob-sub'); if (sub) sub.textContent = 'WHEN DO YOU HEAD OUT? YOUR COUNTDOWN STARTS NOW.';
+      const save = $('sm-save'); if (save) save.textContent = 'START COUNTDOWN';
+    } else if ($('ob-tour')) {
+      const vet = APP.me.solo ? (typeof soloLevel === 'function' && soloLevel() === 'vet') : ME.level === 'vet';
+      const vaultOpen = !APP.me.solo && (vet || (typeof currentXP !== 'undefined' && typeof audioUnlockXP !== 'undefined' && currentXP >= audioUnlockXP));
+      kick(ob, 'PLAYER 1 · ' + (vet ? 'VET' : 'ROOKIE')); title(ob, 'READY!'); noSub(ob);
+      const steps = ob.querySelector('.ob-steps');
+      if (steps) steps.outerHTML = `<div class="arc-stats">
+        <div><div class="arc-stat"><span>XP</span><span>0</span></div><div class="arc-bar"><i style="width:3%"></i></div></div>
+        <div><div class="arc-stat"><span>STREAK</span><span>0 DAYS</span></div><div class="arc-bar"><i style="width:0"></i></div></div>
+        <div><div class="arc-stat"><span>VAULT</span><span>${vaultOpen ? 'OPEN' : 'LOCKED'}</span></div><div class="arc-bar"><i style="width:${vaultOpen ? 100 : 0}%"></i></div></div></div>`;
+      // LET'S GO goes straight on (Free: into CHOOSE YOUR PATH, then the tour); no skipping past it
+      $('ob-tour').textContent = 'LET\u2019S GO';
+      const skip = $('ob-skip'); if (skip) skip.remove();
+    }
+  };
+  // #onboard is made once per sign-up and each step replaces what's inside it
+  let watched = null;
+  const watch = () => { const ob = $('onboard'); if (ob && ob !== watched) { watched = ob; new MutationObserver(decorate).observe(ob, { childList:true }); } decorate(); };
+  new MutationObserver(watch).observe($('phone'), { childList:true });
+  watch();
+});
+
 const INTRO_W = 180, INTRO_H = 150, INTRO_GROUND = 132;
 // First-person pictures. build.py fills this from tools/game/intro-art/<CODE>.webp (D1, C3, RIDE, DROP1 ...): one
 // picture per scene, seen through the rep's own eyes. A scene with its picture shows that, with a slow push-in and
@@ -177,6 +362,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .in-pick p{ margin:0 0 10px; text-align:center; font:500 15px/1.45 'Barlow', sans-serif; color:#a9a9a4; }
   .in-card{ display:flex; align-items:center; gap:16px; width:100%; min-height:112px; padding:14px; border:2px solid rgba(255,255,255,.14); border-radius:18px; background:#131317; color:#f3f2ee; text-align:left; cursor:pointer; transition:opacity .3s, transform .15s; }
   .in-card:active{ transform:scale(.98); border-color:#F4711E; }
+  .in-lv{ justify-content:center; gap:22px; min-height:120px; }
+  #onboard .in-lvs{ background:#050507; padding-top:40px; }
+  .in-lvi{ flex:none; width:60px; height:60px; image-rendering:pixelated; }
+  .in-lv b{ font:400 22px/1.4 'Press Start 2P', 'Courier Prime', monospace !important; letter-spacing:.02em; min-width:6.2em; }
   .in-thumb{ flex:none; width:112px; height:82px; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:inset 0 0 0 2px rgba(255,255,255,.08); }
   .in-card b{ display:block; font:700 19px/1.2 'Barlow', sans-serif; } .in-card span span{ display:block; margin-top:4px; font:400 14px/1.35 'Barlow', sans-serif; color:#a9a9a4; }
   .in-zoom{ position:absolute; z-index:5; border-radius:12px; background-size:cover; background-repeat:no-repeat; image-rendering:pixelated; box-shadow:0 20px 60px rgba(0,0,0,.6);
@@ -865,7 +1054,19 @@ if (APP && basicsOn()) appSafe('intro', () => {
   try { localStorage.setItem(SOLO_SEEN, '1'); } catch (e) {}
   // new reps: the character builder ends on the tour; the story goes between the two
   const introBaseTour = runTour;
-  runTour = function(){ if (introSeen()) introBaseTour(); else introOpen(introBaseTour); };
+  runTour = function(){ freeTourWords(); if (introSeen()) introBaseTour(); else introOpen(introBaseTour); };
+  // Free reps' tour (Duncan 2026-12-17): solo.js's tour runs after basics.js and talks about Marshall, three courses and a
+  // manager, so a Free rep's lines are set here, when the tour starts. Pro and company reps keep theirs.
+  const FREE_TOUR = {
+    '#xp-pill': () => 'This is your XP. Every training, quiz and boss adds to it, and more XP unlocks more gear.',
+    '#so-courses': () => 'This is the Lab. Sales Basics is yours: seven trainings with Chad, then the boss. The other neighborhoods open with SLAB Pro.',
+    '#vx .vx-reps': () => 'This is the Vault: real pitches, full days of top reps knocking doors. ' + (typeof basicsVaultLocked === 'function' && basicsVaultLocked() ? basicsVaultLine() : 'Pick a rep and listen door by door while you drive.'),
+    '.nav-marshall': () => 'Tap Chad to text him a question. He knows the basics and you get three a day. Marshall answers in SLAB Pro.',
+  };
+  const freeTourWords = () => {
+    if (typeof chadOn !== 'function' || !chadOn() || typeof TOUR === 'undefined') return;
+    TOUR.forEach(t => { const fn = FREE_TOUR[t.sel]; if (fn) Object.defineProperty(t, 'text', { configurable:true, get: fn, set(){} }); });
+  };
   // reps who already have a look see it once, on their next open
   setTimeout(() => { if (!introSeen() && ME.onboarded && !document.querySelector('.coach, #onboard, #intro')) introOpen(); }, 1400);
   // SLAB admins can watch it again from the plan card

@@ -24,7 +24,7 @@ import { sendRankAlertPushes, takeUnseenRankAlerts } from '../services/rankAlert
 import { prepareGameFiles } from './files'
 import * as owner from './owner'
 import * as notifs from '../services/notifications.service'
-import { applyAppIcon, companyIconName } from '../utils/appIcon'
+import { applyAppIcon, companyIconName, proIconWanted, setProIcon, PRO_ICON } from '../utils/appIcon'
 import { useLaunchCurtain } from '../launch/LaunchCurtain'
 
 /** Optional remote home for the Vault audio (ending in /); by default it plays from the copy in the app */
@@ -204,7 +204,10 @@ export default function GameScreen() {
 
   // The home screen icon follows the company (Ace gets the gold Ace logo)
   useEffect(() => {
-    if (tenantReady) applyAppIcon(companyIconName(company, features))
+    if (!tenantReady) return
+    const named = companyIconName(company, features)
+    if (named) applyAppIcon(named)
+    else proIconWanted().then((pro) => applyAppIcon(pro ? PRO_ICON : null))   // solo Pro rep's own pick (plan.js)
   }, [tenantReady, company?.id, (features as { appIcon?: string | null }).appIcon])
 
   // Keep the build line under Sign out current while update checks run
@@ -372,6 +375,19 @@ export default function GameScreen() {
           const why = data.user?.user_metadata?.why
           return typeof why === 'string' ? why : null
         }
+        // Rookie or Vet for a rep with no company, picked in the intro (tools/game/intro.js). It only sets how
+        // their Vault opens, so it lives in their own sign-in profile, not user_profiles.level
+        case 'saveSoloLevel': {
+          const level = payload?.level === 'vet' ? 'vet' : 'rookie'
+          const { error } = await supabase.auth.updateUser({ data: { solo_level: level } })
+          if (error) throw new Error(error.message)
+          return null
+        }
+        case 'getSoloLevel': {
+          const { data } = await supabase.auth.getUser()
+          const level = data.user?.user_metadata?.solo_level
+          return level === 'vet' || level === 'rookie' ? level : null
+        }
         case 'password': {
           const { error } = await supabase.auth.updateUser({ password: String(payload?.password ?? '') })
           if (error) throw new Error(error.message)
@@ -415,6 +431,11 @@ export default function GameScreen() {
         // Throwdown Thursday (tools/game/throwdown.js)
         case 'throwdown':
           return throwdown(payload)
+        // Solo Pro perk: the flaming SLAB home-screen icon (plan.js). Company reps keep their company's icon.
+        case 'appIcon': {
+          if (companyIconName(company, features)) throw new Error('Your company sets your app icon')
+          return setProIcon(payload?.pro === true)
+        }
         case 'goPro':
           await openProCheckout()
           return null
@@ -497,7 +518,7 @@ export default function GameScreen() {
           throw new Error(`Unknown request: ${type}`)
       }
     },
-    [user?.id, profile, company, theme, saveLook, signOut, navigation, refreshXp, refreshProfile, pageReady, totalXp, streakDays]
+    [user?.id, profile, company, features, theme, saveLook, signOut, navigation, refreshXp, refreshProfile, pageReady, totalXp, streakDays]
   )
 
   const onMessage = useCallback(
