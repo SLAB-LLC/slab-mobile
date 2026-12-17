@@ -554,8 +554,22 @@ export async function buildGameBoot(args: {
   look: Partial<RepLook> | null
   media: string | null
   build: string
+  /** Told which loads are still out each time one starts or ends (GameScreen shows them if start-up drags) */
+  onPending?: (labels: string[]) => void
 }): Promise<{ boot: GameBoot; videos: VideoIndex }> {
   const { userId, email, profile, company, theme, features } = args
+  const out = new Map<string, number>()
+  const report = () => args.onPending?.([...out.keys()])
+  const track = <T,>(label: string, p: Promise<T>): Promise<T> => {
+    out.set(label, (out.get(label) ?? 0) + 1)
+    report()
+    return p.finally(() => {
+      const n = (out.get(label) ?? 1) - 1
+      if (n > 0) out.set(label, n)
+      else out.delete(label)
+      report()
+    })
+  }
   const name = profile?.display_name || profile?.full_name || (email ? email.split('@')[0] : 'Rep')
   const ace = isAceCompany(company)
   // No company: the Vault, Ask Marshall, Marshall's videos and the global leaderboard; the rest stays locked
@@ -568,24 +582,24 @@ export async function buildGameBoot(args: {
   const guestList = !ace && Array.isArray(theme.vaultGuests) ? theme.vaultGuests.filter((g) => g && typeof g.name === 'string' && typeof g.spriteUrl === 'string') : []
   const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan, reelVids] = await Promise.all([
     // Ace's training videos are Marshall's: they play from his page in the Vault even while the street runs the standard levels
-    company && (features.companyLessons || ace) ? loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {}, extras: [] as GameUnit[] })) : Promise.resolve({ units: [], videos: {}, extras: [] as GameUnit[] }),
+    company && (features.companyLessons || ace) ? track('Lessons', loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {}, extras: [] as GameUnit[] }))) : Promise.resolve({ units: [], videos: {}, extras: [] as GameUnit[] }),
     company
-      ? loadLeaders(company.id, { id: userId, name, xp: args.totalXp, streak: args.streakDays }).catch(() => [meRow])
+      ? track('Leaderboard', loadLeaders(company.id, { id: userId, name, xp: args.totalXp, streak: args.streakDays }).catch(() => [meRow]))
       : Promise.resolve([meRow]),
-    loadDoneLessons(userId).catch(() => ({ lessons: [] as string[], bosses: [] as string[] })),
-    loadNotif(userId),
-    loadVault(ace).catch(() => null),
-    loadGlobalLeaders().catch(() => null),
-    marshallVids ? loadMarshallVideos().catch(() => ({ groups: [], videos: {} })) : Promise.resolve({ groups: [], videos: {} }),
-    loadGoldenDoors([userId]).catch(() => new Map<string, number>()),
-    loadCoachSprite(theme.coach.spriteUrl).catch((e) => {
+    track('Your progress', loadDoneLessons(userId).catch(() => ({ lessons: [] as string[], bosses: [] as string[] }))),
+    track('Notifications', loadNotif(userId)),
+    track('The Vault', loadVault(ace).catch(() => null)),
+    track('SLAB leaderboard', loadGlobalLeaders().catch(() => null)),
+    marshallVids ? track("Marshall's videos", loadMarshallVideos().catch(() => ({ groups: [], videos: {} }))) : Promise.resolve({ groups: [], videos: {} }),
+    track('Golden doors', loadGoldenDoors([userId]).catch(() => new Map<string, number>())),
+    track('Coach', loadCoachSprite(theme.coach.spriteUrl).catch((e) => {
       console.warn('Coach sprite unavailable:', e?.message)
       return null
-    }),
-    Promise.all(guestList.map((g) => loadCoachSprite(g.spriteUrl).catch(() => null))),
-    profile?.role === 'super_admin' ? Promise.resolve(false) : loadMerchManager().catch(() => false),
-    loadPlan().catch(() => null),
-    loadReelVideos().catch(() => ({ list: [], videos: {} as VideoIndex })),
+    })),
+    track('Vault guests', Promise.all(guestList.map((g) => loadCoachSprite(g.spriteUrl).catch(() => null)))),
+    profile?.role === 'super_admin' ? Promise.resolve(false) : track('Merch', loadMerchManager().catch(() => false)),
+    track('Your plan', loadPlan().catch(() => null)),
+    track('Reels', loadReelVideos().catch(() => ({ list: [], videos: {} as VideoIndex }))),
   ])
   const vaultGuests = guestList
     .map((g, i) => ({ name: g.name, tag: g.tag ?? null, sprite: guestSprites[i] }))
@@ -623,7 +637,7 @@ export async function buildGameBoot(args: {
       },
       plan: PLANS_LIVE || profile?.role === 'super_admin' ? plan : null,
       // admins get the ads too, so they can see them when they test as a Free rep
-      ads: PLANS_LIVE || profile?.role === 'super_admin' ? await loadAds(plan, profile?.role === 'super_admin').catch(() => []) : [],
+      ads: PLANS_LIVE || profile?.role === 'super_admin' ? await track('Ads', loadAds(plan, profile?.role === 'super_admin').catch(() => [])) : [],
       features: {
         // Solo reps have no lessons to earn XP from, so their Vault is open from the start
         vaultUnlockXp: solo ? 0 : features.vaultUnlockXp,
