@@ -96,11 +96,13 @@ if (!(APP && APP.brand && APP.brand.skin)) appSafe('pixel progress bar', () => {
 // whole progress card shows (scrolled down, it pins and gets cut in half before it pops up)
 if (typeof scrollToActiveLesson === 'function') appSafe('first lesson top', () => {
   const baseScroll = scrollToActiveLesson;
-  const onFirst = () => {
+  const onFirst = window.labOnFirstLesson = () => {
     if (typeof street === 'undefined' || !street || !street.stops || !street.stops.length) return false;
     const lessons = street.stops.filter(x => x.kind === 'lesson');
     return !!lessons.length && lessons[0].ref && lessons[0].ref.status === 'active';
   };
+  // nor does the camera follow the rep down the walk there (the walk up from the car after a ride)
+  if (typeof followMe === 'function') { const baseFollow = followMe; followMe = function(){ if (onFirst()) return; return baseFollow.apply(this, arguments); }; }
   scrollToActiveLesson = function(smooth, delay){
     if (!onFirst()) return baseScroll.apply(this, arguments);
     setTimeout(() => {
