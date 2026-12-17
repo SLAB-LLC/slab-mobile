@@ -139,6 +139,15 @@ if (APP && APP.me && typeof obWelcome === 'function') appSafe('arcade sign-up', 
     } else if ($('ob-name')) {
       kick(ob, 'PLAYER 1'); title(ob, 'ENTER NAME'); noSub(ob);
       $('ob-next').textContent = 'OK';
+      // the name they gave at sign-up is already filled in (first name only), so it's one tap on OK; the heckler
+      // still has a go at it. A name that is just the email's start (no name on the account) is cleared.
+      const inp = $('ob-name'), mail = String(APP.me.email || '').split('@')[0].toLowerCase();
+      if (inp) {
+        let v = inp.value.trim();
+        if (v && mail && v.toLowerCase() === mail) v = '';
+        v = v.split(' ')[0].slice(0, 20);
+        if (v !== inp.value) { inp.value = v; inp.dispatchEvent(new Event('input')); }
+      }
     } else if ($('ob-rep')) {
       kick(ob, 'PLAYER 1'); title(ob, 'CUSTOMIZE');
       // the last piece's button reads DONE
