@@ -24,7 +24,8 @@ const LIMITED_IDS = ['pilgrim', 'fallflannel', 'hanukkahbeanie', 'israel', 'sant
   // SLAB Slots outfits (tools/game/slots.js)
   'sl_hawaiian', 'sl_suit', 'sl_labcoat', 'sl_hazmat', 'sl_hood', 'sl_trout', 'sl_visor', 'sl_goggles', 'sl_neon', 'sl_rainbow',
   // neighborhood outfits, earned on a course's first lesson (tools/game/solo.js, AREA OUTFITS)
-  'ar_outlaw', 'ar_outlawhat', 'ar_revolver', 'ar_overalls', 'ar_camohat', 'ar_banjo', 'ar_grass', 'ar_fishvest', 'ar_fishcap', 'ar_rod']
+  'ar_outlaw', 'ar_outlawhat', 'ar_revolver', 'ar_overalls', 'ar_camohat', 'ar_banjo', 'ar_grass', 'ar_fishvest', 'ar_fishcap', 'ar_rod',
+  'ar_outlawjeans', 'ar_outlawboots', 'ar_overalljeans', 'ar_hillboots', 'ar_cargo', 'ar_fishboots']
 
 /** Rides a company can add (features.extraRides), drawn by the game page; the native sprite shows them on foot */
 const EXTRA_RIDE_IDS = ['skateboard', 'goat']

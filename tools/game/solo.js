@@ -4354,14 +4354,14 @@ if (SOLO_HOOD && typeof renderStreet === 'function' && typeof spriteCanvas === '
 // slots.js (it recolors the rep's own shirt, legs and feet), kept in look.limited like the slot and holiday pieces.
 if (typeof GEAR !== 'undefined' && typeof SLOT_DRAW !== 'undefined' && typeof SLOT_IDS !== 'undefined' && typeof LIMITED !== 'undefined') appSafe('area outfits', () => {
   const AREA_SETS = {
-    mind:    { name:'The Outlaw',    hood:'Mentality',         wear:{ top:'ar_outlaw',   hat:'ar_outlawhat', extra:'ar_revolver' } },
-    area:    { name:'The Hillbilly', hood:'Working your area', wear:{ top:'ar_overalls', hat:'ar_camohat',   extra:'ar_banjo' }, more:['ar_grass'] },
-    closing: { name:'The Fisherman', hood:'Closing',           wear:{ top:'ar_fishvest', hat:'ar_fishcap',   extra:'ar_rod' } },
+    mind:    { name:'The Outlaw',    hood:'Mentality',         wear:{ top:'ar_outlaw',   hat:'ar_outlawhat', pants:'ar_outlawjeans', shoes:'ar_outlawboots', extra:'ar_revolver' } },
+    area:    { name:'The Hillbilly', hood:'Working your area', wear:{ top:'ar_overalls', hat:'ar_camohat',   pants:'ar_overalljeans', shoes:'ar_hillboots', extra:'ar_banjo' }, more:['ar_grass'] },
+    closing: { name:'The Fisherman', hood:'Closing',           wear:{ top:'ar_fishvest', hat:'ar_fishcap',   pants:'ar_cargo', shoes:'ar_fishboots', extra:'ar_rod' } },
   };
   const PIECES = [
-    ['top', 'ar_outlaw', 'Outlaw coat', 'mind'], ['hat', 'ar_outlawhat', 'Outlaw hat', 'mind'], ['extra', 'ar_revolver', 'Revolver', 'mind', 'hand'],
-    ['top', 'ar_overalls', 'Camo overalls', 'area'], ['hat', 'ar_camohat', 'Camo bush hat', 'area'], ['extra', 'ar_banjo', 'Banjo', 'area', 'hand'], ['extra', 'ar_grass', 'Piece of grass', 'area', 'mouth'],
-    ['top', 'ar_fishvest', 'Fishing vest', 'closing'], ['hat', 'ar_fishcap', 'Fishing cap and shades', 'closing'], ['extra', 'ar_rod', 'Fishing pole', 'closing', 'hand'],
+    ['top', 'ar_outlaw', 'Outlaw coat', 'mind'], ['hat', 'ar_outlawhat', 'Outlaw hat', 'mind'], ['pants', 'ar_outlawjeans', 'Outlaw jeans', 'mind'], ['shoes', 'ar_outlawboots', 'Outlaw boots', 'mind'], ['extra', 'ar_revolver', 'Revolver', 'mind', 'hand'],
+    ['top', 'ar_overalls', 'Camo overalls', 'area'], ['hat', 'ar_camohat', 'Camo bush hat', 'area'], ['pants', 'ar_overalljeans', 'Overall jeans', 'area'], ['shoes', 'ar_hillboots', 'Hillbilly boots', 'area'], ['extra', 'ar_banjo', 'Banjo', 'area', 'hand'], ['extra', 'ar_grass', 'Piece of grass', 'area', 'mouth'],
+    ['top', 'ar_fishvest', 'Fishing vest', 'closing'], ['hat', 'ar_fishcap', 'Fishing cap and shades', 'closing'], ['pants', 'ar_cargo', 'Cargo pants', 'closing'], ['shoes', 'ar_fishboots', 'Fishing boots', 'closing'], ['extra', 'ar_rod', 'Fishing pole', 'closing', 'hand'],
   ];
   PIECES.forEach(([slot, id, name, course, part]) => {
     if (!GEAR[slot]) return;
@@ -4426,14 +4426,49 @@ if (typeof GEAR !== 'undefined' && typeof SLOT_DRAW !== 'undefined' && typeof SL
       return V;
     },
   });
-  Object.assign(SLOT_DRAW.FITS, {
-    ar_outlaw: {
-      // the coat's tails hang over the legs
-      pants:(x, y) => (y <= 43 && (view === 'front' ? (x <= 12 || x >= 23) : view === 'side' ? x <= 15 : true)) ? tweed(x, y) : y >= 44 ? '#5f5c61' : '#6e6b70',
-      shoes:(x, y, top) => (top ? '#3a2e26' : '#1c1612'), gloves:'#1a1a1e' },
-    ar_overalls: { pants:(x, y) => (y >= 44 ? '#2e5080' : (x === 12 || x === 23) && y <= 41 ? den : DEN), shoes:(x, y, top) => (top ? '#a0703e' : '#6b4426') },
-    ar_fishvest: { pants:(x, y) => (y >= 43 ? '#26262a' : (x <= 12 || x >= 23) && y >= 38 && y <= 41 ? (y === 38 ? '#968260' : '#a8936e') : '#c2ad86'), shoes:(x, y, top) => (top ? '#c89a62' : '#9a6e3e') },
-  });
+  // pants and shoes are pieces of their own, worn with anything: recolor the rep's legs and feet, keeping the shading.
+  // The outlaw coat's tails hang over whatever pants are on, and it brings its black gloves.
+  const PANTS = {
+    ar_outlawjeans:(x, y) => (y >= 44 ? '#5f5c61' : '#6e6b70'),
+    ar_overalljeans:(x, y) => (y >= 44 ? '#2e5080' : (x === 12 || x === 23) && y <= 41 ? den : DEN),
+    ar_cargo:(x, y, v) => { const pocket = v === 'side' ? x >= 15 && x <= 17 : (x <= 12 || x >= 23); return y >= 44 ? '#b09c76' : pocket && y >= 38 && y <= 41 ? (y === 38 ? '#968260' : '#a8936e') : '#c2ad86'; },
+  };
+  const SHOES = {
+    ar_outlawboots:(top) => (top ? '#3a2e26' : '#1c1612'),
+    ar_hillboots:(top) => (top ? '#a0703e' : '#6b4426'),
+    ar_fishboots:(top) => (top ? '#c89a62' : '#9a6e3e'),
+  };
+  const legCache = new Map(), legBase = spriteCanvas;
+  spriteCanvas = function(look, pose, mood, flash){
+    const pants = look && PANTS[look.pants], shoes = look && SHOES[look.shoes], coat = look && look.top === 'ar_outlaw';
+    if (!pants && !shoes && !coat) return legBase(look, pose, mood, flash);
+    const key = JSON.stringify([look, pose, mood, !!flash]); let c = legCache.get(key); if (c) return c;
+    const plain = { ...look }; if (pants) plain.pants = 'black'; if (shoes) plain.shoes = 'sneaker';
+    const a = legBase(plain, pose, mood, flash), v = slotView(pose);
+    const pxd = (cv) => cv.getContext('2d').getImageData(0, 0, SPR_W, SPR_H).data, A = pxd(a);
+    const differ = (B) => (i) => A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2];
+    const legs = differ(pxd(legBase({ ...plain, pants:plain.pants === 'khaki' ? 'black' : 'khaki' }, pose, mood, flash)));
+    const feetBy = ['gold', 'runner', 'boots'].map(sh => differ(pxd(legBase({ ...plain, shoes:sh }, pose, mood, flash))));
+    const feet = (i) => feetBy.some(f => f(i));
+    const topRow = {}; for (let y = 0; y < SPR_H; y++) for (let x = 0; x < SPR_W; x++) { const i = (y * SPR_W + x) * 4; if (feet(i) && topRow[x] === undefined) topRow[x] = y; }
+    c = document.createElement('canvas'); c.width = SPR_W; c.height = SPR_H; const g = c.getContext('2d'); g.drawImage(a, 0, 0);
+    const img = g.getImageData(0, 0, SPR_W, SPR_H), D = img.data;
+    const paint = (mask, colorAt) => {
+      let ref = 0, n = 0; for (let i = 0; i < A.length; i += 4) if (mask(i)) { ref += A[i] + A[i + 1] + A[i + 2]; n++; }
+      ref /= Math.max(1, n);
+      for (let y = 0; y < SPR_H; y++) for (let x = 0; x < SPR_W; x++) { const i = (y * SPR_W + x) * 4; if (!mask(i)) continue;
+        const col = colorAt(x, y); if (!col) continue;
+        const sh = Math.max(0.55, Math.min(1.25, (A[i] + A[i + 1] + A[i + 2]) / ref));
+        D[i] = Math.min(255, parseInt(col.slice(1, 3), 16) * sh); D[i + 1] = Math.min(255, parseInt(col.slice(3, 5), 16) * sh); D[i + 2] = Math.min(255, parseInt(col.slice(5, 7), 16) * sh); D[i + 3] = 255; }
+    };
+    const tail = (x, y) => coat && y <= 43 && (v === 'front' ? (x <= 12 || x >= 23) : v === 'side' ? x <= 15 : true);
+    if (pants || coat) paint((i) => legs(i) && !feet(i), (x, y) => tail(x, y) ? tweed(x, y) : pants ? pants(x, y, v) : null);
+    if (shoes) paint(feet, (x, y) => shoes(topRow[x] === y));
+    if (coat) { const skin = differ(pxd(legBase({ ...plain, skin:plain.skin === 0 ? 3 : 0 }, pose, mood, flash))); paint((i) => skin(i) && Math.floor(i / 4 / SPR_W) >= 28, () => '#1a1a1e'); }
+    g.putImageData(img, 0, 0);
+    if (legCache.size > 300) legCache.clear(); legCache.set(key, c);
+    return c;
+  };
   Object.assign(SLOT_DRAW.HATS, {
     ar_outlawhat(g, pose){
       const v = slotView(pose), K = '#1d1d22', k = '#2b2b31';
