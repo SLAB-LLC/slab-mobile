@@ -91,3 +91,21 @@ if (!(APP && APP.brand && APP.brand.skin)) appSafe('pixel progress bar', () => {
   applyLockStates = function(){ const r = baseLocks.apply(this, arguments); try { place(); } catch (e) {} return r; };
   place();
 });
+
+// Duncan 2026-12-17: on a neighborhood's first lesson the Lab stays at the top instead of scrolling to the rep, so the
+// whole progress card shows (scrolled down, it pins and gets cut in half before it pops up)
+if (typeof scrollToActiveLesson === 'function') appSafe('first lesson top', () => {
+  const baseScroll = scrollToActiveLesson;
+  const onFirst = () => {
+    if (typeof street === 'undefined' || !street || !street.stops || !street.stops.length) return false;
+    const lessons = street.stops.filter(x => x.kind === 'lesson');
+    return !!lessons.length && lessons[0].ref && lessons[0].ref.status === 'active';
+  };
+  scrollToActiveLesson = function(smooth, delay){
+    if (!onFirst()) return baseScroll.apply(this, arguments);
+    setTimeout(() => {
+      if (!$('page-courses').classList.contains('visible') || !onFirst()) return;
+      $('screen').scrollTo({ top:0, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+    }, delay || 0);
+  };
+});
