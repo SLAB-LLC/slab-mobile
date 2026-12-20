@@ -147,6 +147,7 @@ function joinSetup() {
     .bt-jn section{ display:flex; flex-direction:column; } .bt-jn section[hidden]{ display:none; }
     .bt-jn .bt-go, .bt-jn .bt-join{ width:100%; padding-left:10px; padding-right:10px; line-height:1.25; }
     .bt-jn .bt-back{ margin-top:16px; align-self:center; background:none; border:0; color:inherit; font:inherit; font-size:12px; text-decoration:underline; text-underline-offset:3px; text-shadow:inherit; cursor:pointer; }
+    .bt-jn .bt-pwhint{ margin:6px 0 0; font-size:11px; line-height:1.4; opacity:0.8; }
     .bt-jn .bt-note{ min-height:34px; margin-top:12px; font-size:12px; line-height:1.4; color:#ffd0a8; }
     .bt-jn label{ display:block; margin:12px 0 4px; font-size:11px; letter-spacing:0.22em; }
     .bt-jn input{ width:100%; background:rgba(244,113,30,0.08); border:0; border-bottom:2px solid #ff8a2a; border-radius:0; padding:9px 8px; color:#ffb070; font:inherit; font-size:16px; text-shadow:inherit; -webkit-appearance:none; appearance:none; }
@@ -210,7 +211,8 @@ function joinSetup() {
       <form id="bt-jn-acct" novalidate>
         <label for="bt-jn-name">YOUR NAME</label><input id="bt-jn-name" type="text" autocomplete="name" autocapitalize="words" placeholder="First Last" maxlength="60">
         <label for="bt-jn-email">EMAIL</label><input id="bt-jn-email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" placeholder="you@email.com">
-        <label for="bt-jn-pw">PASSCODE (8 OR MORE)</label><input id="bt-jn-pw" type="password" autocomplete="new-password" placeholder="••••••••">
+        <label for="bt-jn-pw">PASSCODE (8 OR MORE)</label><input id="bt-jn-pw" type="password" autocomplete="new-password" placeholder="••••••••" aria-describedby="bt-jn-pwhint">
+        <div class="bt-pwhint" id="bt-jn-pwhint">8+ characters. Not a common one like password1 or 12345678: those get turned down. A short phrase works best, like tacos4breakfast.</div>
         <button class="bt-go" type="submit">&gt; PRINT MY ID_</button>
       </form>
       <div class="bt-note" id="bt-jn-acct-note" aria-live="polite"></div></section>
@@ -241,6 +243,16 @@ function joinSetup() {
   };
   ['bt-jn-name', 'bt-jn-email'].forEach(id => $(id).addEventListener('input', idc));
   let jnBusy = false, againAt = 0;
+  // Leak lists are full of these, so the server turns them down (slabtech src/utils/auth/weak-password.ts
+  // looksTooCommon, same rules). Catching them here saves a try and says why.
+  const JN_COMMON = ['password', 'passw0rd', 'qwerty', 'asdfgh', 'letmein', 'iloveyou', 'welcome', 'abc123', '123456', '111111', 'football', 'baseball', 'monkey', 'dragon', 'sunshine', 'princess', 'admin'];
+  const jnTooCommon = (raw) => {
+    const pw = String(raw).toLowerCase();
+    if (/^(.)\1+$/.test(pw)) return true;
+    const run = (s) => s.includes(pw) || s.split('').reverse().join('').includes(pw);
+    if (run('01234567890') || run('abcdefghijklmnopqrstuvwxyz') || run('qwertyuiopasdfghjklzxcvbnm')) return true;
+    return JN_COMMON.some(root => pw.includes(root) && pw.length - root.length < 4);
+  };
   const jnErr = (m) => 'ERR: ' + String(m || 'something went wrong').replace(/^Error:\s*/, '').replace(/network request failed|failed to fetch/i, 'no signal. Check your connection');
   const sendCode = async (note) => {
     note.textContent = '> sending your code...';
@@ -252,7 +264,7 @@ function joinSetup() {
     if (jnBusy) return;
     const note = $('bt-jn-acct-note');
     acct.name = $('bt-jn-name').value.trim().replace(/\s+/g, ' '); acct.email = $('bt-jn-email').value.trim().toLowerCase(); acct.pw = $('bt-jn-pw').value;
-    const bad = acct.name.length < 2 ? ['bt-jn-name', 'type your name.'] : !/^\S+@\S+\.\S{2,}$/.test(acct.email) ? ['bt-jn-email', 'that email does not look right.'] : acct.pw.length < 8 ? ['bt-jn-pw', 'passcode too short (min 8).'] : null;
+    const bad = acct.name.length < 2 ? ['bt-jn-name', 'type your name.'] : !/^\S+@\S+\.\S{2,}$/.test(acct.email) ? ['bt-jn-email', 'that email does not look right.'] : acct.pw.length < 8 ? ['bt-jn-pw', 'passcode too short (min 8).'] : jnTooCommon(acct.pw) ? ['bt-jn-pw', 'that passcode is too common. Pick a longer, less guessable one, like a short phrase.'] : null;
     if (bad) { note.textContent = 'ERR: ' + bad[1]; $(bad[0]).focus(); haptic('wrong'); return; }
     jnBusy = true; document.activeElement && document.activeElement.blur();
     try {
