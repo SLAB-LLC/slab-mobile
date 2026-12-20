@@ -2868,6 +2868,23 @@ const VISIT = (() => { try {
   if (kept && typeof kept === 'object' && !Array.isArray(kept)) A.me.look = Object.assign({}, A.me.look || {}, kept);
 } catch (e) {} })();
 
+// ---- progress since sign-in ----
+// The same goes for finished lessons, beaten bosses and XP: APP.doneLessons, APP.bossWins and APP.me.xp are read
+// from the server once per sign-in. A reload inside that session (the Zak ad after a lesson, Back to my app) put a
+// lesson passed a minute ago back to not passed, though the server had it (Zach, Free, Sales Basics 1, 2026-12-20).
+// bridge.js keeps what the server confirmed since sign-in in sessionStorage; a reload adds it back here.
+// XP only counts while the start data is the same one it was saved against (a fresh sign-in brings newer numbers).
+(() => { try {
+  const A = window.SLAB_APP; if (!A || !A.me || !A.me.id) return;
+  window.__slabBootXp = A.me.xp;
+  const kept = JSON.parse(sessionStorage.getItem('slab.progress.' + A.me.id) || 'null');
+  if (!kept || typeof kept !== 'object') return;
+  const add = (list, more) => { const out = Array.isArray(list) ? list.slice() : []; (Array.isArray(more) ? more : []).forEach(x => { if (typeof x === 'string' && !out.includes(x)) out.push(x); }); return out; };
+  A.doneLessons = add(A.doneLessons, kept.lessons);
+  A.bossWins = add(A.bossWins, kept.bosses);
+  if (typeof kept.xp === 'number' && kept.bootXp === A.me.xp) A.me.xp = kept.xp;
+} catch (e) {} })();
+
 
 const APP = window.SLAB_APP || null;
 let currentXP = APP ? APP.me.xp : 340;
@@ -9208,11 +9225,30 @@ window.__appEvent = (type, data) => {
   if (type === 'voice' && data) appVoiceEvent(data);
 };
 
+// What the server confirmed since sign-in, kept for a reload in the same session (tools/game/visit.js reads it back)
+function progressKeep(change){
+  try {
+    if (!APP || !APP.me || !APP.me.id) return;
+    const key = 'slab.progress.' + APP.me.id;
+    const kept = JSON.parse(sessionStorage.getItem(key) || 'null') || {};
+    const p = { lessons: Array.isArray(kept.lessons) ? kept.lessons : [], bosses: Array.isArray(kept.bosses) ? kept.bosses : [], xp: kept.xp, bootXp: kept.bootXp };
+    if (change.lesson && !p.lessons.includes(change.lesson)) p.lessons.push(change.lesson);
+    if (change.boss && !p.bosses.includes(change.boss)) p.bosses.push(change.boss);
+    if (typeof change.xp === 'number' && typeof window.__slabBootXp === 'number') { p.xp = change.xp; p.bootXp = window.__slabBootXp; }
+    sessionStorage.setItem(key, JSON.stringify(p));
+  } catch (e) {}
+}
+
+// the XP the page shows as it leaves (a reload): grants, trades and spins all land in currentXP
+if (APP) window.addEventListener('pagehide', () => { if (typeof currentXP === 'number') progressKeep({ xp:currentXP }); });
+
 // XP: amounts come from the server (grant_xp), which applies streak, power hour and caps.
 // In the browser demo it falls through to the local awardXP.
 function xpEvent(reason, sourceId, amount, label){
   if (!APP) { awardXP(amount, label); return; }
   appCall('grant', { reason, sourceId: sourceId == null ? null : String(sourceId) }).then(g => {
+    // the server has it (granted now, or already on record): a reload in this session must not lose it
+    if (g && sourceId != null) progressKeep(reason === 'lesson_complete' ? { lesson:String(sourceId) } : reason === 'boss_win' ? { boss:String(sourceId) } : {});
     if (!g || !g.granted || !g.amount) return;
     const prev = currentXP;
     const boosts = [g.multiplier > 1 ? g.multiplier + 'x streak' : '', g.powerHour ? '2x power hour' : '', g.slotBoost ? '+1x slot boost' : ''].filter(Boolean);
