@@ -53,11 +53,30 @@ window.__appEvent = (type, data) => {
   if (type === 'voice' && data) appVoiceEvent(data);
 };
 
+// What the server confirmed since sign-in, kept for a reload in the same session (tools/game/visit.js reads it back)
+function progressKeep(change){
+  try {
+    if (!APP || !APP.me || !APP.me.id) return;
+    const key = 'slab.progress.' + APP.me.id;
+    const kept = JSON.parse(sessionStorage.getItem(key) || 'null') || {};
+    const p = { lessons: Array.isArray(kept.lessons) ? kept.lessons : [], bosses: Array.isArray(kept.bosses) ? kept.bosses : [], xp: kept.xp, bootXp: kept.bootXp };
+    if (change.lesson && !p.lessons.includes(change.lesson)) p.lessons.push(change.lesson);
+    if (change.boss && !p.bosses.includes(change.boss)) p.bosses.push(change.boss);
+    if (typeof change.xp === 'number' && typeof window.__slabBootXp === 'number') { p.xp = change.xp; p.bootXp = window.__slabBootXp; }
+    sessionStorage.setItem(key, JSON.stringify(p));
+  } catch (e) {}
+}
+
+// the XP the page shows as it leaves (a reload): grants, trades and spins all land in currentXP
+if (APP) window.addEventListener('pagehide', () => { if (typeof currentXP === 'number') progressKeep({ xp:currentXP }); });
+
 // XP: amounts come from the server (grant_xp), which applies streak, power hour and caps.
 // In the browser demo it falls through to the local awardXP.
 function xpEvent(reason, sourceId, amount, label){
   if (!APP) { awardXP(amount, label); return; }
   appCall('grant', { reason, sourceId: sourceId == null ? null : String(sourceId) }).then(g => {
+    // the server has it (granted now, or already on record): a reload in this session must not lose it
+    if (g && sourceId != null) progressKeep(reason === 'lesson_complete' ? { lesson:String(sourceId) } : reason === 'boss_win' ? { boss:String(sourceId) } : {});
     if (!g || !g.granted || !g.amount) return;
     const prev = currentXP;
     const boosts = [g.multiplier > 1 ? g.multiplier + 'x streak' : '', g.powerHour ? '2x power hour' : '', g.slotBoost ? '+1x slot boost' : ''].filter(Boolean);

@@ -34,3 +34,20 @@ const VISIT = (() => { try {
   const kept = JSON.parse(sessionStorage.getItem('slab.look.' + A.me.id) || 'null');
   if (kept && typeof kept === 'object' && !Array.isArray(kept)) A.me.look = Object.assign({}, A.me.look || {}, kept);
 } catch (e) {} })();
+
+// ---- progress since sign-in ----
+// The same goes for finished lessons, beaten bosses and XP: APP.doneLessons, APP.bossWins and APP.me.xp are read
+// from the server once per sign-in. A reload inside that session (the Zak ad after a lesson, Back to my app) put a
+// lesson passed a minute ago back to not passed, though the server had it (Zach, Free, Sales Basics 1, 2026-12-20).
+// bridge.js keeps what the server confirmed since sign-in in sessionStorage; a reload adds it back here.
+// XP only counts while the start data is the same one it was saved against (a fresh sign-in brings newer numbers).
+(() => { try {
+  const A = window.SLAB_APP; if (!A || !A.me || !A.me.id) return;
+  window.__slabBootXp = A.me.xp;
+  const kept = JSON.parse(sessionStorage.getItem('slab.progress.' + A.me.id) || 'null');
+  if (!kept || typeof kept !== 'object') return;
+  const add = (list, more) => { const out = Array.isArray(list) ? list.slice() : []; (Array.isArray(more) ? more : []).forEach(x => { if (typeof x === 'string' && !out.includes(x)) out.push(x); }); return out; };
+  A.doneLessons = add(A.doneLessons, kept.lessons);
+  A.bossWins = add(A.bossWins, kept.bosses);
+  if (typeof kept.xp === 'number' && kept.bootXp === A.me.xp) A.me.xp = kept.xp;
+} catch (e) {} })();
