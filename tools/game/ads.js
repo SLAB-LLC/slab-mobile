@@ -54,7 +54,7 @@ const adArrow = '<svg class="ad-arr" viewBox="0 0 16 16" aria-hidden="true"><pat
 const adRing = (cls) => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true"><circle class="t" cx="20" cy="20" r="17" pathLength="100"/><circle class="f" cx="20" cy="20" r="17" pathLength="100"/></svg>`;
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-  :root{ --ad-hot:#F4711E; --ad-hot2:#ffb25e; --ad-ink:#0b0b0d; --ad-rgb:244,113,30; --ad-rgb2:255,178,94; --ad-top:var(--ad-top); --ad-soft:var(--ad-soft); --ad-on:#0b0b0d; }
+  :root{ --ad-hot:#F4711E; --ad-hot2:#ffb25e; --ad-ink:#0b0b0d; --ad-rgb:244,113,30; --ad-rgb2:255,178,94; --ad-top:#f68b47; --ad-soft:#fabf9a; --ad-on:#0b0b0d; }
   /* ---- the card: a little billboard ---- */
   .ad-card{ position:relative; isolation:isolate; display:block; width:100%; margin:16px 0; padding:0 0 14px; border-radius:18px; background:linear-gradient(180deg, #151517, #0f0f11); color:#f2f0e9; text-align:left; overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,.38); }
   .ad-card::before{ content:''; position:absolute; inset:0; z-index:3; border-radius:inherit; padding:1px; pointer-events:none;
@@ -70,8 +70,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-hero{ position:relative; display:flex; align-items:flex-end; min-height:132px; margin:0 12px; padding:14px; border-radius:13px; overflow:hidden;
     background:radial-gradient(120% 95% at 88% 0%, rgba(var(--ad-rgb),.6), transparent 58%), radial-gradient(80% 70% at 0% 100%, rgba(var(--ad-rgb2),.18), transparent 60%), repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 9px, transparent 9px 18px), #1a120c; }
   .ad-hero img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  .ad-hero.img{ min-height:0; aspect-ratio:16 / 9; }
-  .ad-hero.img::after{ content:''; position:absolute; inset:0; background:linear-gradient(0deg, rgba(0,0,0,.86) 0%, rgba(0,0,0,.25) 52%, transparent 75%); }
+  /* a card with a picture: the whole picture, whatever its shape, with the headline under it (never over the art) */
+  .ad-hero.img{ display:block; min-height:0; padding:0; border-radius:0; background:none; }
+  .ad-hero.img::before{ display:none; }
+  .ad-hero.img img{ position:static; display:block; width:auto; height:auto; max-width:100%; max-height:min(420px, 56vh); margin:0 auto; border-radius:13px; object-fit:contain; }
+  .ad-hero.img h3{ max-width:none; margin:12px 2px 0; text-shadow:none; }
   .ad-hero::before{ content:''; position:absolute; top:0; bottom:0; left:-60%; width:45%; z-index:2; pointer-events:none; background:linear-gradient(100deg, transparent, rgba(255,255,255,.16), transparent); transform:skewX(-18deg); animation:adShine 5.5s ease-in-out infinite; }
   .ad-hero h3{ position:relative; z-index:1; margin:0; max-width:92%; font:700 27px/0.98 'Barlow Condensed', sans-serif; letter-spacing:.005em; text-transform:uppercase; color:#fff; text-shadow:0 2px 14px rgba(0,0,0,.45); }
   .ad-hero.pro{ background:radial-gradient(90% 120% at 100% 0%, #ffd29a, transparent 55%), linear-gradient(135deg, #F4711E, #ff9a3d); }
@@ -132,8 +135,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-reel::after{ content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(120% 80% at 50% 50%, transparent 50%, rgba(0,0,0,.6)); }
   .ar-in{ position:relative; z-index:1; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; padding:calc(150px + env(safe-area-inset-top)) 22px calc(90px + env(safe-area-inset-bottom)); text-align:center; }
   .ar-top{ display:flex; align-items:center; gap:8px; }
-  .ar-pic{ width:100%; border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); }
-  .ar-pic img{ display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+  /* the picture is the flex item itself: it shrinks to the room left, keeps its shape and is never cropped */
+  .ar-pic{ display:block; flex:0 1 auto; width:auto; height:auto; max-width:100%; min-height:96px; object-fit:contain; border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); }
+  @media (max-height:700px){ .ar-in{ gap:8px; } .ad-reel .ar-pic ~ h2{ font-size:28px; } .ar-pic ~ .ar-end span{ display:none; } }
+  .ar-in > *:not(.ar-pic), .ad-mid > *:not(.pic){ flex-shrink:0; }
   .ar-crown{ font-size:56px; color:var(--ad-hot); filter:drop-shadow(0 6px 20px rgba(var(--ad-rgb),.55)); }
   .ad-reel h2{ margin:0; font:700 36px/0.95 'Barlow Condensed', sans-serif; text-transform:uppercase; text-wrap:balance; text-shadow:0 4px 30px rgba(var(--ad-rgb),.35); }
   .ad-reel p{ margin:0; max-width:320px; font:400 15.5px/1.45 'Barlow', sans-serif; color:rgba(255,255,255,.78); }
@@ -166,8 +171,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .ad-bar{ height:3px; margin:0 16px; border-radius:2px; overflow:hidden; background:rgba(255,255,255,.1); }
   .ad-bar i{ display:block; height:100%; width:0; border-radius:2px; background:linear-gradient(90deg, var(--ad-hot), var(--ad-hot2)); box-shadow:0 0 12px rgba(var(--ad-rgb),.8); transition:width 1s linear; }
   .ad-mid{ flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:14px; padding:18px 24px; text-align:center; min-height:0; }
-  .ad-mid .pic{ position:relative; width:100%; max-height:40vh; border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); animation:adFloat 6s ease-in-out infinite; }
-  .ad-mid .pic img{ display:block; width:100%; max-height:40vh; object-fit:cover; }
+  /* any shape of picture shows whole: it takes the room the text and buttons leave, and is never cropped */
+  .ad-mid .pic{ display:block; flex:0 1 auto; width:auto; height:auto; max-width:100%; min-height:96px; object-fit:contain; border-radius:18px; box-shadow:0 22px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); animation:adFloat 6s ease-in-out infinite; }
+  .ad-mid.img{ gap:12px; padding:14px 20px; }
+  .ad-mid.img h2{ font-size:34px; }
   .ad-mid .eyebrow{ display:inline-flex; align-items:center; gap:6px; padding:5px 10px 4px; border-radius:999px; border:1px solid rgba(var(--ad-rgb),.5); background:rgba(var(--ad-rgb),.12); color:var(--ad-soft); font:700 10.5px/1 'Barlow', sans-serif; letter-spacing:.16em; text-transform:uppercase; }
   .ad-mid h2{ margin:0; font:700 46px/0.95 'Barlow Condensed', sans-serif; letter-spacing:.005em; text-transform:uppercase; text-wrap:balance; text-shadow:0 4px 30px rgba(var(--ad-rgb),.35); animation:adRise .5s cubic-bezier(.2,.8,.2,1) both .08s; }
   .ad-mid p{ margin:0; max-width:320px; font:400 16px/1.45 'Barlow', sans-serif; color:rgba(255,255,255,.78); animation:adRise .5s cubic-bezier(.2,.8,.2,1) both .16s; }
@@ -358,7 +365,7 @@ function adReelHTML(ad){
     <div class="ad-bg${ad.image ? ' img' : ''}"${ad.image ? ` style="background-image:url('${esc(ad.image)}')"` : ''}></div>
     <div class="ar-in">
       <div class="ar-top"><span class="ad-tag">${ad.sponsor ? 'SPONSORED' : 'AD'}</span>${adCoin(ad)}<span class="ad-who">${adWho(ad)}</span></div>
-      ${ad.image ? `<div class="ar-pic"><img src="${esc(ad.image)}" alt="" loading="lazy"></div>` : pro ? '<i class="ph-fill ph-crown-simple ar-crown" aria-hidden="true"></i>' : ''}
+      ${ad.image ? `<img class="ar-pic" src="${esc(ad.image)}" alt="">` : pro ? '<i class="ph-fill ph-crown-simple ar-crown" aria-hidden="true"></i>' : ''}
       <h2>${esc(ad.title)}</h2>${ad.body ? `<p>${esc(ad.body)}</p>` : ''}
       ${ad.url ? `<button class="ar-go" type="button" data-ad-go>${esc(ad.cta)}${adArrow}</button>` : ''}
       <div class="ar-end"><b>That’s every free reel</b><span>Pro opens every day in the Vault, with every reel cut from them.</span>${pro ? '' : '<button type="button" data-ad-pro><i class="ph-fill ph-crown-simple" aria-hidden="true"></i>See Pro</button>'}</div>
@@ -399,13 +406,13 @@ function adBreak(opts){
     const ad = adPick(opts.reward ? 'reward' : 'break'), secs = opts.seconds, pro = ad.url === 'pro';
     const el = document.createElement('div');
     el.className = 'ad-full'; el.id = 'ad-full'; const tint = /style="([^"]*)"/.exec(adStyle(ad)); if (tint) el.style.cssText = tint[1]; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Advertisement');
-    const art = ad.image ? `<div class="pic"><img src="${esc(ad.image)}" alt=""></div>` : pro ? '<i class="ph-fill ph-crown-simple crown" aria-hidden="true"></i>' : '';
+    const art = ad.image ? `<img class="pic" src="${esc(ad.image)}" alt="">` : pro ? '<i class="ph-fill ph-crown-simple crown" aria-hidden="true"></i>' : '';
     el.innerHTML = `<div class="ad-bg${ad.image ? ' img' : ''}"${ad.image ? ` style="background-image:url('${esc(ad.image)}')"` : ''}></div>
       <div class="ad-top"><span class="who">${adCoin(ad)}<span>${ad.sponsor ? 'Sponsored · ' + adWho(ad) : 'Ad · SLAB'}</span></span>${opts.reward
         ? `<button class="ad-skip x" id="ad-cancel" type="button" aria-label="Cancel, no reward"><i class="ph ph-x" aria-hidden="true"></i></button>`
         : `<button class="ad-skip" id="ad-skip" type="button" disabled aria-label="Skip in ${secs} seconds"><span class="l">Skip in</span><span class="n">${adRing('ad-ring')}<span id="ad-n">${secs}</span></span></button>`}</div>
       <div class="ad-bar"><i id="ad-bar"></i></div>
-      <div class="ad-mid${pro ? ' pro' : ''}">${art}<span class="eyebrow">${ad.sponsor ? 'Presented by ' + adWho(ad) : 'From SLAB'}</span><h2>${esc(ad.title)}</h2>${ad.body ? `<p>${esc(ad.body)}</p>` : ''}</div>
+      <div class="ad-mid${pro ? ' pro' : ''}${ad.image ? ' img' : ''}">${art}<span class="eyebrow">${ad.sponsor ? 'Presented by ' + adWho(ad) : 'From SLAB'}</span><h2>${esc(ad.title)}</h2>${ad.body ? `<p>${esc(ad.body)}</p>` : ''}</div>
       <div class="ad-foot">${opts.reward
         ? `<div class="ad-loot" id="ad-loot"><span class="orb">${adRing('ad-ring2')}<i class="ph-fill ${opts.icon || 'ph-star'}" aria-hidden="true"></i></span><span><small id="ad-loot-k">Watch to earn</small><b>${esc(opts.loot || opts.reward)}</b></span><span class="sec" id="ad-sec">${secs}s</span></div>
            <button class="go" id="ad-claim" type="button" disabled>Keep watching</button>
