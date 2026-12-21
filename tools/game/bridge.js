@@ -107,6 +107,19 @@ function ytPlayer(url, autoplay){
 // Real lessons: video from the company's training library, and quiz questions when the lesson has them
 const WATCH_SHARE = 0.75; // share of a video's length a rep must watch before its quiz or next lesson opens
 const appLessonWatchable = () => APP && lesson.ref && lesson.ref.video;
+// Pause a lesson's video. Drive's and YouTube's players are other sites' frames, so the app puts a small listener in
+// them (GameScreen PAUSE_LISTENER) that pauses and answers. No answer (Android can't add it): reload the player,
+// which stops the sound but starts the video over.
+function pauseLessonVideo(host){
+  const v = host && host.querySelector('video'); if (v) { v.pause(); return; }
+  const f = host && host.querySelector('iframe'); if (!f) return;
+  let heard = false;
+  const ear = (e) => { if (e.data === 'slab-paused') heard = true; };
+  addEventListener('message', ear);
+  const tell = (w, deep) => { try { w.postMessage('slab-pause', '*'); if (deep < 4) for (let i = 0; i < w.length; i++) tell(w[i], deep + 1); } catch (e) {} };
+  tell(f.contentWindow, 0);
+  setTimeout(() => { removeEventListener('message', ear); if (!heard && f.isConnected) f.src = f.src; }, 800);
+}
 function appShowWatch(){
   setSteps('watch');
   const ref = lesson.ref, v = ref.video, hasQuiz = !!(ref.quiz && ref.quiz.length);
@@ -178,6 +191,7 @@ function appShowWatch(){
   // The call answers when they close; the video's time doesn't count while they cover it.
   if (ref.deck) $('lv-deck').addEventListener('click', () => {
     lesson.reading = true;
+    pauseLessonVideo(host);
     const back = () => { lesson.reading = false; };
     appCall('deck', { url: ref.deck, title: ref.title }).then(back, back);
   });

@@ -32,6 +32,17 @@ import { useLaunchCurtain } from '../launch/LaunchCurtain'
 /** Optional remote home for the Vault audio (ending in /); by default it plays from the copy in the app */
 const MEDIA_URL = process.env.EXPO_PUBLIC_VAULT_MEDIA_URL || null
 
+/** Runs in every frame: lets the page pause a Drive or YouTube video (tools/game/bridge.js pauseLessonVideo) */
+const PAUSE_LISTENER = `(function () {
+  if (window === window.top) return;
+  window.addEventListener('message', function (e) {
+    if (e.data !== 'slab-pause' || e.source !== window.top) return;
+    var v = document.querySelectorAll('video');
+    for (var i = 0; i < v.length; i++) v[i].pause();
+    if (v.length) window.top.postMessage('slab-paused', '*');
+  });
+})(); true;`
+
 const HAPTICS: Record<string, () => Promise<void>> = {
   tap: () => Haptics.selectionAsync(),
   right: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
@@ -611,6 +622,9 @@ export default function GameScreen() {
         source={{ uri: pageUri }}
         originWhitelist={['*']}
         injectedJavaScriptBeforeContentLoaded={bootScript}
+        // this one goes into the video players' frames too; the start data above must stay in our page only
+        injectedJavaScript={PAUSE_LISTENER}
+        injectedJavaScriptForMainFrameOnly={false}
         onMessage={onMessage}
         onShouldStartLoadWithRequest={onShouldStart}
         allowFileAccess
