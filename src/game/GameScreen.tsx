@@ -22,6 +22,8 @@ import { buildGameBoot, driveEmbedUrl, isAceCompany, loadLeaders, loadPlan, Vide
 import { deleteMyAccount, openPlanBilling, openProCheckout, throwdown } from '../services/plan.service'
 import { sendRankAlertPushes, takeUnseenRankAlerts } from '../services/rankAlerts.service'
 import { prepareGameFiles } from './files'
+import DeckReader, { type Deck } from './DeckReader'
+import { isDeckUrl } from './decks'
 import * as owner from './owner'
 import * as notifs from '../services/notifications.service'
 import { applyAppIcon, companyIconName, proIconWanted, setProIcon, PRO_ICON } from '../utils/appIcon'
@@ -29,6 +31,17 @@ import { useLaunchCurtain } from '../launch/LaunchCurtain'
 
 /** Optional remote home for the Vault audio (ending in /); by default it plays from the copy in the app */
 const MEDIA_URL = process.env.EXPO_PUBLIC_VAULT_MEDIA_URL || null
+
+/** Runs in every frame: lets the page pause a Drive or YouTube video (tools/game/bridge.js pauseLessonVideo) */
+const PAUSE_LISTENER = `(function () {
+  if (window === window.top) return;
+  window.addEventListener('message', function (e) {
+    if (e.data !== 'slab-pause' || e.source !== window.top) return;
+    var v = document.querySelectorAll('video');
+    for (var i = 0; i < v.length; i++) v[i].pause();
+    if (v.length) window.top.postMessage('slab-paused', '*');
+  });
+})(); true;`
 
 const HAPTICS: Record<string, () => Promise<void>> = {
   tap: () => Haptics.selectionAsync(),
@@ -166,6 +179,9 @@ export default function GameScreen() {
     else open()
   }, [curtain])
 
+  // The lesson slides being read; the page hears back when they close
+  const [deck, setDeck] = useState<Deck | null>(null)
+  const deckClosed = useRef<(() => void) | null>(null)
   // Start-up taking longer than the curtain holds (LaunchCurtain MAX_HOLD_MS, 12s) left reps looking at a
   // blank screen until it caught up (Forge, 2026-12-16). Past that, say what it's still waiting on and
   // offer a Retry, so a screenshot tells us which step is slow.
@@ -294,6 +310,16 @@ export default function GameScreen() {
           const { data, error } = await supabase.storage.from('training-videos').createSignedUrl(v.storagePath || '', 3600)
           if (error || !data?.signedUrl) throw new Error('Video could not load')
           return data.signedUrl
+        }
+        // A lesson's slides (tools/game/bridge.js), read over the app
+        case 'deck': {
+          const url = String(payload?.url ?? '')
+          if (!isDeckUrl(url)) throw new Error('Not a slide deck')
+          return new Promise<null>((resolve) => {
+            deckClosed.current?.()
+            deckClosed.current = () => resolve(null)
+            setDeck({ url, title: String(payload?.title ?? 'Slides') })
+          })
         }
         case 'coach': {
           const answer = await askCoachWithClips(payload?.messages ?? [], {
@@ -596,6 +622,9 @@ export default function GameScreen() {
         source={{ uri: pageUri }}
         originWhitelist={['*']}
         injectedJavaScriptBeforeContentLoaded={bootScript}
+        // this one goes into the video players' frames too; the start data above must stay in our page only
+        injectedJavaScript={PAUSE_LISTENER}
+        injectedJavaScriptForMainFrameOnly={false}
         onMessage={onMessage}
         onShouldStartLoadWithRequest={onShouldStart}
         allowFileAccess
@@ -625,6 +654,7 @@ export default function GameScreen() {
         onRenderProcessGone={() => webRef.current?.reload()}
       />
       {slowPanel}
+      <DeckReader deck={deck} accent={colors.accent} onClose={() => { setDeck(null); deckClosed.current?.(); deckClosed.current = null }} />
     </View>
   )
 }
