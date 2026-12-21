@@ -115,6 +115,7 @@ function appShowWatch(){
   $('lv-body').innerHTML = `
     <div class="lv-panel">
       <div class="lv-real" id="lv-real"><div class="lv-real-wait">Loading video...</div></div>
+      ${ref.deck ? `<button class="btn lv-deck" id="lv-deck" type="button"><i class="ph-fill ph-presentation-chart" aria-hidden="true"></i>Read the slides</button>` : ''}
       ${ref.description ? `<p class="lv-note">${esc(ref.description)}</p>` : ''}
       <div class="lv-cta">
         <button class="btn ${ready ? 'btn-primary' : 'btn-disabled'}" id="lv-to-quiz" ${ready && !(lesson.review && !hasQuiz) ? '' : 'disabled'}>
@@ -154,7 +155,7 @@ function appShowWatch(){
         if (seen >= need) unlock();
         else lesson.ytTimer = setInterval(() => {
           if (!host.isConnected || lesson.ref !== ref) { clearInterval(lesson.ytTimer); return; }
-          if (document.hidden) return;
+          if (document.hidden || lesson.reading) return;
           seen += 1;
           if (seen % 5 === 0 || seen >= need) localStorage.setItem(key, String(seen));
           if (seen >= need) { clearInterval(lesson.ytTimer); unlock(); return; }
@@ -173,6 +174,13 @@ function appShowWatch(){
   if (v.type === 'chad') basicsPlay(host, ref, unlock);
   else if (v.url) mount(v.url);
   else appCall('videoUrl', { id: ref.id }).then(mount).catch(() => { if (host) host.innerHTML = '<div class="lv-real-wait">Video could not load. Check your connection.</div>'; });
+  // The slides from the video, to read on their own (src/game/decks.ts)
+  // The call answers when they close; the video's time doesn't count while they cover it.
+  if (ref.deck) $('lv-deck').addEventListener('click', () => {
+    lesson.reading = true;
+    const back = () => { lesson.reading = false; };
+    appCall('deck', { url: ref.deck, title: ref.title }).then(back, back);
+  });
   $('lv-to-quiz').addEventListener('click', () => {
     if (!hasQuiz) { if (!lesson.review) { lesson.score = 0; showResult(); } return; }
     lesson.qi = 0; lesson.score = 0; lesson.picks = []; showQuestion();
@@ -765,6 +773,15 @@ if (APP) {
   const disc = document.querySelector('#page-chat .disclaimer'); if (disc) disc.remove();
   // Marshall is the one coach for now
   const repTabs = $('chat-rep-tabs'); if (repTabs) repTabs.style.display = 'none';
+  if (APP.brand && APP.brand.isAce) {
+    // Marshall's door pitches live in the Vault only (Duncan 2026-12-21): Ace's Library keeps the door audio
+    const G = 'Video from the doors';
+    for (let i = ACE.length - 1; i >= 0; i--) if (ACE[i].s === 'doors' && ACE[i].g === G) ACE.splice(i, 1);
+    ACE.forEach((it, i) => { it.i = i; });
+    const doors = ACE_SECTIONS.find(s => s.id === 'doors');
+    if (doors) doors.groups = doors.groups.filter(g => g !== G);
+    renderAce();
+  }
   if (!APP.brand || !APP.brand.isAce) {
     const sharedLibrary = !!(APP.features && APP.features.aceLibrary);   // features.aceLibrary: this company carries Ace's resources (cade.js)
     if (!sharedLibrary) document.documentElement.classList.add('not-ace');

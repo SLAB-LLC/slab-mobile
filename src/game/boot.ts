@@ -76,6 +76,7 @@ export async function loadPlan(): Promise<GamePlan | null> {
 const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://www.slabtraining.com').replace(/\/$/, '')
 import { voiceAvailable } from './voice'
 import { encode as base64Encode } from 'base64-arraybuffer'
+import { aceDeck } from './decks'
 
 /**
  * Builds window.SLAB_APP, the data the game page (assets/game/game.html, built by
@@ -100,6 +101,8 @@ export interface GameLesson {
   soon?: boolean
   quiz?: GameQuizItem[]
   passMark?: number
+  /** The lesson's slides, to read without the video (./decks) */
+  deck?: string
 }
 
 export interface GameUnit {
@@ -316,7 +319,7 @@ function addComingSoon(units: GameUnit[], planned: number) {
   }
 }
 
-async function loadLessons(companyId: string, userId: string, planned?: number): Promise<{ units: GameUnit[]; videos: VideoIndex; extras: GameUnit[] }> {
+async function loadLessons(companyId: string, userId: string, planned?: number, ace = false): Promise<{ units: GameUnit[]; videos: VideoIndex; extras: GameUnit[] }> {
   const [videosRes, playlistsRes, completionsRes] = await Promise.all([
     supabase.from('training_videos').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
     supabase.from('training_playlists').select('id, name, created_at').eq('company_id', companyId).order('created_at', { ascending: true }),
@@ -366,6 +369,7 @@ async function loadLessons(companyId: string, userId: string, planned?: number):
         duration: v.duration ?? null,
       },
     }
+    if (ace) lesson.deck = aceDeck(lessonNumber(v.title))
     // A numbered video titled "… · Coming soon" holds its spot as a stand-in under its real name until it's ready
     // (Ace's Module 2 had no audio, 2026-12-15): it never opens, like the ones addComingSoon makes
     if (lessonNumber(v.title) != null && /coming soon\s*$/i.test(v.title)) {
@@ -589,7 +593,7 @@ export async function buildGameBoot(args: {
   const guestList = !ace && Array.isArray(theme.vaultGuests) ? theme.vaultGuests.filter((g) => g && typeof g.name === 'string' && typeof g.spriteUrl === 'string') : []
   const [lessons, leaders, doneLessons, notif, vault, globalLeaders, soloVideos, myDoors, coachSprite, guestSprites, merchManager, plan, reelVids] = await Promise.all([
     // Ace's training videos are Marshall's: they play from his page in the Vault even while the street runs the standard levels
-    company && (features.companyLessons || ace) ? track('Lessons', loadLessons(company.id, userId, features.plannedLessons).catch(() => ({ units: [], videos: {}, extras: [] as GameUnit[] }))) : Promise.resolve({ units: [], videos: {}, extras: [] as GameUnit[] }),
+    company && (features.companyLessons || ace) ? track('Lessons', loadLessons(company.id, userId, features.plannedLessons, ace).catch(() => ({ units: [], videos: {}, extras: [] as GameUnit[] }))) : Promise.resolve({ units: [], videos: {}, extras: [] as GameUnit[] }),
     company
       ? track('Leaderboard', loadLeaders(company.id, { id: userId, name, xp: args.totalXp, streak: args.streakDays }).catch(() => [meRow]))
       : Promise.resolve([meRow]),
