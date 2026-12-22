@@ -439,6 +439,77 @@ $('bt-forgot').addEventListener('click', async () => {
   }
 });
 
+// ---- the keyboard never traps the rep (Duncan 2026-12-22) ----
+// The phone's keyboard slides over the page without shrinking it, and the app's web view neither scrolls nor
+// shows a Done bar, so whatever sat under the keyboard could not be reached. While it is up the page fits the
+// space above it and scrolls there, the button stays in view, and a tap on any empty spot puts it away.
+(function keyboard(){
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .bt-login{ overflow-y:auto; } .bt-login > *{ flex-shrink:0; }
+    .bt-login, .bt-jn{ overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+    .bt.bt-kb{ bottom:auto; overflow:hidden; }
+    .bt-kb .bt-login{ padding-top:calc(16px + env(safe-area-inset-top)); padding-bottom:16px; }
+    .bt-kb .bt-beaker, .bt-kb .bt-big, .bt-kb .bt-foot{ display:none; }
+    .bt-kb .bt-sub{ margin:0 0 12px; }
+    .bt-kb .bt-jn{ padding-top:calc(16px + env(safe-area-inset-top)); padding-bottom:16px; }
+  </style>`);
+  const boot = $('boot'), vv = window.visualViewport;
+  const isField = (el) => !!el && el.tagName === 'INPUT';
+  let full = window.innerHeight, wide = window.innerWidth, native = 0;
+  // Bring the box being typed in into view, with its form's button too when both fit
+  const reveal = () => {
+    const el = document.activeElement;
+    if (!isField(el) || !boot.classList.contains('bt-kb')) return;
+    const box = el.closest('.bt-jn, .bt-login'), go = el.form && el.form.querySelector('.bt-go');
+    if (!box) return;
+    const view = box.getBoundingClientRect(), top = el.getBoundingClientRect().top - 34;
+    const note = el.form && el.form.nextElementSibling; // an error under the form comes into view as well
+    const last = note && note.matches('.bt-note') && note.textContent ? note : go || el;
+    const low = last.getBoundingClientRect().bottom + 12;
+    const bottom = low - top - 30 <= view.height ? low : el.getBoundingClientRect().bottom + 12;
+    if (bottom > view.bottom) box.scrollTop += bottom - view.bottom;
+    else if (top < view.top) box.scrollTop -= view.top - top;
+  };
+  const fit = () => {
+    if (window.innerWidth !== wide) { wide = window.innerWidth; full = window.innerHeight; }
+    full = Math.max(full, window.innerHeight);
+    // Whichever knows about the keyboard: the page's own viewport, or the app telling us its height
+    const seen = Math.min(vv ? vv.height : window.innerHeight, full - native);
+    const up = full - seen > 120;
+    boot.classList.toggle('bt-kb', up);
+    boot.style.height = up ? seen + 'px' : '';
+    boot.style.top = up && vv ? vv.offsetTop + 'px' : '';
+    if (up) reveal();
+  };
+  window.appKeyboard = (h) => { native = Number(h) || 0; fit(); };
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  window.addEventListener('resize', fit);
+  document.addEventListener('focusin', () => setTimeout(reveal, 50));
+  document.querySelectorAll('.bt-note').forEach((n) => new MutationObserver(reveal).observe(n, { childList:true }));
+
+  // A tap (not a scroll) on an empty spot closes the keyboard
+  let from = null;
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; from = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive:true });
+  document.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0], start = from;
+    from = null;
+    if (!start || Math.hypot(t.clientX - start[0], t.clientY - start[1]) > 10) return;
+    if (!isField(document.activeElement) || e.target.closest('input, button, label, a')) return;
+    e.preventDefault(); // the page moves back as the keyboard leaves: don't let this tap land on what slides under it
+    document.activeElement.blur();
+  }, { passive:false });
+
+  // The keyboard's own return key moves to the next box, and submits from the last one
+  document.querySelectorAll('#bt-login, #bt-jn-acct').forEach((form) => {
+    const fields = [...form.querySelectorAll('input')];
+    fields.forEach((el, i) => {
+      const next = fields[i + 1];
+      el.setAttribute('enterkeyhint', next ? 'next' : 'go');
+      if (next) el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); next.focus(); } });
+    });
+  });
+})();
+
 // ---- no zoom, anywhere (Duncan 2026-12-12) ----
 // The page never zooms: not by pinch, not by double tap, not when a text box takes focus. The viewport and
 // touch-action cover pinch and double tap; the listeners catch the iOS pinch gesture where those are ignored.
