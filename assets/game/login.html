@@ -466,7 +466,7 @@ $('bt-forgot').addEventListener('click', async () => {
     const note = el.form && el.form.nextElementSibling; // an error under the form comes into view as well
     const last = note && note.matches('.bt-note') && note.textContent ? note : go || el;
     const low = last.getBoundingClientRect().bottom + 12;
-    const bottom = low - top <= view.height ? low : el.getBoundingClientRect().bottom + 12;
+    const bottom = low - top - 30 <= view.height ? low : el.getBoundingClientRect().bottom + 12;
     if (bottom > view.bottom) box.scrollTop += bottom - view.bottom;
     else if (top < view.top) box.scrollTop -= view.top - top;
   };
