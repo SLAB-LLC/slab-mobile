@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { View, StyleSheet, Linking } from 'react-native'
+import { View, StyleSheet, Linking, Keyboard, Platform } from 'react-native'
 import { WebView, WebViewMessageEvent } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import * as Haptics from 'expo-haptics'
@@ -59,6 +59,17 @@ export default function LoginGameScreen() {
     }, 3000)
     return () => clearInterval(t)
   }, [page])
+
+  // Tell the page how much the keyboard covers, so it can keep the fields and button above it
+  useEffect(() => {
+    const tell = (h: number) => webRef.current?.injectJavaScript(`window.appKeyboard && window.appKeyboard(${Math.round(h)}); true;`)
+    const ios = Platform.OS === 'ios'
+    const subs = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => tell(e.endCoordinates.height)),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => tell(0)),
+    ]
+    return () => subs.forEach((s) => s.remove())
+  }, [])
 
   const release = useCallback(() => {
     if (releaseTimer.current) clearTimeout(releaseTimer.current)
